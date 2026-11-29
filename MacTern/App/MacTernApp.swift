@@ -9,7 +9,7 @@ struct MacTernApp: App {
 
     var body: some Scene {
         Window("MacTern", id: "main") {
-            WorkspaceView(workspace: workspace, sidebarVisibility: $sidebarVisibility)
+            WorkspaceView(workspace: workspace, preferences: preferences, sidebarVisibility: $sidebarVisibility)
                 .frame(minWidth: 760, minHeight: 510)
                 .onAppear(perform: preferences.applyAppearance)
                 .onReceive(NotificationCenter.default.publisher(for: NSApplication.willTerminateNotification)) { _ in
@@ -36,7 +36,7 @@ struct MacTernApp: App {
         Settings {
             SettingsView(preferences: preferences, workspace: workspace)
         }
-        .defaultSize(width: 640, height: 316)
+        .defaultSize(width: 620, height: 580)
         .windowResizability(.contentMinSize)
     }
 

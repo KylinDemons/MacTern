@@ -6,8 +6,8 @@ struct TerminalWorkspace: View {
 
     var body: some View {
         VStack(spacing: 0) {
-            toolbar
             if let first = workspace.primary(for: host) {
+                toolbar
                 if let second = workspace.secondary(for: host) {
                     HSplitView {
                         pane(first)
@@ -40,7 +40,9 @@ struct TerminalWorkspace: View {
     }
 
     private func pane(_ session: TerminalSession) -> some View {
-        TerminalPane(session: session) { workspace.reconnect(session, to: host) }
+        TerminalPane(session: session, background: workspace.terminalTheme.background) {
+            workspace.reconnect(session, to: host)
+        }
     }
 
     private var toolbar: some View {
@@ -122,6 +124,7 @@ struct TerminalWorkspace: View {
 
 private struct TerminalPane: View {
     let session: TerminalSession
+    let background: TerminalColor
     let reconnect: () -> Void
 
     var body: some View {
@@ -130,7 +133,7 @@ private struct TerminalPane: View {
                 .id(ObjectIdentifier(session.view))
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
                 .padding(8)
-                .background(Color(nsColor: TerminalSession.backgroundColor), in: RoundedRectangle(cornerRadius: 15))
+                .background(Color(nsColor: background.nativeColor), in: RoundedRectangle(cornerRadius: 15))
                 .clipShape(RoundedRectangle(cornerRadius: 15))
             HStack(spacing: 8) {
                 Text(session.host.kind.title.uppercased())

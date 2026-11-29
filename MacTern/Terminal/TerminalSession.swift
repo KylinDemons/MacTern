@@ -6,8 +6,6 @@ import SwiftUI
 
 @MainActor @Observable
 final class TerminalSession: Identifiable {
-    static let backgroundColor = NSColor(srgbRed: 0.067, green: 0.078, blue: 0.097, alpha: 1)
-
     enum State {
         case ready, running, ended
 
@@ -32,11 +30,11 @@ final class TerminalSession: Identifiable {
     @ObservationIgnored private var generation = UUID()
     @ObservationIgnored private let ssh: OpenSSH
 
-    init(host: HostProfile, ssh: OpenSSH) {
+    init(host: HostProfile, ssh: OpenSSH, theme: TerminalTheme, font: TerminalFontPreferences) {
         self.host = host
         self.ssh = ssh
         title = host.kind == .local ? String(localized: "Shell") : host.name
-        view = Self.makeView(for: host)
+        view = Self.makeView(for: host, theme: theme, font: font)
     }
 
     func start() {
@@ -101,11 +99,11 @@ final class TerminalSession: Identifiable {
         }
     }
 
-    func reconnect(to profile: HostProfile) {
+    func reconnect(to profile: HostProfile, theme: TerminalTheme, font: TerminalFontPreferences) {
         stop()
         host = profile
         title = host.kind == .local ? String(localized: "Shell") : host.name
-        view = Self.makeView(for: host)
+        view = Self.makeView(for: host, theme: theme, font: font)
         message = nil
         state = .ready
         start()
@@ -136,14 +134,13 @@ final class TerminalSession: Identifiable {
         return variables.map { "\($0.key)=\($0.value)" }
     }
 
-    private static func makeView(for host: HostProfile) -> TerminalView {
+    private static func makeView(for host: HostProfile, theme: TerminalTheme, font: TerminalFontPreferences) -> TerminalView {
         let frame = NSRect(x: 0, y: 0, width: 800, height: 500)
         let view: TerminalView = host.kind == .serial
             ? ConsoleTerminalView(frame: frame)
             : ProcessTerminalView(frame: frame)
-        view.nativeBackgroundColor = backgroundColor
-        view.nativeForegroundColor = NSColor(srgbRed: 0.88, green: 0.91, blue: 0.94, alpha: 1)
-        view.font = .monospacedSystemFont(ofSize: 13, weight: .regular)
+        font.apply(to: view)
+        theme.apply(to: view)
         return view
     }
 }

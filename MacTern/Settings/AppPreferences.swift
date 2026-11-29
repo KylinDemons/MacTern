@@ -56,10 +56,41 @@ enum AppAppearance: String, CaseIterable, Identifiable {
     }
 }
 
+struct TerminalThemePreferences: Codable, Equatable {
+    private(set) var followsAppAppearance = true
+    private var independentAppearance = TerminalTheme.Appearance.dark
+    private var lightThemeID = TerminalTheme.defaultLight.id
+    private var darkThemeID = TerminalTheme.defaultDark.id
+
+    func theme(for appearance: TerminalTheme.Appearance) -> TerminalTheme {
+        TerminalTheme.preset(id: appearance == .light ? lightThemeID : darkThemeID, for: appearance)
+    }
+
+    func activeAppearance(for appAppearance: TerminalTheme.Appearance) -> TerminalTheme.Appearance {
+        followsAppAppearance ? appAppearance : independentAppearance
+    }
+
+    mutating func setSync(_ enabled: Bool, appAppearance: TerminalTheme.Appearance) {
+        guard enabled != followsAppAppearance else { return }
+        if !enabled { independentAppearance = appAppearance }
+        followsAppAppearance = enabled
+    }
+
+    mutating func select(_ theme: TerminalTheme) {
+        switch theme.appearance {
+        case .light: lightThemeID = theme.id
+        case .dark: darkThemeID = theme.id
+        }
+        if !followsAppAppearance { independentAppearance = theme.appearance }
+    }
+}
+
 @MainActor @Observable
 final class AppPreferences {
     private static let languageKey = "AppleLanguages"
     private static let appearanceKey = "appAppearance.v1"
+    private static let terminalThemeKey = "terminalTheme.v1"
+    private static let terminalFontKey = "terminalFont.v1"
 
     private let defaults: UserDefaults
     private let launchLanguage: AppLanguage
@@ -83,6 +114,20 @@ final class AppPreferences {
         }
     }
 
+    var terminalThemes: TerminalThemePreferences {
+        didSet {
+            guard terminalThemes != oldValue, let data = try? JSONEncoder().encode(terminalThemes) else { return }
+            defaults.set(data, forKey: Self.terminalThemeKey)
+        }
+    }
+
+    var terminalFont: TerminalFontPreferences {
+        didSet {
+            guard terminalFont != oldValue, let data = try? JSONEncoder().encode(terminalFont) else { return }
+            defaults.set(data, forKey: Self.terminalFontKey)
+        }
+    }
+
     var languageChangePending: Bool { language != launchLanguage }
 
     init(defaults: UserDefaults = .standard) {
@@ -95,6 +140,12 @@ final class AppPreferences {
         language = initialLanguage
         appearance = defaults.string(forKey: Self.appearanceKey)
             .flatMap(AppAppearance.init(rawValue:)) ?? .system
+        terminalThemes = defaults.data(forKey: Self.terminalThemeKey)
+            .flatMap { try? JSONDecoder().decode(TerminalThemePreferences.self, from: $0) }
+            ?? TerminalThemePreferences()
+        terminalFont = defaults.data(forKey: Self.terminalFontKey)
+            .flatMap { try? JSONDecoder().decode(TerminalFontPreferences.self, from: $0) }
+            ?? TerminalFontPreferences()
     }
 
     func applyAppearance() {

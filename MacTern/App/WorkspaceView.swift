@@ -2,12 +2,19 @@ import SwiftUI
 
 struct WorkspaceView: View {
     @Bindable var workspace: WorkspaceModel
+    let preferences: AppPreferences
     @Binding var sidebarVisibility: NavigationSplitViewVisibility
+    @Environment(\.colorScheme) private var colorScheme
     @AppStorage("localMonitorRefreshInterval") private var localMonitorRefreshInterval = LocalMonitorRefreshInterval.fiveSeconds
     @State private var pendingDeletion: HostProfile?
 
     private var host: HostProfile { workspace.host }
     private var showsLocalOverview: Bool { host.kind == .local && workspace.section == .overview }
+
+    private var terminalTheme: TerminalTheme {
+        let appearance = preferences.terminalThemes.activeAppearance(for: colorScheme == .dark ? .dark : .light)
+        return preferences.terminalThemes.theme(for: appearance)
+    }
 
     var body: some View {
         NavigationSplitView(columnVisibility: $sidebarVisibility) {
@@ -29,6 +36,8 @@ struct WorkspaceView: View {
             .navigationTitle(host.name)
         }
         .onAppear { workspace.start() }
+        .onChange(of: terminalTheme, initial: true) { _, theme in workspace.applyTerminalTheme(theme) }
+        .onChange(of: preferences.terminalFont, initial: true) { _, font in workspace.applyTerminalFont(font) }
         .task { await workspace.localTraffic.poll() }
         .sheet(item: $workspace.editor) { draft in
             ConnectionEditor(draft: draft, save: workspace.save)

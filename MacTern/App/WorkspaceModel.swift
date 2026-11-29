@@ -55,6 +55,8 @@ final class WorkspaceModel {
     var editor: ConnectionDraft?
     var problem: String?
     private(set) var sessions: [TerminalSession] = []
+    private(set) var terminalTheme = TerminalTheme.defaultDark
+    private var terminalFont = TerminalFontPreferences()
     private var currentSessions: [UUID: UUID] = [:]
     private var secondPanes: [UUID: UUID] = [:]
     private var started = false
@@ -126,6 +128,18 @@ final class WorkspaceModel {
         sessions.first { $0.id == secondPanes[host.id] }
     }
 
+    func applyTerminalTheme(_ theme: TerminalTheme) {
+        guard terminalTheme != theme else { return }
+        terminalTheme = theme
+        for session in sessions { theme.apply(to: session.view) }
+    }
+
+    func applyTerminalFont(_ font: TerminalFontPreferences) {
+        guard terminalFont != font else { return }
+        terminalFont = font
+        for session in sessions { font.apply(to: session.view) }
+    }
+
     func openCurrentTerminal() {
         section = .terminal
         openTerminal(for: host)
@@ -144,7 +158,7 @@ final class WorkspaceModel {
             return existing
         }
         rememberSSHConfiguration(host)
-        let session = TerminalSession(host: host, ssh: ssh)
+        let session = TerminalSession(host: host, ssh: ssh, theme: terminalTheme, font: terminalFont)
         sessions.append(session)
         if asPrimary { currentSessions[host.id] = session.id }
         session.start()
@@ -175,7 +189,7 @@ final class WorkspaceModel {
 
     func reconnect(_ session: TerminalSession, to host: HostProfile) {
         rememberSSHConfiguration(host)
-        session.reconnect(to: host)
+        session.reconnect(to: host, theme: terminalTheme, font: terminalFont)
     }
 
     func toggleSplit(for host: HostProfile) {
