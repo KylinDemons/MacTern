@@ -1,0 +1,130 @@
+{
+  "color-space-for-untagged-svg-colors": "display-p3",
+  "fill-specializations": [
+    {
+      "value": {
+        "linear-gradient": [
+          "display-p3:0.07500,0.36500,0.76000,1.00000",
+          "display-p3:0.02800,0.50500,0.58500,1.00000"
+        ],
+        "orientation": {
+          "start": {
+            "x": 0.15,
+            "y": 0.0
+          },
+          "stop": {
+            "x": 0.85,
+            "y": 1.0
+          }
+        }
+      }
+    },
+    {
+      "appearance": "dark",
+      "value": {
+        "linear-gradient": [
+          "display-p3:0.03600,0.08800,0.19500,1.00000",
+          "display-p3:0.01800,0.17500,0.23500,1.00000"
+        ],
+        "orientation": {
+          "start": {
+            "x": 0.15,
+            "y": 0.0
+          },
+          "stop": {
+            "x": 0.85,
+            "y": 1.0
+          }
+        }
+      }
+    }
+  ],
+  "groups": [
+    {
+      "layers": [
+        {
+          "glass": true,
+          "image-name": "02_cursor_bar.svg",
+          "name": "CursorWake"
+        }
+      ],
+      "lighting": "individual",
+      "name": "Cursor",
+      "shadow": {
+        "kind": "layer-color",
+        "opacity": 0.42
+      },
+      "specular": true,
+      "translucency": {
+        "enabled": true,
+        "value": 0.28
+      }
+    },
+    {
+      "layers": [
+        {
+          "glass": true,
+          "image-name": "01_front_wing.svg",
+          "name": "FrontWingAndBeak"
+        }
+      ],
+      "lighting": "individual",
+      "name": "FrontWing",
+      "shadow": {
+        "kind": "neutral",
+        "opacity": 0.48
+      },
+      "specular": true,
+      "translucency": {
+        "enabled": true,
+        "value": 0.34
+      }
+    },
+    {
+      "layers": [
+        {
+          "glass": true,
+          "image-name": "03_lower_wing.svg",
+          "name": "LowerWing"
+        }
+      ],
+      "lighting": "individual",
+      "name": "LowerWing",
+      "shadow": {
+        "kind": "layer-color",
+        "opacity": 0.5
+      },
+      "specular": true,
+      "translucency": {
+        "enabled": true,
+        "value": 0.44
+      }
+    },
+    {
+      "layers": [
+        {
+          "glass": true,
+          "image-name": "04_tail_plume.svg",
+          "name": "ForkedTailPlume"
+        }
+      ],
+      "lighting": "individual",
+      "name": "TailPlume",
+      "shadow": {
+        "kind": "layer-color",
+        "opacity": 0.44
+      },
+      "specular": true,
+      "translucency": {
+        "enabled": true,
+        "value": 0.54
+      }
+    }
+  ],
+  "supported-platforms": {
+    "circles": [
+      "watchOS"
+    ],
+    "squares": "shared"
+  }
+}

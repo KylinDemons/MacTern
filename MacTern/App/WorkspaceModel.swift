@@ -1,0 +1,205 @@
+import Foundation
+import Observation
+
+enum WorkspaceSection: Hashable, Identifiable {
+    case overview, terminal, files, monitor
+    case system(SystemTool)
+
+    var id: Self { self }
+
+    var title: String {
+        switch self {
+        case .overview: String(localized: "Overview")
+        case .terminal: String(localized: "Terminal")
+        case .files: String(localized: "Files")
+        case .monitor: String(localized: "Monitor")
+        case .system(let tool): tool.title
+        }
+    }
+
+    var icon: String {
+        switch self {
+        case .overview: "square.grid.2x2"
+        case .terminal: "terminal"
+        case .files: "folder"
+        case .monitor: "chart.xyaxis.line"
+        case .system(let tool): tool.icon
+        }
+    }
+
+    static func available(for kind: HostKind) -> [Self] {
+        switch kind {
+        case .local: [.overview, .terminal, .monitor]
+        case .ssh: [.overview, .terminal, .files, .monitor] + SystemTool.allCases.map(Self.system)
+        case .serial: [.overview, .terminal]
+        }
+    }
+}
+
+struct ConnectionDraft: Identifiable {
+    var profile: HostProfile
+    let isNew: Bool
+
+    var id: UUID { profile.id }
+}
+
+@MainActor @Observable
+final class WorkspaceModel {
+    let store = HostStore()
+    let ssh = OpenSSH()
+    let localTraffic = MacTrafficHistory()
+    let localMonitor = MonitorHistory()
+
+    private(set) var selection: UUID? = HostProfile.local.id
+    private(set) var section = WorkspaceSection.overview
+    var editor: ConnectionDraft?
+    var problem: String?
+    private(set) var sessions: [TerminalSession] = []
+    private var currentSessions: [UUID: UUID] = [:]
+    private var secondPanes: [UUID: UUID] = [:]
+    private var started = false
+    @ObservationIgnored private var monitorHistories: [HostProfile: MonitorHistory] = [:]
+    private var knownSSHProfiles: [HostProfile] = []
+
+    var host: HostProfile {
+        if let selection, let profile = store.profiles.first(where: { $0.id == selection }) { return profile }
+        return .local
+    }
+
+    func start() {
+        guard !started else { return }
+        started = true
+        problem = store.loadIssue
+    }
+
+    func showHost(_ id: UUID?) {
+        selection = id ?? HostProfile.local.id
+        section = .overview
+    }
+
+    func showSection(_ section: WorkspaceSection) {
+        guard WorkspaceSection.available(for: host.kind).contains(section) else { return }
+        self.section = section
+        if section == .terminal, host.kind == .local, primary(for: host) == nil {
+            openTerminal(for: host)
+        }
+    }
+
+    func addConnection() {
+        editor = ConnectionDraft(profile: HostProfile(), isNew: true)
+    }
+
+    func edit(_ host: HostProfile) {
+        guard host.kind != .local else { return }
+        editor = ConnectionDraft(profile: host, isNew: false)
+    }
+
+    func save(_ host: HostProfile) throws {
+        try store.save(host)
+        rememberSSHConfiguration(host)
+        showHost(host.id)
+        editor = nil
+    }
+
+    func remove(_ host: HostProfile) {
+        do {
+            try store.remove(host)
+            for session in terminals(for: host) { close(session) }
+            monitorHistories = monitorHistories.filter { $0.key.id != host.id }
+            if selection == host.id {
+                showHost(HostProfile.local.id)
+            }
+        } catch {
+            problem = error.localizedDescription
+        }
+    }
+
+    func terminals(for host: HostProfile) -> [TerminalSession] {
+        sessions.filter { $0.host.id == host.id }
+    }
+
+    func primary(for host: HostProfile) -> TerminalSession? {
+        sessions.first { $0.id == currentSessions[host.id] }
+    }
+
+    func secondary(for host: HostProfile) -> TerminalSession? {
+        sessions.first { $0.id == secondPanes[host.id] }
+    }
+
+    func openCurrentTerminal() {
+        section = .terminal
+        openTerminal(for: host)
+    }
+
+    func toggleCurrentSplit() {
+        guard host.kind != .serial else { return }
+        section = .terminal
+        toggleSplit(for: host)
+    }
+
+    @discardableResult
+    func openTerminal(for host: HostProfile, asPrimary: Bool = true) -> TerminalSession {
+        if host.kind == .serial, let existing = terminals(for: host).first(where: { $0.state == .running }) {
+            select(existing)
+            return existing
+        }
+        rememberSSHConfiguration(host)
+        let session = TerminalSession(host: host, ssh: ssh)
+        sessions.append(session)
+        if asPrimary { currentSessions[host.id] = session.id }
+        session.start()
+        return session
+    }
+
+    func select(_ session: TerminalSession) {
+        let host = session.host
+        if secondPanes[host.id] == session.id {
+            secondPanes[host.id] = currentSessions[host.id]
+        }
+        currentSessions[host.id] = session.id
+    }
+
+    func close(_ session: TerminalSession) {
+        let host = session.host
+        session.stop()
+        sessions.removeAll { $0.id == session.id }
+        if secondPanes[host.id] == session.id { secondPanes[host.id] = nil }
+        if currentSessions[host.id] == session.id {
+            if let secondary = secondPanes.removeValue(forKey: host.id) {
+                currentSessions[host.id] = secondary
+            } else {
+                currentSessions[host.id] = terminals(for: host).last?.id
+            }
+        }
+    }
+
+    func reconnect(_ session: TerminalSession, to host: HostProfile) {
+        rememberSSHConfiguration(host)
+        session.reconnect(to: host)
+    }
+
+    func toggleSplit(for host: HostProfile) {
+        guard host.kind != .serial else { return }
+        if secondPanes.removeValue(forKey: host.id) != nil { return }
+        let first = primary(for: host) ?? openTerminal(for: host)
+        let companion = terminals(for: host).last { $0.id != first.id && $0.state == .running }
+            ?? openTerminal(for: host, asPrimary: false)
+        secondPanes[host.id] = companion.id
+    }
+
+    func history(for host: HostProfile) -> MonitorHistory {
+        if let history = monitorHistories[host] { return history }
+        let history = MonitorHistory()
+        monitorHistories[host] = history
+        return history
+    }
+
+    func shutdown() {
+        for session in sessions { session.stop() }
+        ssh.shutdown(knownSSHProfiles)
+    }
+
+    private func rememberSSHConfiguration(_ host: HostProfile) {
+        if host.kind == .ssh, !knownSSHProfiles.contains(host) { knownSSHProfiles.append(host) }
+    }
+}

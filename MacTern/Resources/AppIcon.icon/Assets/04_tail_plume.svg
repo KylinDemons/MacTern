@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 1024 1024">
+  <defs>
+    <linearGradient id="tailPlumeGrad" x1="66%" y1="48%" x2="16%" y2="70%">
+      <stop offset="0%" stop-color="#60EAFF"/>
+      <stop offset="100%" stop-color="#0A76CC"/>
+    </linearGradient>
+  </defs>
+  <path fill="url(#tailPlumeGrad)" d="
+    M 562 490
+    C 574 504, 566 524, 544 538
+    C 436 604, 306 664, 188 696
+    C 170 702, 158 682, 172 666
+    C 262 576, 388 506, 526 480
+    C 542 477, 554 482, 562 490
+    Z
+  "/>
+</svg>

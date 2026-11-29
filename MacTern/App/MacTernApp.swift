@@ -1,0 +1,46 @@
+import SwiftUI
+
+@main
+@MainActor
+struct MacTernApp: App {
+    @State private var workspace = WorkspaceModel()
+    @State private var preferences = AppPreferences()
+    @State private var sidebarVisibility = NavigationSplitViewVisibility.automatic
+
+    var body: some Scene {
+        Window("MacTern", id: "main") {
+            WorkspaceView(workspace: workspace, sidebarVisibility: $sidebarVisibility)
+                .frame(minWidth: 760, minHeight: 510)
+                .onAppear(perform: preferences.applyAppearance)
+                .onReceive(NotificationCenter.default.publisher(for: NSApplication.willTerminateNotification)) { _ in
+                    workspace.shutdown()
+                }
+        }
+        .defaultSize(width: 1120, height: 720)
+        .commands {
+            CommandGroup(replacing: .newItem) {
+                Button("New Connection…") { workspace.addConnection() }
+                    .keyboardShortcut("n", modifiers: .command)
+                Button("New Terminal") { workspace.openCurrentTerminal() }
+                    .keyboardShortcut("t", modifiers: .command)
+                Button("Toggle Split", action: workspace.toggleCurrentSplit)
+                .keyboardShortcut("d", modifiers: .command)
+                .disabled(workspace.host.kind == .serial)
+            }
+            CommandGroup(replacing: .sidebar) {
+                Button("Toggle Sidebar", action: toggleSidebar)
+                    .keyboardShortcut("s", modifiers: [.command, .control])
+            }
+        }
+
+        Settings {
+            SettingsView(preferences: preferences, workspace: workspace)
+        }
+        .defaultSize(width: 640, height: 316)
+        .windowResizability(.contentMinSize)
+    }
+
+    private func toggleSidebar() {
+        sidebarVisibility = sidebarVisibility == .detailOnly ? .all : .detailOnly
+    }
+}

@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 1024 1024">
+  <defs>
+    <linearGradient id="frontWingGrad" x1="16%" y1="18%" x2="88%" y2="52%">
+      <stop offset="0%" stop-color="#E8F8FF"/>
+      <stop offset="48%" stop-color="#FFFFFF"/>
+      <stop offset="100%" stop-color="#DFF6FF"/>
+    </linearGradient>
+  </defs>
+  <path fill="url(#frontWingGrad)" d="
+    M 192 238
+    C 184 218, 202 198, 224 204
+    C 356 238, 474 300, 578 394
+    C 618 378, 666 376, 712 396
+    C 758 416, 806 442, 838 462
+    C 848 468, 846 482, 834 486
+    C 778 500, 710 518, 636 530
+    C 572 540, 506 520, 444 476
+    C 348 408, 262 328, 198 250
+    C 195 246, 193 242, 192 238
+    Z
+  "/>
+</svg>
