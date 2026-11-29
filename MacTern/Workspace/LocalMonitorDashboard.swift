@@ -1,20 +1,21 @@
 import Charts
-import CoreBluetooth
 import SwiftUI
 
 struct LocalMonitorDashboard: View {
+    private enum MemoryChart {
+        case trend, composition
+    }
+
     let history: MonitorHistory
     let traffic: MacTrafficHistory
     @Binding var refreshInterval: LocalMonitorRefreshInterval
-    @State private var agents: [MonitorAgentUsage] = []
-    @State private var bluetoothRequest: CBCentralManager?
+    @State private var memoryChart: MemoryChart = .trend
 
     private var latest: MetricSample? { history.samples.last }
     private var mac: MacMetricsSample? { latest?.mac }
     private var readings: MacMetricsReading? { mac?.reading }
     private var recent: [MetricSample] { history.samples }
     private var columns: [GridItem] { [GridItem(.adaptive(minimum: 192, maximum: 340), spacing: 12, alignment: .top)] }
-    private var wideColumns: [GridItem] { [GridItem(.adaptive(minimum: 232, maximum: 600), spacing: 12, alignment: .top)] }
 
     var body: some View {
         ScrollView {
@@ -28,30 +29,7 @@ struct LocalMonitorDashboard: View {
                     diskCard
                     networkCard
                     batteryCard
-                    systemCard
-                }
-                VStack(alignment: .leading, spacing: 9) {
-                    sectionTitle("Device Status")
-                    LazyVGrid(columns: wideColumns, spacing: 12) { deviceCards }
-                }
-                VStack(alignment: .leading, spacing: 9) {
-                    sectionTitle("Resource Breakdown")
-                    LazyVGrid(columns: wideColumns, spacing: 12) {
-                        memoryComposition
-                        appBreakdown(title: "Memory by App", icon: "square.grid.2x2", tint: .teal, power: false)
-                        appBreakdown(title: "CPU Power by App", icon: "bolt", tint: .orange, power: true)
-                    }
-                }
-                VStack(alignment: .leading, spacing: 9) {
-                    sectionTitle("AI Agents")
-                    if agents.isEmpty {
-                        ProgressView("Reading local usage records…")
-                            .controlSize(.small)
-                    } else {
-                        LazyVGrid(columns: wideColumns, spacing: 12) {
-                            ForEach(agents) { agentCard($0) }
-                        }
-                    }
+                    fanCard
                 }
             }
             .frame(maxWidth: 950)
@@ -59,15 +37,6 @@ struct LocalMonitorDashboard: View {
             .padding(.top, 8)
             .padding(.bottom, 18)
             .frame(maxWidth: .infinity)
-        }
-        .task {
-            let reader = MonitorAgentReader()
-            while !Task.isCancelled {
-                let snapshot = await reader.read()
-                guard !Task.isCancelled else { return }
-                agents = snapshot
-                do { try await Task.sleep(for: .seconds(60)) } catch { return }
-            }
         }
     }
 
@@ -93,30 +62,45 @@ struct LocalMonitorDashboard: View {
         }
     }
 
-    private func sectionTitle(_ title: LocalizedStringKey) -> some View {
-        Text(title)
-            .font(.subheadline.weight(.semibold))
-            .accessibilityAddTraits(.isHeader)
-    }
-
     private var cpuCard: some View {
-        resource("CPU", icon: "cpu", tint: .blue, value: percent(latest?.cpuUsage),
-                 caption: readings.map { String(localized: "\($0.cores) logical cores") },
-                 fields: [
-                    .init("User CPU", percent(mac?.cpuUser)), .init("System CPU", percent(mac?.cpuSystem)),
-                    .init("Today’s Avg.", percent(history.cpuAverageToday))
-                 ], series: [recent.map(\.cpuUsage)], ceiling: 100)
-            .help("CPU average uses today’s samples collected while this page is open.")
+        let load = readings?.loadAverage?.formatted(.number.precision(.fractionLength(2))) ?? "—"
+        return resource("CPU", icon: "cpu", tint: .blue, value: percent(latest?.cpuUsage),
+                        caption: readings.map { String(localized: "\($0.cores) logical cores") },
+                        fields: [
+                            .init("User CPU", percent(mac?.cpuUser)), .init("System CPU", percent(mac?.cpuSystem)),
+                            .init("Load (1 min)", load)
+                        ], series: [recent.map(\.cpuUsage)], ceiling: 100)
     }
 
     private var memoryCard: some View {
         let memory = readings?.memory
-        return resource("Memory", icon: "memorychip", tint: .teal, value: bytes(memory?.used),
-                        caption: latest?.memoryTotal.map { String(localized: "\(bytes($0)) total") },
-                        status: memoryPressure(memory?.pressure), fields: [
-                            .init("App", bytes(memory?.apps)), .init("Wired", bytes(memory?.wired)),
-                            .init("Compressed", bytes(memory?.compressed))
-                        ], series: [recent.map(\.memoryUsage)], ceiling: 100)
+        return monitorGroup("Memory", icon: "memorychip") {
+            VStack(alignment: .leading, spacing: 8) {
+                resourceSummary(value: bytes(memory?.used),
+                                caption: latest?.memoryTotal.map { String(localized: "\(bytes($0)) total") },
+                                status: memoryPressure(memory?.pressure))
+                switch memoryChart {
+                case .trend:
+                    resourceTrend(tint: .teal, fields: [
+                        .init("App", bytes(memory?.apps)), .init("Wired", bytes(memory?.wired)),
+                        .init("Compressed", bytes(memory?.compressed))
+                    ], series: [recent.map(\.memoryUsage)], ceiling: 100)
+                case .composition:
+                    memoryComposition
+                }
+            }
+        }
+        .overlay(alignment: .topTrailing) {
+            Picker("Memory Chart", selection: $memoryChart) {
+                Text("Trend").tag(MemoryChart.trend)
+                Text("Composition").tag(MemoryChart.composition)
+            }
+            .pickerStyle(.segmented)
+            .controlSize(.mini)
+            .labelsHidden()
+            .fixedSize()
+            .padding(.trailing, 10)
+        }
     }
 
     private var gpuCard: some View {
@@ -132,28 +116,33 @@ struct LocalMonitorDashboard: View {
 
     private var neuralCard: some View {
         let neural = readings?.neural
-        let values = recent.map { $0.mac?.reading.neural.active }
+        let activities = recent.map { $0.mac?.reading.neural.activity }
+        let source = activities.compactMap { $0?.source }.last
+        let values = activities.map { $0?.source == source ? $0?.percentage : nil }
         let bandwidth = MetricDisplay.rate(neural?.memoryPerSecond)
-        let activity = percent(neural?.active)
+        let cores = readings?.neuralCores.map { String(localized: "\($0) cores") }
+        func activityText(_ value: Double?) -> String {
+            guard let value else { return "—" }
+            let formatted = percent(value)
+            return source?.isEstimate == true ? "≈ \(formatted)" : formatted
+        }
         return resource("Neural Engine", icon: "brain", tint: .indigo,
-                        value: neural?.estimatedActivity == true ? "≈ \(activity)" : activity,
-                        caption: readings?.neuralCores.map { String(localized: "\($0) cores") },
+                        value: activityText(neural?.activity?.percentage), caption: cores,
                         fields: [
                             .init(neural?.estimatedBandwidth == true ? "Est. Traffic" : "Memory Traffic",
                                   neural?.estimatedBandwidth == true ? "≈ \(bandwidth)" : bandwidth),
-                            .init("Avg.", percent(mean(values))), .init("Peak", percent(values.compactMap { $0 }.max()))
+                            .init("Avg.", activityText(mean(values))), .init("Peak", activityText(values.compactMap { $0 }.max()))
                         ], series: [values], ceiling: 100)
-            .help("Activity and memory traffic depend on the chip. Estimated activity uses time above the minimum voltage state. Average and peak cover the chart period.")
+            .help("Activity and memory traffic depend on the chip. When interconnect data is used, activity is estimated from the share of time the Neural Engine interconnect requests a voltage above its minimum. Average and peak use recent samples from the same source.")
     }
 
     private var diskCard: some View {
         let free = latest.flatMap { sample in sample.diskTotal.flatMap { total in sample.diskUsed.map { total - $0 } } }
         return resource("Disk", icon: "internaldrive", tint: .orange, value: bytes(free),
                         caption: latest?.diskTotal.map { String(localized: "Free of \(bytes($0))") }, fields: [
-                            .init("Read", MetricDisplay.rate(mac?.diskRead)), .init("Write", MetricDisplay.rate(mac?.diskWrite)),
-                            .init("Written Today", bytes(traffic.totals(at: .now).diskToday))
+                            .init("Read", MetricDisplay.rate(mac?.diskRead)), .init("Write", MetricDisplay.rate(mac?.diskWrite))
                         ], series: [recent.map { $0.mac?.diskRead }, recent.map { $0.mac?.diskWrite }])
-            .help("The solid line shows reads and the dashed line shows writes. Daily totals cover internal disk activity recorded by MacTern.")
+            .help("The solid line shows reads and the dashed line shows writes.")
     }
 
     private var networkCard: some View {
@@ -167,126 +156,96 @@ struct LocalMonitorDashboard: View {
     }
 
     private var batteryCard: some View {
-        let battery = readings?.battery
+        let state = readings?.battery ?? .unavailable
+        let battery = state.reading
+        let level: String
+        let series: [[Double?]]
+        if case .absent = state {
+            level = String(localized: "No internal battery")
+            series = []
+        } else {
+            level = percent(battery?.level)
+            series = [recent.map { $0.mac?.reading.battery.reading?.level }]
+        }
         let status: String?
         if battery?.charging == true { status = String(localized: "Charging") }
         else if battery?.externalPower == true { status = String(localized: "AC Power") }
         else if battery?.externalPower == false { status = String(localized: "On Battery") }
-        else if readings != nil, battery == nil { status = String(localized: "No internal battery") }
         else { status = nil }
-        let level = percent(battery?.level)
         let caption = status.map { status in
             battery?.cycles.map { String(localized: "\(status) · \($0) cycles") } ?? status
         }
         return resource("Battery", icon: "battery.75percent", tint: .green, value: level,
                         caption: caption, fields: [
-                            .init(battery?.charging == true ? "Until Full" : "Remaining",
-                                  MetricDisplay.uptime(battery?.minutesRemaining.map { TimeInterval($0 * 60) })),
                             .init("Power Draw", watts(battery?.systemWatts)),
                             .init("Health", percent(battery?.health))
-                        ], series: [recent.map { $0.mac?.reading.battery?.level }], ceiling: 100)
+                        ], series: series, ceiling: 100)
     }
 
-    private var systemCard: some View {
-        resource("System", icon: "gauge.with.dots.needle.50percent", tint: .blue,
-                 value: MetricDisplay.uptime(latest?.uptime), caption: String(localized: "Uptime"), fields: [
-                    .init("Thermal", thermal(readings?.thermal)),
-                    .init("Load (1 min)", readings?.loadAverage.map { $0.formatted(.number.precision(.fractionLength(2))) } ?? "—"),
-                    .init("Swap Used", bytes(readings?.memory?.swapUsed))
-                 ], series: [recent.map { $0.mac?.reading.loadAverage }])
+    private var fanCard: some View {
+        let fans = readings?.fanSpeeds
+        let isFanless = fans?.isEmpty == true
+        let fastestSpeeds = recent.map { sample -> Double? in
+            guard let speeds = sample.mac?.reading.fanSpeeds, speeds.allSatisfy({ $0 != nil }) else { return nil }
+            return speeds.compactMap { $0 }.max()
+        }
+        func rpm(_ speeds: [Double?]) -> String {
+            guard speeds.contains(where: { $0 != nil }) else { return "—" }
+            let values = speeds.map { $0.map { Int($0.rounded()).formatted() } ?? "—" }.joined(separator: " / ")
+            return String(localized: "\(values) RPM")
+        }
+        let value = isFanless ? String(localized: "Fanless") : rpm(fans ?? [])
+        return resource("Fans", icon: "fan", tint: .mint, value: value,
+                        caption: fans.map { String(localized: "\($0.count) detected") },
+                        fields: [
+                            .init("Avg.", rpm([mean(fastestSpeeds)])),
+                            .init("Peak", rpm([fastestSpeeds.compactMap { $0 }.max()]))
+                        ], series: isFanless ? [] : [fastestSpeeds])
+            .help("The trend, average and peak use the fastest fan in each sample.")
     }
 
-    @ViewBuilder private var deviceCards: some View {
-        let fans = readings?.fanSpeeds ?? []
-        device("Fans", icon: "fan",
-               value: fans.isEmpty ? readings?.fans.map { $0 == 0 ? String(localized: "Fanless") : "—" } ?? "—"
-                   : fans.map { Int($0.rounded()).formatted() }.joined(separator: " / ") + " rpm",
-               caption: readings?.fans.map { String(localized: "\($0) detected") })
-        let sound = readings?.sound
-        device("Sound", icon: sound?.muted == true ? "speaker.slash" : "speaker.wave.2",
-               value: sound?.muted == true ? String(localized: "Muted") : percent(sound?.volume), caption: sound?.device)
-        let bluetooth = readings?.bluetooth
-        if CBManager.authorization == .notDetermined {
-            deviceGroup("Bluetooth", icon: "wave.3.right") {
-                Button("Enable Bluetooth Monitoring") {
-                    bluetoothRequest = CBCentralManager(
-                        delegate: nil, queue: nil, options: [CBCentralManagerOptionShowPowerAlertKey: false]
-                    )
+    @ViewBuilder private var memoryComposition: some View {
+        if let memory = readings?.memory, let total = latest?.memoryTotal, total > 0 {
+            let rows: [DistributionRow] = [
+                .init("App", memory.apps, tint: .teal),
+                .init("Wired", memory.wired, tint: .blue),
+                .init("Compressed", memory.compressed, tint: .indigo),
+                .init("Cached", memory.cached, tint: .gray),
+                .init("Free", memory.free, tint: .gray.opacity(0.35))
+            ]
+            let ring = ZStack {
+                Chart {
+                    ForEach(Array(rows.enumerated()), id: \.offset) { _, row in
+                        if row.value > 0 {
+                            SectorMark(angle: .value("Memory", Double(row.value)), innerRadius: .ratio(0.7))
+                                .foregroundStyle(row.tint)
+                        }
+                    }
                 }
-                .controlSize(.small)
+                .accessibilityHidden(true)
+                VStack(spacing: 1) {
+                    Text(percent(latest?.memoryUsage)).font(.caption.weight(.semibold)).monospacedDigit()
+                    Text("In Use").font(.caption2).foregroundStyle(.secondary)
+                }
+                .accessibilityElement(children: .combine)
+            }
+            .frame(width: 56, height: 56)
+            let legend = memoryLegend(rows)
+
+            ViewThatFits(in: .horizontal) {
+                HStack(spacing: 6) {
+                    ring
+                    legend.fixedSize(horizontal: true, vertical: false)
+                }
+                VStack(spacing: 8) {
+                    ring
+                    legend
+                }
             }
         } else {
-            device("Bluetooth", icon: "wave.3.right",
-                   value: bluetooth.map { $0.enabled ? String(localized: "On") : String(localized: "Off") } ?? "—",
-                   caption: bluetooth?.connected.map { String(localized: "\($0) connected") })
+            Text("Waiting for memory data").font(.caption).foregroundStyle(.secondary)
+                .frame(maxWidth: .infinity, minHeight: 64, alignment: .leading)
         }
-    }
-
-    private var memoryComposition: some View {
-        let memory = readings?.memory
-        let rows: [DistributionRow] = [
-            .init("App", Double(memory?.apps ?? 0), tint: .teal), .init("Wired", Double(memory?.wired ?? 0), tint: .blue),
-            .init("Compressed", Double(memory?.compressed ?? 0), tint: .indigo),
-            .init("Cached", Double(memory?.cached ?? 0), tint: .gray),
-            .init("Free", Double(memory?.free ?? 0), tint: .gray.opacity(0.35))
-        ]
-        return distribution("Memory by Type", icon: "chart.bar.xaxis", rows: rows,
-                            total: latest?.memoryTotal.map { Double($0) }, empty: "Waiting for memory data",
-                            format: { bytes(UInt64($0)) })
-    }
-
-    private func appBreakdown(title: LocalizedStringKey, icon: String, tint: Color, power: Bool) -> some View {
-        let values = mac?.apps ?? []
-        let key: KeyPath<MacAppMetric, Double> = power ? \.power : \.memory
-        let named = values.filter { !$0.id.isEmpty && $0[keyPath: key] > 0 }.sorted {
-            let lhs = $0[keyPath: key], rhs = $1[keyPath: key]
-            return lhs == rhs ? $0.name < $1.name : lhs > rhs
-        }
-        let total = values.reduce(0) { $0 + $1[keyPath: key] }
-        let top = named.prefix(4)
-        let opacities = [1.0, 0.76, 0.57, 0.42]
-        var rows = top.enumerated().map { index, app in
-            DistributionRow(verbatim: app.name, app[keyPath: key], tint: tint.opacity(opacities[index]))
-        }
-        let other = max(0, total - top.reduce(0) { $0 + $1[keyPath: key] })
-        if other > 0 { rows.append(.init("Other processes", other, tint: .gray.opacity(0.5))) }
-        let available = power ? mac?.appPowerAvailable == true : !values.isEmpty
-        return distribution(title, icon: icon, rows: rows, total: available ? total : nil,
-                            empty: power ? "Process energy data unavailable" : "Waiting for process data",
-                            format: { power ? watts($0) : bytes(UInt64($0)) })
-            .help(power ? "Uses macOS CPU energy counters for processes that MacTern can read."
-                        : "Uses physical memory footprint for processes that MacTern can read.")
-    }
-
-    private func agentCard(_ agent: MonitorAgentUsage) -> some View {
-        monitorGroup(LocalizedStringKey(agent.name), icon: "terminal") {
-            VStack(alignment: .leading, spacing: 9) {
-                if let limit = agent.limits.first {
-                    LabeledContent("Quota Remaining") {
-                        Text("\(percent(limit.remaining)) · \(limitName(limit.windowMinutes))")
-                            .fontWeight(.medium).monospacedDigit()
-                    }
-                    ProgressView(value: limit.remaining, total: 100).accessibilityHidden(true)
-                    LabeledContent("Resets") {
-                        Text(limit.reset, format: .dateTime.month(.abbreviated).day().hour().minute())
-                    }
-                    if agent.limits.count > 1 {
-                        let second = agent.limits[1]
-                        Text("\(limitName(second.windowMinutes)) · \(percent(second.remaining)) remaining")
-                            .foregroundStyle(.secondary)
-                            .help(second.reset.formatted(date: .abbreviated, time: .shortened))
-                    }
-                } else {
-                    Text("Quota data unavailable").foregroundStyle(.secondary)
-                }
-                HStack(spacing: 12) {
-                    field(.init("Today’s Sessions", agent.sessions?.formatted() ?? "—"))
-                    field(.init("Today’s Tokens", agent.tokens?.formatted() ?? "—"))
-                }
-            }
-            .font(.caption)
-        }
-        .help("Usage and quota snapshots come from local records written by the agent.")
     }
 
     private func resource(_ title: LocalizedStringKey, icon: String, tint: Color, value: String, caption: String?,
@@ -294,42 +253,40 @@ struct LocalMonitorDashboard: View {
                           ceiling: Double? = nil) -> some View {
         monitorGroup(title, icon: icon) {
             VStack(alignment: .leading, spacing: 8) {
-                VStack(alignment: .leading, spacing: 2) {
-                    HStack(alignment: .firstTextBaseline, spacing: 4) {
-                        Text(value).font(.title.weight(.semibold).monospacedDigit())
-                            .lineLimit(1).minimumScaleFactor(0.58)
-                        if let (text, color) = status {
-                            Spacer(minLength: 0)
-                            Text(text).font(.caption2.weight(.medium)).foregroundStyle(color)
-                                .lineLimit(1).minimumScaleFactor(0.78)
-                        }
-                    }
-                    Text(caption ?? " ").font(.caption).foregroundStyle(.secondary).lineLimit(1)
+                resourceSummary(value: value, caption: caption, status: status)
+                resourceTrend(tint: tint, fields: fields, series: series, ceiling: ceiling)
+            }
+        }
+    }
+
+    private func resourceSummary(value: String, caption: String?, status: (String, Color)?) -> some View {
+        VStack(alignment: .leading, spacing: 2) {
+            HStack(alignment: .firstTextBaseline, spacing: 4) {
+                Text(value).font(.title.weight(.semibold).monospacedDigit())
+                    .lineLimit(1).minimumScaleFactor(0.58)
+                if let (text, color) = status {
+                    Spacer(minLength: 0)
+                    Text(text).font(.caption2.weight(.medium)).foregroundStyle(color)
+                        .lineLimit(1).minimumScaleFactor(0.78)
                 }
+            }
+            Text(caption ?? " ").font(.caption).foregroundStyle(.secondary).lineLimit(1)
+        }
+    }
+
+    @ViewBuilder private func resourceTrend(tint: Color, fields: [DashboardField], series: [[Double?]],
+                                            ceiling: Double?) -> some View {
+        Group {
+            if series.isEmpty {
+                Color.clear
+            } else {
                 MonitorTrend(series: series, dates: recent.map(\.date), tint: tint, ceiling: ceiling)
-                    .frame(height: 30)
-                    .accessibilityHidden(true)
-                HStack(alignment: .top, spacing: 6) {
-                    ForEach(Array(fields.enumerated()), id: \.offset) { _, item in field(item) }
-                }
             }
         }
-    }
-
-    private func device(_ title: LocalizedStringKey, icon: String, value: String,
-                        caption: String?) -> some View {
-        deviceGroup(title, icon: icon) {
-            VStack(alignment: .leading, spacing: 4) {
-                Text(value).font(.headline.monospacedDigit()).lineLimit(1).minimumScaleFactor(0.65)
-                Text(caption ?? " ").font(.caption).foregroundStyle(.secondary).lineLimit(1)
-            }
-        }
-    }
-
-    private func deviceGroup<Content: View>(_ title: LocalizedStringKey, icon: String,
-                                             @ViewBuilder content: () -> Content) -> some View {
-        monitorGroup(title, icon: icon) {
-            content().frame(minHeight: 34, alignment: .topLeading)
+        .frame(height: 30)
+        .accessibilityHidden(true)
+        HStack(alignment: .top, spacing: 6) {
+            ForEach(Array(fields.enumerated()), id: \.offset) { _, item in field(item) }
         }
     }
 
@@ -354,37 +311,17 @@ struct LocalMonitorDashboard: View {
         .accessibilityElement(children: .combine)
     }
 
-    private func distribution(_ title: LocalizedStringKey, icon: String, rows: [DistributionRow],
-                              total: Double?, empty: LocalizedStringKey, format: @escaping (Double) -> String) -> some View {
-        monitorGroup(title, icon: icon) {
-            VStack(alignment: .leading, spacing: 9) {
-                if let total {
-                    Text(format(total)).font(.title3.weight(.semibold).monospacedDigit())
-                    GeometryReader { geometry in
-                        HStack(spacing: 0) {
-                            ForEach(Array(rows.enumerated()), id: \.offset) { _, row in
-                                Rectangle().fill(row.tint)
-                                    .frame(width: total > 0 ? geometry.size.width * min(1, row.value / total) : 0)
-                            }
-                        }
-                    }
-                    .frame(height: 7)
-                    .background(.quaternary)
-                    .clipShape(Capsule())
-                    .accessibilityHidden(true)
-                    ForEach(Array(rows.enumerated()), id: \.offset) { _, row in
-                        HStack(spacing: 6) {
-                            Circle().fill(row.tint).frame(width: 6, height: 6).accessibilityHidden(true)
-                            row.label.lineLimit(1)
-                            Spacer(minLength: 5)
-                            Text(format(row.value)).foregroundStyle(.secondary).monospacedDigit().lineLimit(1)
-                        }
-                        .font(.caption)
-                        .accessibilityElement(children: .combine)
-                    }
-                } else {
-                    Text(empty).font(.caption).foregroundStyle(.secondary)
+    private func memoryLegend(_ rows: [DistributionRow]) -> some View {
+        VStack(alignment: .leading, spacing: 2) {
+            ForEach(Array(rows.enumerated()), id: \.offset) { _, row in
+                HStack(spacing: 4) {
+                    Circle().fill(row.tint).frame(width: 6, height: 6).accessibilityHidden(true)
+                    Text(row.label).lineLimit(1)
+                    Spacer(minLength: 5)
+                    Text(bytes(row.value)).foregroundStyle(.secondary).monospacedDigit().lineLimit(1)
                 }
+                .font(.caption2)
+                .accessibilityElement(children: .combine)
             }
         }
     }
@@ -413,22 +350,6 @@ struct LocalMonitorDashboard: View {
         default: nil
         }
     }
-
-    private func thermal(_ state: ProcessInfo.ThermalState?) -> String {
-        switch state {
-        case .nominal: String(localized: "Normal")
-        case .fair: String(localized: "Elevated")
-        case .serious: String(localized: "High")
-        case .critical: String(localized: "Critical")
-        default: "—"
-        }
-    }
-
-    private func limitName(_ minutes: Int?) -> String {
-        if let minutes, minutes >= 10_080 { return String(localized: "Weekly") }
-        if let minutes, minutes > 0, minutes % 60 == 0 { return String(localized: "\(minutes / 60) hr") }
-        return String(localized: "Current Window")
-    }
 }
 
 private struct DashboardField {
@@ -441,18 +362,12 @@ private struct DashboardField {
 }
 
 private struct DistributionRow {
-    let label: Text
-    let value: Double
+    let label: LocalizedStringKey
+    let value: UInt64
     let tint: Color
 
-    init(_ label: LocalizedStringKey, _ value: Double, tint: Color) {
-        self.label = Text(label)
-        self.value = value
-        self.tint = tint
-    }
-
-    init(verbatim label: String, _ value: Double, tint: Color) {
-        self.label = Text(verbatim: label)
+    init(_ label: LocalizedStringKey, _ value: UInt64, tint: Color) {
+        self.label = label
         self.value = value
         self.tint = tint
     }

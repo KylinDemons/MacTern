@@ -14,16 +14,6 @@
         }
       }
     },
-    "%@ · %@ remaining" : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%@ · 剩余 %@"
-          }
-        }
-      }
-    },
     "%@ · %llu cycles" : {
       "localizations" : {
         "zh-Hans" : {
@@ -40,6 +30,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "%@ · 端口 %lld"
+          }
+        }
+      }
+    },
+    "%@ (%@)" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@（%@）"
           }
         }
       }
@@ -74,6 +74,16 @@
         }
       }
     },
+    "%@ RPM" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ 转"
+          }
+        }
+      }
+    },
     "%@ total" : {
       "localizations" : {
         "zh-Hans" : {
@@ -90,6 +100,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "%@不可用"
+          }
+        }
+      }
+    },
+    "%@ used · %@ allocated" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "已用 %@ · 已分配 %@"
           }
         }
       }
@@ -134,16 +154,6 @@
         }
       }
     },
-    "%lld connected" : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%lld 台已连接"
-          }
-        }
-      }
-    },
     "%lld cores" : {
       "localizations" : {
         "zh-Hans" : {
@@ -164,12 +174,30 @@
         }
       }
     },
-    "%lld hr" : {
+    "%lld efficiency cores" : {
       "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld efficiency core"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld efficiency cores"
+                }
+              }
+            }
+          }
+        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%lld 小时"
+            "value" : "%lld能效"
           }
         }
       }
@@ -208,6 +236,62 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "%lld 个逻辑核心"
+          }
+        }
+      }
+    },
+    "%lld performance cores" : {
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld performance core"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld performance cores"
+                }
+              }
+            }
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld性能"
+          }
+        }
+      }
+    },
+    "%lld super cores" : {
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld super core"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld super cores"
+                }
+              }
+            }
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld超级"
           }
         }
       }
@@ -257,22 +341,12 @@
         }
       }
     },
-    "Activity and memory traffic depend on the chip. Estimated activity uses time above the minimum voltage state. Average and peak cover the chart period." : {
+    "Activity and memory traffic depend on the chip. When interconnect data is used, activity is estimated from the share of time the Neural Engine interconnect requests a voltage above its minimum. Average and peak use recent samples from the same source." : {
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "活跃度和内存带宽取决于芯片。活跃度估算基于高于最低电压状态的时间占比。均值和峰值取自图表所示时段。"
-          }
-        }
-      }
-    },
-    "AI Agents" : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "智能代理"
+            "value" : "活跃度和内存带宽取决于芯片。使用互连数据时，活跃度根据神经网络引擎互连请求高于最低电压档位的时间占比估算。均值和峰值取自近期同一来源的有效样本。"
           }
         }
       }
@@ -303,6 +377,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "架构"
+          }
+        }
+      }
+    },
+    "Available Space" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "可用空间"
           }
         }
       }
@@ -347,16 +431,6 @@
         }
       }
     },
-    "Bluetooth" : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "蓝牙"
-          }
-        }
-      }
-    },
     "Cached" : {
       "localizations" : {
         "zh-Hans" : {
@@ -373,6 +447,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "取消"
+          }
+        }
+      }
+    },
+    "Capacity" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "容量"
           }
         }
       }
@@ -417,17 +501,6 @@
         }
       }
     },
-    "Claude Code" : {
-      "extractionState" : "stale",
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Claude Code"
-          }
-        }
-      }
-    },
     "Clear" : {
       "localizations" : {
         "zh-Hans" : {
@@ -468,17 +541,6 @@
         }
       }
     },
-    "Codex" : {
-      "extractionState" : "stale",
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Codex"
-          }
-        }
-      }
-    },
     "Collecting the first sample…" : {
       "localizations" : {
         "zh-Hans" : {
@@ -495,6 +557,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "命令已退出，状态码为 %d。"
+          }
+        }
+      }
+    },
+    "Composition" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "构成"
           }
         }
       }
@@ -669,42 +741,12 @@
         }
       }
     },
-    "CPU average uses today’s samples collected while this page is open." : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "CPU 今日均值依据打开此页面期间采集的数据计算。"
-          }
-        }
-      }
-    },
-    "CPU Power by App" : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "按应用统计 CPU 功耗"
-          }
-        }
-      }
-    },
     "Critical" : {
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "严重"
-          }
-        }
-      }
-    },
-    "Current Window" : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "当前周期"
           }
         }
       }
@@ -745,16 +787,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "已检测到设备"
-          }
-        }
-      }
-    },
-    "Device Status" : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "设备状态"
           }
         }
       }
@@ -849,32 +881,12 @@
         }
       }
     },
-    "Elevated" : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "偏高"
-          }
-        }
-      }
-    },
     "Empty Folder" : {
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "空文件夹"
-          }
-        }
-      }
-    },
-    "Enable Bluetooth Monitoring" : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "开启蓝牙监控"
           }
         }
       }
@@ -1039,6 +1051,16 @@
         }
       }
     },
+    "Format" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "格式"
+          }
+        }
+      }
+    },
     "Free" : {
       "localizations" : {
         "zh-Hans" : {
@@ -1119,16 +1141,6 @@
         }
       }
     },
-    "High" : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "高"
-          }
-        }
-      }
-    },
     "Host" : {
       "localizations" : {
         "zh-Hans" : {
@@ -1195,6 +1207,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "私钥文件"
+          }
+        }
+      }
+    },
+    "In Use" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "已用"
           }
         }
       }
@@ -1373,22 +1395,12 @@
         }
       }
     },
-    "Memory by App" : {
+    "Memory Chart" : {
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "按应用统计内存"
-          }
-        }
-      }
-    },
-    "Memory by Type" : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "内存构成"
+            "value" : "内存图表"
           }
         }
       }
@@ -1403,12 +1415,32 @@
         }
       }
     },
+    "Metal 2 or earlier" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Metal 2 或更早版本"
+          }
+        }
+      }
+    },
     "Metrics unavailable" : {
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "指标采集失败"
+          }
+        }
+      }
+    },
+    "Model Identifier" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "型号标识符"
           }
         }
       }
@@ -1429,16 +1461,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "监控"
-          }
-        }
-      }
-    },
-    "Muted" : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "已静音"
           }
         }
       }
@@ -1538,7 +1560,7 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "无内置电池"
+            "value" : "无电池"
           }
         }
       }
@@ -1683,16 +1705,6 @@
         }
       }
     },
-    "Other processes" : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "其他进程"
-          }
-        }
-      }
-    },
     "Overview" : {
       "localizations" : {
         "zh-Hans" : {
@@ -1733,6 +1745,16 @@
         }
       }
     },
+    "Physical Memory" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "物理内存"
+          }
+        }
+      }
+    },
     "Port" : {
       "localizations" : {
         "zh-Hans" : {
@@ -1763,16 +1785,6 @@
         }
       }
     },
-    "Process energy data unavailable" : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "暂无进程能耗读数"
-          }
-        }
-      }
-    },
     "Processes" : {
       "localizations" : {
         "zh-Hans" : {
@@ -1789,26 +1801,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "生产服务器"
-          }
-        }
-      }
-    },
-    "Quota data unavailable" : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "暂无额度数据"
-          }
-        }
-      }
-    },
-    "Quota Remaining" : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "剩余额度"
           }
         }
       }
@@ -1839,16 +1831,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "正在读取主机信息…"
-          }
-        }
-      }
-    },
-    "Reading local usage records…" : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "正在读取本机用量记录…"
           }
         }
       }
@@ -1939,16 +1921,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "正则表达式"
-          }
-        }
-      }
-    },
-    "Remaining" : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "剩余时间"
           }
         }
       }
@@ -2049,26 +2021,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "重新打开 MacTern 会应用语言更改，并关闭正在运行的终端会话。"
-          }
-        }
-      }
-    },
-    "Resets" : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "重置时间"
-          }
-        }
-      }
-    },
-    "Resource Breakdown" : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "资源分布"
           }
         }
       }
@@ -2253,18 +2205,18 @@
         }
       }
     },
-    "Sound" : {
+    "SSH" : {
+      "shouldTranslate" : false
+    },
+    "Startup Disk" : {
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "声音"
+            "value" : "启动磁盘"
           }
         }
       }
-    },
-    "SSH" : {
-      "shouldTranslate" : false
     },
     "Stop bits" : {
       "localizations" : {
@@ -2276,7 +2228,7 @@
         }
       }
     },
-    "Swap Used" : {
+    "Swap" : {
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
@@ -2292,16 +2244,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "交换机控制台"
-          }
-        }
-      }
-    },
-    "System" : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "系统"
           }
         }
       }
@@ -2466,12 +2408,12 @@
         }
       }
     },
-    "The solid line shows reads and the dashed line shows writes. Daily totals cover internal disk activity recorded by MacTern." : {
+    "The solid line shows reads and the dashed line shows writes." : {
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "实线为读取，虚线为写入。今日累计以 MacTern 记录的内置磁盘活动为准。"
+            "value" : "实线为读取，虚线为写入。"
           }
         }
       }
@@ -2486,12 +2428,12 @@
         }
       }
     },
-    "Thermal" : {
+    "The trend, average and peak use the fastest fan in each sample." : {
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "热状态"
+            "value" : "趋势、均值和峰值按每次采样中转速最高的风扇计算。"
           }
         }
       }
@@ -2546,36 +2488,6 @@
         }
       }
     },
-    "Today’s Avg." : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "今日均值"
-          }
-        }
-      }
-    },
-    "Today’s Sessions" : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "今日会话"
-          }
-        }
-      }
-    },
-    "Today’s Tokens" : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "今日 Token"
-          }
-        }
-      }
-    },
     "Toggle Sidebar" : {
       "localizations" : {
         "zh-Hans" : {
@@ -2606,12 +2518,12 @@
         }
       }
     },
-    "Until Full" : {
+    "Trend" : {
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "充满还需"
+            "value" : "趋势"
           }
         }
       }
@@ -2676,16 +2588,6 @@
         }
       }
     },
-    "Usage and quota snapshots come from local records written by the agent." : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "用量和额度来自智能代理写入的本机记录。"
-          }
-        }
-      }
-    },
     "User" : {
       "localizations" : {
         "zh-Hans" : {
@@ -2706,22 +2608,12 @@
         }
       }
     },
-    "Uses macOS CPU energy counters for processes that MacTern can read." : {
+    "Volume Name" : {
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "根据 macOS 为可读取进程提供的 CPU 能耗计数器计算。"
-          }
-        }
-      }
-    },
-    "Uses physical memory footprint for processes that MacTern can read." : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "根据 MacTern 可读取进程的物理内存占用计算。"
+            "value" : "宗卷名称"
           }
         }
       }
@@ -2736,32 +2628,12 @@
         }
       }
     },
-    "Waiting for process data" : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "等待进程数据"
-          }
-        }
-      }
-    },
     "Warning" : {
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "警告"
-          }
-        }
-      }
-    },
-    "Weekly" : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "每周"
           }
         }
       }
@@ -2802,16 +2674,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "写入"
-          }
-        }
-      }
-    },
-    "Written Today" : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "今日写入"
           }
         }
       }

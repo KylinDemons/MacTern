@@ -7,6 +7,7 @@ struct WorkspaceView: View {
     @State private var pendingDeletion: HostProfile?
 
     private var host: HostProfile { workspace.host }
+    private var showsLocalOverview: Bool { host.kind == .local && workspace.section == .overview }
 
     var body: some View {
         NavigationSplitView(columnVisibility: $sidebarVisibility) {
@@ -97,7 +98,35 @@ struct WorkspaceView: View {
         }
     }
 
-    private var header: some View {
+    @ViewBuilder private var header: some View {
+        if showsLocalOverview {
+            localOverviewHeader
+        } else {
+            connectionHeader
+        }
+    }
+
+    private var localOverviewHeader: some View {
+        HStack(spacing: 12) {
+            Label {
+                hostIdentity
+            } icon: {
+                Image(systemName: host.kind.icon)
+                    .font(.title2)
+                    .foregroundStyle(.tint)
+            }
+            Spacer(minLength: 8)
+            Label("\(host.kind.title) · \(NSUserName())", systemImage: "person.crop.circle")
+                .font(.callout)
+                .foregroundStyle(.secondary)
+                .lineLimit(1)
+                .help("Connection")
+        }
+        .padding(.horizontal, 21)
+        .padding(.vertical, 13)
+    }
+
+    private var connectionHeader: some View {
         HStack(spacing: 12) {
             Image(systemName: host.kind.icon)
                 .font(.system(size: 20, weight: .medium))
@@ -106,16 +135,7 @@ struct WorkspaceView: View {
                 .background(Color.accentColor.opacity(0.12), in: RoundedRectangle(cornerRadius: 14))
                 .accessibilityHidden(true)
 
-            VStack(alignment: .leading, spacing: 3) {
-                Text(host.name)
-                    .font(.title3.weight(.semibold))
-                    .lineLimit(1)
-                Text(host.endpoint)
-                    .font(.caption)
-                    .foregroundStyle(.secondary)
-                    .lineLimit(1)
-                    .textSelection(.enabled)
-            }
+            hostIdentity
             Spacer(minLength: 14)
 
             if host.kind != .local {
@@ -134,11 +154,28 @@ struct WorkspaceView: View {
         .padding(.bottom, 9)
     }
 
+    private var hostIdentity: some View {
+        VStack(alignment: .leading, spacing: 3) {
+            Text(host.name)
+                .font(.title3.weight(.semibold))
+                .lineLimit(1)
+            Text(host.endpoint)
+                .font(.caption)
+                .foregroundStyle(.secondary)
+                .lineLimit(1)
+                .textSelection(.enabled)
+        }
+    }
+
     @ViewBuilder private var activeWorkspace: some View {
         switch workspace.section {
         case .overview:
-            ConnectionOverview(workspace: workspace, host: host)
-                .id(host)
+            if host.kind == .local {
+                LocalOverview()
+            } else {
+                ConnectionOverview(workspace: workspace, host: host)
+                    .id(host)
+            }
         case .terminal:
             TerminalWorkspace(workspace: workspace, host: host)
         case .files:

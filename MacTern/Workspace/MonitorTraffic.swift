@@ -26,7 +26,11 @@ struct MacTrafficCounters {
     var network: [String: Pair] = [:]
 
     static func read() -> Self {
-        var counters = Self()
+        Self(disk: readDisk(), network: readNetwork())
+    }
+
+    private static func readDisk() -> [UInt64: Pair] {
+        var counters: [UInt64: Pair] = [:]
         for driver in ioServices("IOBlockStorageDriver") {
             var device: io_registry_entry_t = 0
             guard IORegistryEntryGetParentEntry(driver, kIOServicePlane, &device) == KERN_SUCCESS else { continue }
@@ -38,10 +42,14 @@ struct MacTrafficCounters {
                   let read = stats["Bytes (Read)"], let written = stats["Bytes (Write)"] else { continue }
             var id: UInt64 = 0
             if IORegistryEntryGetRegistryEntryID(driver, &id) == KERN_SUCCESS {
-                counters.disk[id] = Pair(input: read.uint64Value, output: written.uint64Value)
+                counters[id] = Pair(input: read.uint64Value, output: written.uint64Value)
             }
         }
+        return counters
+    }
 
+    static func readNetwork() -> [String: Pair] {
+        var counters: [String: Pair] = [:]
         var head: UnsafeMutablePointer<ifaddrs>?
         guard getifaddrs(&head) == 0, let head else { return counters }
         defer { freeifaddrs(head) }
@@ -56,14 +64,10 @@ struct MacTrafficCounters {
             guard (name.hasPrefix("en") && Int(name.dropFirst(2)) != nil && data.ifi_type == IFT_ETHER)
                 || name.hasPrefix("pdp_ip") else { continue }
             // getifaddrs exposes 32-bit byte counts. NET_RT_IFLIST2 supplies the 64-bit counters.
-            counters.network[name] = Pair(input: UInt64(data.ifi_ibytes), output: UInt64(data.ifi_obytes))
+            counters[name] = Pair(input: UInt64(data.ifi_ibytes), output: UInt64(data.ifi_obytes))
         }
-        if let wide = network64(names: Set(counters.network.keys)) {
-            counters.network = wide
-        } else {
-            counters.network = Dictionary(uniqueKeysWithValues: counters.network.map { ("\($0.key):32", $0.value) })
-        }
-        return counters
+        if let wide = network64(names: Set(counters.keys)) { return wide }
+        return Dictionary(uniqueKeysWithValues: counters.map { ("\($0.key):32", $0.value) })
     }
 
     private static func network64(names: Set<String>) -> [String: Pair]? {
@@ -100,7 +104,6 @@ struct MacTrafficCounters {
 @MainActor @Observable
 final class MacTrafficHistory {
     private struct Day: Codable {
-        var diskWritten: UInt64?
         var networkBytes: UInt64?
     }
 
@@ -112,61 +115,58 @@ final class MacTrafficHistory {
         days = data.flatMap { try? JSONDecoder().decode([String: Day].self, from: $0) } ?? [:]
     }
 
-    func totals(at date: Date) -> (diskToday: UInt64?, networkToday: UInt64?, networkWeek: UInt64?) {
+    func totals(at date: Date) -> (networkToday: UInt64?, networkWeek: UInt64?) {
         let today = days[Self.dayKey(date)]
         let calendar = Calendar.autoupdatingCurrent
         let recent = (0..<7).compactMap { offset in
             calendar.date(byAdding: .day, value: -offset, to: date)
                 .flatMap { days[Self.dayKey($0)]?.networkBytes }
         }
-        return (today?.diskWritten, today?.networkBytes, recent.isEmpty ? nil : recent.reduce(0, +))
+        return (today?.networkBytes, recent.isEmpty ? nil : recent.reduce(0, +))
     }
 
     func poll() async {
-        var previous: (date: Date, monotonic: TimeInterval, counters: MacTrafficCounters)?
+        var previous: (date: Date, monotonic: TimeInterval, counters: [String: MacTrafficCounters.Pair])?
         while !Task.isCancelled {
-            let counters = await Task.detached(priority: .utility) { MacTrafficCounters.read() }.value
+            let counters = await Task.detached(priority: .utility) { MacTrafficCounters.readNetwork() }.value
             guard !Task.isCancelled else { return }
             let date = Date()
             let monotonic = ProcessInfo.processInfo.systemUptime
             if let previous, (0...90).contains(monotonic - previous.monotonic),
-               (0...90).contains(date.timeIntervalSince(previous.date)) {
-                let disk = MacTrafficCounters.Pair.difference(counters.disk, from: previous.counters.disk)?.output
-                let network = MacTrafficCounters.Pair.difference(counters.network, from: previous.counters.network)
-                    .map { $0.input + $0.output }
-                if disk != nil || network != nil { record(disk: disk, network: network, from: previous.date, to: date) }
+               (0...90).contains(date.timeIntervalSince(previous.date)),
+               let network = MacTrafficCounters.Pair.difference(counters, from: previous.counters) {
+                record(network: network.input + network.output, from: previous.date, to: date)
             }
+            let delay: Duration = previous == nil ? .milliseconds(300) : .seconds(15)
             previous = (date, monotonic, counters)
             do {
-                try await Task.sleep(for: .seconds(15))
+                try await Task.sleep(for: delay)
             } catch {
                 return
             }
         }
     }
 
-    private func record(disk: UInt64?, network: UInt64?, from start: Date, to end: Date) {
+    private func record(network: UInt64, from start: Date, to end: Date) {
         let calendar = Calendar.autoupdatingCurrent
         let startOfDay = calendar.startOfDay(for: end)
         if start < startOfDay, end > start, end.timeIntervalSince(start) <= 120 {
             let fraction = startOfDay.timeIntervalSince(start) / end.timeIntervalSince(start)
-            let earlierDisk = disk.map { UInt64(Double($0) * fraction) }
-            let earlierNetwork = network.map { UInt64(Double($0) * fraction) }
-            add(disk: earlierDisk, network: earlierNetwork, to: start)
-            add(disk: disk.map { $0 - (earlierDisk ?? 0) }, network: network.map { $0 - (earlierNetwork ?? 0) }, to: end)
+            let earlierNetwork = UInt64(Double(network) * fraction)
+            add(network: earlierNetwork, to: start)
+            add(network: network - earlierNetwork, to: end)
         } else {
-            add(disk: disk, network: network, to: end)
+            add(network: network, to: end)
         }
         let keys = Set((0..<7).compactMap { calendar.date(byAdding: .day, value: -$0, to: end).map(Self.dayKey) })
         days = days.filter { keys.contains($0.key) }
         if let data = try? JSONEncoder().encode(days) { UserDefaults.standard.set(data, forKey: Self.storageKey) }
     }
 
-    private func add(disk: UInt64?, network: UInt64?, to date: Date) {
+    private func add(network: UInt64, to date: Date) {
         let key = Self.dayKey(date)
         var day = days[key] ?? Day()
-        if let disk { day.diskWritten = (day.diskWritten ?? 0) + disk }
-        if let network { day.networkBytes = (day.networkBytes ?? 0) + network }
+        day.networkBytes = (day.networkBytes ?? 0) + network
         days[key] = day
     }
 

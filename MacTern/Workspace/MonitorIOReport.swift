@@ -1,8 +1,18 @@
 import Foundation
 
 struct NeuralSample {
-    var active: Double?
-    var estimatedActivity = false
+    struct Activity {
+        enum Source {
+            case cluster, compute, voltage, interconnect
+
+            var isEstimate: Bool { self == .voltage || self == .interconnect }
+        }
+
+        let percentage: Double
+        let source: Source
+    }
+
+    var activity: Activity?
     var memoryPerSecond: Double?
     var estimatedBandwidth = false
 }
@@ -38,6 +48,7 @@ final class MonitorIOReport {
     private var activity: Subscription?
     private var compute: [Subscription] = []
     private var voltage: [Subscription] = []
+    private var interconnect: Subscription?
     private var byteCounters: Subscription?
     private var bandwidthBands: [Subscription] = []
     private var previousTime: TimeInterval?
@@ -98,6 +109,7 @@ final class MonitorIOReport {
         } else {
             voltage = (0..<4).compactMap { subscription("PMP\($0)", "SOC Floor", matching: cluster) }
         }
+        interconnect = subscription("PMP", "SOC Floor") { $0.uppercased() == "ANE-AF-BW" }
         if let pmp = subscription("PMP", "Fast-Die CE", matching: cluster) {
             compute = [pmp]
         } else {
@@ -115,6 +127,7 @@ final class MonitorIOReport {
         activity = nil
         compute.removeAll()
         voltage.removeAll()
+        interconnect = nil
         byteCounters = nil
         bandwidthBands.removeAll()
         dlclose(library)
@@ -126,45 +139,27 @@ final class MonitorIOReport {
         let activeDelta = nextDelta(&activity)
         let computeDelta = compute.indices.compactMap { index in nextDelta(&compute[index]) }
         let voltageDelta = voltage.indices.compactMap { index in nextDelta(&voltage[index]) }
+        let interconnectDelta = nextDelta(&interconnect)
         let bytesDelta = nextDelta(&byteCounters)
         let bands = bandwidthBands.indices.compactMap { index in nextDelta(&bandwidthBands[index]) }
         guard elapsed > 0, elapsed < 20 else { return NeuralSample() }
 
         var result = NeuralSample()
-        if let activeDelta {
-            _ = iterate(activeDelta) { channel in
-                let states = self.states(in: channel)
-                guard let active = states["ACT"] ?? states["ACTIVE"],
-                      states["INACT"] != nil || states["INACTIVE"] != nil || states["IDLE"] != nil else { return 0 }
-                let total = states.values.reduce(0, +)
-                if total > 0 { result.active = max(result.active ?? 0, 100 * active / total) }
-                return 0
-            }
-        }
-        if result.active == nil {
-            for drop in computeDelta {
-                _ = iterate(drop) { channel in
-                    if let value = Self.weightedMean(self.states(in: channel), unit: "%"), (0...100).contains(value) {
-                        result.active = max(result.active ?? 0, value)
-                    }
-                    return 0
-                }
-            }
-        }
-        if result.active == nil {
-            for drop in voltageDelta {
-                _ = iterate(drop) { channel in
-                    let states = self.states(in: channel)
-                    guard let minimum = states["VMIN"] else { return 0 }
-                    let total = states.values.reduce(0, +)
-                    if total > 0 {
-                        result.active = max(result.active ?? 0, 100 * (total - minimum) / total)
-                        result.estimatedActivity = true
-                    }
-                    return 0
-                }
-            }
-        }
+        result.activity = peakActivity(in: activeDelta.map { [$0] } ?? [], source: .cluster) { states in
+            guard let active = states["ACT"] ?? states["ACTIVE"],
+                  states["INACT"] != nil || states["INACTIVE"] != nil || states["IDLE"] != nil else { return nil }
+            let total = states.values.reduce(0, +)
+            return total > 0 ? 100 * active / total : nil
+        } ?? peakActivity(in: computeDelta, source: .compute) { Self.weightedMean($0, unit: "%") }
+          ?? peakActivity(in: voltageDelta, source: .voltage) { Self.aboveVoltageFloor($0) }
+          ?? peakActivity(in: interconnectDelta.map { [$0] } ?? [], source: .interconnect) { states in
+              // On the M5 this counter advances at 24 MHz, including at the minimum floor.
+              // Check that it covers the sample window before treating idle time as a measured zero.
+              let measuredTicks = states.values.reduce(0, +)
+              let expectedTicks = elapsed * 24_000_000
+              guard (0.75...1.25).contains(measuredTicks / expectedTicks) else { return nil }
+              return Self.aboveVoltageFloor(states)
+          }
 
         if let bytesDelta {
             var readWrite: [Double] = []
@@ -208,6 +203,27 @@ final class MonitorIOReport {
         name.uppercased().split(separator: " ").contains { $0.hasPrefix("ANE") || $0.hasPrefix("NEURAL") }
     }
 
+    private func peakActivity(in samples: [CFDictionary], source: NeuralSample.Activity.Source,
+                              percentage: ([String: Double]) -> Double?) -> NeuralSample.Activity? {
+        var highest: Double?
+        for sample in samples {
+            _ = iterate(sample) { channel in
+                if let value = percentage(states(in: channel, requireComplete: source == .interconnect)),
+                   (0...100).contains(value) {
+                    highest = max(highest ?? 0, value)
+                }
+                return 0
+            }
+        }
+        return highest.map { NeuralSample.Activity(percentage: $0, source: source) }
+    }
+
+    private static func aboveVoltageFloor(_ states: [String: Double]) -> Double? {
+        guard let minimum = states["VMIN"] else { return nil }
+        let total = states.values.reduce(0, +)
+        return total > 0 ? 100 * (total - minimum) / total : nil
+    }
+
     private static func weightedMean(_ states: [String: Double], unit: String) -> Double? {
         var time = 0.0
         var weighted = 0.0
@@ -239,14 +255,16 @@ final class MonitorIOReport {
         return result
     }
 
-    private func states(in channel: CFDictionary) -> [String: Double] {
+    private func states(in channel: CFDictionary, requireComplete: Bool = false) -> [String: Double] {
         let count = stateCount(channel)
         guard (1...256).contains(count) else { return [:] }
         var states: [String: Double] = [:]
         for index in 0..<count {
-            guard let name = stateName(channel, index)?.takeUnretainedValue() as String? else { continue }
             let duration = residency(channel, index)
-            guard duration >= 0 else { continue }
+            guard let name = stateName(channel, index)?.takeUnretainedValue() as String?, duration >= 0 else {
+                if requireComplete { return [:] }
+                continue
+            }
             states[name.trimmingCharacters(in: .whitespaces).uppercased(), default: 0] += Double(duration)
         }
         return states

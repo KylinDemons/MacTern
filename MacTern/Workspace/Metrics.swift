@@ -1,4 +1,3 @@
-import AppKit
 import Foundation
 import Observation
 
@@ -73,40 +72,13 @@ struct MetricReading {
         func rate(_ counter: UInt64?) -> Double? {
             elapsed > 0 ? counter.map { Double($0) / elapsed } : nil
         }
-        var apps: [String: MacAppMetric] = [:]
-        var running: [pid_t: MacAppMetric] = [:]
-        for app in NSWorkspace.shared.runningApplications where app.activationPolicy != .prohibited {
-            guard let name = app.localizedName else { continue }
-            let id = app.bundleIdentifier ?? app.bundleURL?.path ?? "pid-\(app.processIdentifier)"
-            running[app.processIdentifier] = MacAppMetric(id: id, name: name)
-        }
-        var hasPower = false
-        for (pid, process) in current.processes {
-            var candidate = pid
-            for _ in 0..<16 {
-                if running[candidate] != nil { break }
-                guard let parent = current.processes[candidate]?.parent, parent > 1, parent != candidate else { break }
-                candidate = parent
-            }
-            let app = running[candidate] ?? MacAppMetric(id: "", name: String(localized: "Other processes"))
-            var values = apps[app.id] ?? app
-            values.memory += Double(process.footprint)
-            if let old = previous?.processes[pid], old.start == process.start,
-               let energy = Self.delta(process.energy, old.energy), elapsed > 0 {
-                values.power += Double(energy) / elapsed / 1e9
-                hasPower = hasPower || process.energy > 0
-            }
-            apps[app.id] = values
-        }
         var sensors = current
-        sensors.processes = [:]
         sensors.traffic = MacTrafficCounters()
         return MacMetricsSample(reading: sensors,
                                 cpuUser: Self.percentage(Self.delta(current.cpuUser, previous?.cpuUser), of: cpuTicks),
                                 cpuSystem: Self.percentage(Self.delta(current.cpuSystem, previous?.cpuSystem), of: cpuTicks),
                                 diskRead: rate(disk?.input), diskWrite: rate(disk?.output),
-                                download: rate(network?.input), upload: rate(network?.output),
-                                apps: Array(apps.values), appPowerAvailable: hasPower)
+                                download: rate(network?.input), upload: rate(network?.output))
     }
 
     private static func delta(_ a: UInt64?, _ b: UInt64?) -> UInt64? {
@@ -124,28 +96,32 @@ struct MetricReading {
 final class MonitorHistory {
     static let trendDuration: TimeInterval = 120
     static let maximumSampleGap: TimeInterval = 20
+    private static let initialSampleDelay: Duration = .milliseconds(300)
 
     private(set) var samples: [MetricSample] = []
     private(set) var issue: String?
     private var previous: MetricReading?
     @ObservationIgnored private lazy var localCollector = MacMetricsCollector()
-    private var cpuDay: Date?
-    private var cpuWeightedSum = 0.0
-    private var cpuSampledSeconds: TimeInterval = 0
-
-    var cpuAverageToday: Double? {
-        guard cpuSampledSeconds > 0, let cpuDay, Calendar.autoupdatingCurrent.isDateInToday(cpuDay) else { return nil }
-        return cpuWeightedSum / cpuSampledSeconds
-    }
 
     func poll(_ host: HostProfile, using ssh: OpenSSH, detailedLocal: Bool = false,
               interval: Duration = .seconds(4)) async {
         let clock = ContinuousClock()
         while !Task.isCancelled {
             let started = clock.now
-            await collect(host, using: ssh, detailedLocal: detailedLocal)
-            let delay = issue == nil ? interval : .seconds(15)
-            let baseline = detailedLocal && issue == nil ? started : clock.now
+            let hasBaseline = await collect(host, using: ssh, detailedLocal: detailedLocal)
+            let delay: Duration
+            let baseline: ContinuousClock.Instant
+            if issue != nil {
+                delay = .seconds(15)
+                baseline = clock.now
+            } else if detailedLocal && !hasBaseline {
+                // Publish the first snapshot immediately, then give the counters a short interval to advance.
+                delay = min(interval, Self.initialSampleDelay)
+                baseline = clock.now
+            } else {
+                delay = interval
+                baseline = detailedLocal ? started : clock.now
+            }
             do {
                 try await clock.sleep(until: baseline.advanced(by: delay))
             } catch {
@@ -154,7 +130,7 @@ final class MonitorHistory {
         }
     }
 
-    private func collect(_ host: HostProfile, using ssh: OpenSSH, detailedLocal: Bool) async {
+    private func collect(_ host: HostProfile, using ssh: OpenSSH, detailedLocal: Bool) async -> Bool {
         do {
             let reading: MetricReading
             if host.kind == .local {
@@ -170,24 +146,15 @@ final class MonitorHistory {
             samples.append(sample)
             if detailedLocal {
                 samples.removeAll { !(0...Self.trendDuration).contains(reading.time.timeIntervalSince($0.date)) }
-                if let cpu = sample.cpuUsage, let recent {
-                    let day = Calendar.autoupdatingCurrent.startOfDay(for: reading.time)
-                    if cpuDay != day {
-                        cpuDay = day
-                        cpuWeightedSum = 0
-                        cpuSampledSeconds = 0
-                    }
-                    let seconds = min(reading.monotonic - recent.monotonic, reading.time.timeIntervalSince(day))
-                    cpuWeightedSum += cpu * seconds
-                    cpuSampledSeconds += seconds
-                }
             } else if samples.count > 120 {
                 samples.removeFirst(samples.count - 120)
             }
             previous = reading
             issue = nil
+            return recent != nil
         } catch {
             if !Task.isCancelled { issue = error.localizedDescription }
+            return false
         }
     }
 }

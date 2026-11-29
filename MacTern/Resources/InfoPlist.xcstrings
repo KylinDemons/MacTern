@@ -12,23 +12,6 @@
           }
         }
       }
-    },
-    "NSBluetoothAlwaysUsageDescription" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "MacTern uses Bluetooth to display the controller state and connected device count in This Mac."
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "MacTern 使用蓝牙在「这台 Mac」中显示蓝牙状态和连接设备数量。"
-          }
-        }
-      }
     }
   },
   "version" : "1.0"

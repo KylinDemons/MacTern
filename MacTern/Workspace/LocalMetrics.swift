@@ -1,10 +1,6 @@
-import AppKit
-import AudioToolbox
-import CoreAudio
-import CoreBluetooth
 import CoreML
 import Darwin
-import IOBluetooth
+import Foundation
 import IOKit
 import IOKit.ps
 import Metal
@@ -16,9 +12,16 @@ struct MacMemory {
     let cached: UInt64
     let free: UInt64
     let pressure: Int32?
-    let swapUsed: UInt64?
 
     var used: UInt64 { apps + wired + compressed }
+
+    static func readSwapUsage() -> xsw_usage? {
+        var swap = xsw_usage()
+        var size = MemoryLayout<xsw_usage>.size
+        guard sysctlbyname("vm.swapusage", &swap, &size, nil, 0) == 0,
+              size == MemoryLayout<xsw_usage>.size else { return nil }
+        return swap
+    }
 }
 
 struct MacGPU {
@@ -31,35 +34,20 @@ struct MacBattery {
     let level: Double?
     let charging: Bool?
     let externalPower: Bool?
-    let minutesRemaining: Int?
     let systemWatts: Double?
     let health: Double?
     let cycles: UInt64?
 }
 
-struct MacSound {
-    let device: String?
-    let volume: Double?
-    let muted: Bool?
-}
+enum MacBatteryState {
+    case unavailable
+    case absent
+    case present(MacBattery)
 
-struct MacBluetooth {
-    let enabled: Bool
-    let connected: Int?
-}
-
-struct MacProcessCounter {
-    let start: UInt64
-    let footprint: UInt64
-    let energy: UInt64
-    let parent: pid_t?
-}
-
-struct MacAppMetric: Identifiable {
-    let id: String
-    let name: String
-    var memory: Double = 0
-    var power: Double = 0
+    var reading: MacBattery? {
+        if case .present(let battery) = self { return battery }
+        return nil
+    }
 }
 
 struct MacMetricsReading {
@@ -70,15 +58,10 @@ struct MacMetricsReading {
     var gpu: MacGPU?
     var neural = NeuralSample()
     var neuralCores: Int?
-    var battery: MacBattery?
-    var fans: Int?
-    var fanSpeeds: [Double] = []
-    var sound: MacSound?
-    var bluetooth: MacBluetooth?
-    var thermal: ProcessInfo.ThermalState = .nominal
+    var battery = MacBatteryState.unavailable
+    var fanSpeeds: [Double?]?
     var cores = 0
     var loadAverage: Double?
-    var processes: [pid_t: MacProcessCounter] = [:]
 }
 
 struct MacMetricsSample {
@@ -89,8 +72,6 @@ struct MacMetricsSample {
     let diskWrite: Double?
     let download: Double?
     let upload: Double?
-    let apps: [MacAppMetric]
-    let appPowerAvailable: Bool
 }
 
 actor MacMetricsCollector {
@@ -137,23 +118,16 @@ actor MacMetricsCollector {
         }
         guard detailed else { return reading }
         var load: Double = 0
-        if getloadavg(&load, 1) == 1 { local.loadAverage = load }
+        if getloadavg(&load, 1) == 1, load.isFinite, load >= 0 { local.loadAverage = load }
         local.cores = processInfo.activeProcessorCount
-        local.thermal = processInfo.thermalState
         local.traffic = MacTrafficCounters.read()
         local.gpu = Self.gpu()
-        local.neural = ioReport?.read(at: reading.monotonic) ?? NeuralSample()
+        if let ioReport {
+            local.neural = ioReport.read(at: processInfo.systemUptime)
+        }
         local.neuralCores = Self.neuralCores
         local.battery = Self.battery()
-        (local.fans, local.fanSpeeds) = Self.fans()
-        local.sound = Self.sound()
-        if CBManager.authorization == .allowedAlways, let controller = IOBluetoothHostController.default() {
-            local.bluetooth = MacBluetooth(
-                enabled: controller.powerState == kBluetoothHCIPowerStateON,
-                connected: (IOBluetoothDevice.pairedDevices() as? [IOBluetoothDevice])?.filter { $0.isConnected() }.count
-            )
-        }
-        local.processes = Self.processes()
+        local.fanSpeeds = Self.fanSpeeds()
         reading.mac = local
         return reading
     }
@@ -179,14 +153,11 @@ actor MacMetricsCollector {
         let freePages = UInt64(vm.free_count)
         let free = min(available, (freePages - min(freePages, UInt64(vm.speculative_count))) * page)
 
-        var swap = xsw_usage()
-        var swapSize = MemoryLayout<xsw_usage>.size
-        let swapResult = sysctlbyname("vm.swapusage", &swap, &swapSize, nil, 0)
         var pressure: Int32 = 0
         var pressureSize = MemoryLayout<Int32>.size
         let pressureResult = sysctlbyname("kern.memorystatus_vm_pressure_level", &pressure, &pressureSize, nil, 0)
         return MacMemory(apps: apps, wired: wired, compressed: compressed, cached: available - free, free: free,
-                         pressure: pressureResult == 0 ? pressure : nil, swapUsed: swapResult == 0 ? swap.xsu_used : nil)
+                         pressure: pressureResult == 0 ? pressure : nil)
     }
 
     private static func gpu() -> MacGPU? {
@@ -208,28 +179,34 @@ actor MacMetricsCollector {
         return engine.totalCoreCount
     }.first
 
-    private static func battery() -> MacBattery? {
+    private static func battery() -> MacBatteryState {
         let batteries = ioServices("AppleSmartBattery")
-        let battery = batteries.first
+        let battery = batteries.first { (ioProperty($0, "BatteryInstalled") as? Bool) != false }
         let info = IOPSCopyPowerSourcesInfo()?.takeRetainedValue()
-        let source = info.flatMap { info in
+        let sources = info.flatMap { info in
             (IOPSCopyPowerSourcesList(info)?.takeRetainedValue() as? [CFTypeRef])?
-                .compactMap { IOPSGetPowerSourceDescription(info, $0)?.takeUnretainedValue() as? [String: Any] }
-                .first { $0[kIOPSTypeKey] as? String == kIOPSInternalBatteryType }
+                .map { IOPSGetPowerSourceDescription(info, $0)?.takeUnretainedValue() as? [String: Any] }
         }
-        guard battery != nil || source != nil else { return nil }
+        return withExtendedLifetime(batteries) { batteryState(sources: sources, service: battery) }
+    }
+
+    static func batteryState(sources: [[String: Any]?]?, service: io_service_t?) -> MacBatteryState {
+        let source = sources?.compactMap { $0 }.first {
+            $0[kIOPSTypeKey] as? String == kIOPSInternalBatteryType && ($0[kIOPSIsPresentKey] as? Bool) != false
+        }
+        guard service != nil || source != nil else {
+            return sources?.allSatisfy { $0?[kIOPSTypeKey] as? String != nil } == true ? .absent : .unavailable
+        }
         func get(_ key: String) -> NSNumber? {
-            battery.flatMap { ioProperty($0, key) as? NSNumber }
+            service.flatMap { ioProperty($0, key) as? NSNumber }
         }
-        let telemetry = battery.flatMap { ioProperty($0, "PowerTelemetryData") as? [String: NSNumber] }
+        let telemetry = service.flatMap { ioProperty($0, "PowerTelemetryData") as? [String: NSNumber] }
         let onAC = (source?[kIOPSPowerSourceStateKey] as? String).map { $0 == kIOPSACPowerValue }
             ?? get("ExternalConnected")?.boolValue
         let charging = (source?[kIOPSIsChargingKey] as? Bool) ?? get("IsCharging")?.boolValue
         let current = (source?[kIOPSCurrentCapacityKey] as? NSNumber) ?? get("CurrentCapacity")
         let maximum = (source?[kIOPSMaxCapacityKey] as? NSNumber) ?? get("MaxCapacity")
-        let remainingKey = charging == true ? kIOPSTimeToFullChargeKey : kIOPSTimeToEmptyKey
-        let minutes = (source?[remainingKey] as? NSNumber)?.intValue ?? get("TimeRemaining")?.intValue
-        let batteryData = battery.flatMap { ioProperty($0, "BatteryData") as? [String: Any] }
+        let batteryData = service.flatMap { ioProperty($0, "BatteryData") as? [String: Any] }
         let design = get("DesignCapacity") ?? batteryData?["DesignCapacity"] as? NSNumber
         let full = get("AppleRawMaxCapacity") ?? batteryData?["FullChargeCapacity"] as? NSNumber
             ?? batteryData?["AppleRawMaxCapacity"] as? NSNumber
@@ -241,73 +218,24 @@ actor MacMetricsCollector {
             guard let numerator, let denominator, denominator.doubleValue > 0, numerator.doubleValue >= 0 else { return nil }
             return min(100, 100 * numerator.doubleValue / denominator.doubleValue)
         }
-        return MacBattery(level: ratio(current, maximum), charging: charging, externalPower: onAC,
-                          minutesRemaining: minutes.flatMap { (1..<1200).contains($0) ? $0 : nil },
-                          systemWatts: systemWatts.flatMap { (0...1000).contains($0) ? $0 : nil }
-                              ?? batteryWatts.flatMap { onAC == false && $0 < 0 ? -$0 : nil },
-                          health: ratio(full, design), cycles: get("CycleCount")?.uint64Value)
+        return .present(MacBattery(
+            level: ratio(current, maximum), charging: charging, externalPower: onAC,
+            systemWatts: systemWatts.flatMap { (0...1000).contains($0) ? $0 : nil }
+                ?? batteryWatts.flatMap { onAC == false && $0 < 0 ? -$0 : nil },
+            health: ratio(full, design), cycles: get("CycleCount")?.uint64Value
+        ))
     }
 
-    private static func sound() -> MacSound? {
-        let system = AudioObjectID(kAudioObjectSystemObject)
-        guard let device = audioProperty(system, kAudioHardwarePropertyDefaultOutputDevice,
-                                         kAudioObjectPropertyScopeGlobal, initial: AudioDeviceID(0)),
-              device != kAudioObjectUnknown else { return nil }
-        let name = audioProperty(device, kAudioObjectPropertyName, kAudioObjectPropertyScopeGlobal,
-                                 initial: Optional<CFString>.none).flatMap { $0 } as String?
-        let scope = kAudioDevicePropertyScopeOutput
-        let volume = audioProperty(device, kAudioHardwareServiceDeviceProperty_VirtualMainVolume, scope, initial: Float32(0))
-            ?? audioProperty(device, kAudioDevicePropertyVolumeScalar, scope, initial: Float32(0))
-        let mute = audioProperty(device, kAudioDevicePropertyMute, scope, initial: UInt32(0))
-        return MacSound(device: name, volume: volume.map { Double($0) * 100 }, muted: mute.map { $0 != 0 })
-    }
-
-    private static func audioProperty<T>(_ device: AudioObjectID, _ selector: AudioObjectPropertySelector,
-                                         _ scope: AudioObjectPropertyScope, initial: T) -> T? {
-        var address = AudioObjectPropertyAddress(mSelector: selector, mScope: scope,
-                                                 mElement: kAudioObjectPropertyElementMain)
-        var value = initial
-        var size = UInt32(MemoryLayout<T>.size)
-        let status = withUnsafeMutableBytes(of: &value) { buffer in
-            AudioObjectGetPropertyData(device, &address, 0, nil, &size, buffer.baseAddress!)
-        }
-        return status == noErr ? value : nil
-    }
-
-    private static func processes() -> [pid_t: MacProcessCounter] {
-        let available = proc_listallpids(nil, 0)
-        guard available > 0 else { return [:] }
-        var ids = [pid_t](repeating: 0, count: Int(available) + 64)
-        let actual = ids.withUnsafeMutableBytes { buffer in
-            proc_listallpids(buffer.baseAddress, Int32(buffer.count))
-        }
-        var counters: [pid_t: MacProcessCounter] = [:]
-        for pid in ids.prefix(max(0, Int(actual))) where pid > 0 {
-            var info = rusage_info_v6()
-            let status = withUnsafeMutablePointer(to: &info) {
-                $0.withMemoryRebound(to: rusage_info_t?.self, capacity: 1) { proc_pid_rusage(pid, RUSAGE_INFO_V6, $0) }
-            }
-            if status == 0, info.ri_proc_start_abstime > 0 {
-                var process = proc_bsdshortinfo()
-                let size = Int32(MemoryLayout<proc_bsdshortinfo>.size)
-                let parent = proc_pidinfo(pid, PROC_PIDT_SHORTBSDINFO, 0, &process, size) == size
-                    ? pid_t(exactly: process.pbsi_ppid) : nil
-                counters[pid] = MacProcessCounter(start: info.ri_proc_start_abstime, footprint: info.ri_phys_footprint,
-                                                  energy: info.ri_energy_nj, parent: parent)
-            }
-        }
-        return counters
-    }
-
-    private static func fans() -> (Int?, [Double]) {
+    private static func fanSpeeds() -> [Double?]? {
         let services = ioServices("AppleSMC")
-        guard let service = services.first else { return (nil, []) }
+        guard let service = services.first else { return nil }
         var connection: io_connect_t = 0
         let status = withExtendedLifetime(services) { IOServiceOpen(service, mach_task_self_, 0, &connection) }
-        guard status == KERN_SUCCESS else { return (nil, []) }
+        guard status == KERN_SUCCESS else { return nil }
         defer { IOServiceClose(connection) }
-        guard let count = readSMC("FNum", from: connection), (0...9).contains(count) else { return (nil, []) }
-        return (Int(count), (0..<Int(count)).compactMap { readSMC("F\($0)Ac", from: connection) })
+        guard let count = readSMC("FNum", from: connection).flatMap(Int.init(exactly:)),
+              (0...9).contains(count) else { return nil }
+        return (0..<count).map { readSMC("F\($0)Ac", from: connection) }
     }
 
     // AppleSMC's read-only key-info and key-data messages use an 80-byte record.
