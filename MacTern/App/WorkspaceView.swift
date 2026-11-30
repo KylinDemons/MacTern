@@ -2,9 +2,9 @@ import AppKit
 import SwiftUI
 
 struct WorkspaceView: View {
-    private struct SidebarDestination: Hashable {
-        let hostID: HostProfile.ID
-        let section: WorkspaceSection
+    private enum SidebarDestination: Hashable {
+        case host(HostProfile.ID, WorkspaceSection)
+        case portScanner
     }
 
     @Bindable var workspace: WorkspaceModel
@@ -19,7 +19,8 @@ struct WorkspaceView: View {
     private var host: HostProfile { workspace.host }
     private var showsLocalOverview: Bool { host.kind == .local && workspace.section == .overview }
     private var activeDestination: SidebarDestination {
-        SidebarDestination(hostID: host.id, section: workspace.section)
+        if workspace.section == .portScanner { return .portScanner }
+        return .host(host.id, workspace.section)
     }
 
     private var terminalTheme: TerminalTheme {
@@ -34,12 +35,12 @@ struct WorkspaceView: View {
                 .navigationSplitViewColumnWidth(min: 178, ideal: 228, max: 310)
         } detail: {
             VStack(spacing: 0) {
-                header
+                if workspace.section != .portScanner { header }
                 activeWorkspace
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
             }
             .background { WorkspaceBackdrop() }
-            .navigationTitle(host.name)
+            .navigationTitle(workspace.section == .portScanner ? workspace.section.title : host.name)
         }
         .background {
             WindowCloseHandler(shouldClose: shouldCloseWindow, didClose: workspace.closeAllTerminals)
@@ -86,7 +87,10 @@ struct WorkspaceView: View {
             get: { activeDestination },
             set: { destination in
                 guard let destination, destination != activeDestination else { return }
-                workspace.showHost(destination.hostID, section: destination.section)
+                switch destination {
+                case .host(let hostID, let section): workspace.showHost(hostID, section: section)
+                case .portScanner: workspace.showPortScanner()
+                }
             }
         )) {
             Section("On This Mac") {
@@ -96,12 +100,13 @@ struct WorkspaceView: View {
                 ForEach(workspace.store.profiles) { profile in hostGroup(profile) }
             }
             Section("Utilities") {
-                EmptyView()
+                Label(WorkspaceSection.portScanner.title, systemImage: WorkspaceSection.portScanner.icon)
+                    .tag(SidebarDestination.portScanner)
             }
         }
         .listStyle(.sidebar)
         .onChange(of: activeDestination) { _, destination in
-            expandedHosts.insert(destination.hostID)
+            if case .host(let hostID, _) = destination { expandedHosts.insert(hostID) }
         }
         .workspaceBottomBar {
             HStack {
@@ -129,7 +134,7 @@ struct WorkspaceView: View {
         )) {
             ForEach(WorkspaceSection.available(for: profile.kind)) { section in
                 Label(section.title, systemImage: section.icon)
-                    .tag(SidebarDestination(hostID: profile.id, section: section))
+                    .tag(SidebarDestination.host(profile.id, section))
             }
         } label: {
             Label {
@@ -231,6 +236,8 @@ struct WorkspaceView: View {
             LocalPortWorkspace()
         case .processes:
             LocalProcessWorkspace(model: workspace.localProcesses)
+        case .portScanner:
+            PortScanWorkspace()
         case .system(let tool):
             if host.kind == .ssh {
                 SystemWorkspace(host: host, ssh: workspace.ssh, tool: tool)

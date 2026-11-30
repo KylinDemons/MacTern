@@ -2,7 +2,7 @@ import Foundation
 import Observation
 
 enum WorkspaceSection: Hashable, Identifiable {
-    case overview, terminal, files, monitor, ports, processes
+    case overview, terminal, files, monitor, ports, processes, portScanner
     case system(SystemTool)
 
     var id: Self { self }
@@ -15,6 +15,7 @@ enum WorkspaceSection: Hashable, Identifiable {
         case .monitor: String(localized: "Monitor")
         case .ports: String(localized: "Ports")
         case .processes: String(localized: "Processes")
+        case .portScanner: String(localized: "Port Scan")
         case .system(let tool): tool.title
         }
     }
@@ -27,6 +28,7 @@ enum WorkspaceSection: Hashable, Identifiable {
         case .monitor: "chart.xyaxis.line"
         case .ports: "network"
         case .processes: "list.bullet.rectangle"
+        case .portScanner: "dot.scope"
         case .system(let tool): tool.icon
         }
     }
@@ -88,6 +90,10 @@ final class WorkspaceModel {
         if section == .terminal, host.kind == .local, primary(for: host) == nil {
             openTerminal(for: host)
         }
+    }
+
+    func showPortScanner() {
+        section = .portScanner
     }
 
     func addConnection() {

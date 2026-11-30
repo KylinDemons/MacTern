@@ -332,6 +332,16 @@
         }
       }
     },
+    "%lld open" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "已发现 %lld 个开放端口"
+          }
+        }
+      }
+    },
     "%lld performance cores" : {
       "localizations" : {
         "en" : {
@@ -539,6 +549,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "所有范围"
+          }
+        }
+      }
+    },
+    "Allow MacTern to access the local network in System Settings." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "请在「系统设置」中允许 MacTern 访问本地网络。"
           }
         }
       }
@@ -805,6 +825,16 @@
         }
       }
     },
+    "Checked %lld of %lld ports" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "已扫描 %1$lld / %2$lld 个端口"
+          }
+        }
+      }
+    },
     "Checking…" : {
       "localizations" : {
         "zh-Hans" : {
@@ -921,6 +951,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "命令已退出，状态码为 %d。"
+          }
+        }
+      }
+    },
+    "Common Service" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "常见服务"
           }
         }
       }
@@ -1225,6 +1265,16 @@
         }
       }
     },
+    "Couldn’t resolve the hostname." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "无法解析主机名。"
+          }
+        }
+      }
+    },
     "Critical" : {
       "localizations" : {
         "zh-Hans" : {
@@ -1525,6 +1575,16 @@
         }
       }
     },
+    "Enter a host and port range to find open TCP ports and see their common service names." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "输入主机和端口范围，查找开放的 TCP 端口并查看对应的常见服务。"
+          }
+        }
+      }
+    },
     "Enter a hostname or IP address." : {
       "localizations" : {
         "zh-Hans" : {
@@ -1611,6 +1671,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "SSH 密码最多可包含 1,022 个 UTF-8 字节，且不能包含换行符或空字符。"
+          }
+        }
+      }
+    },
+    "Enter ports or ascending ranges from 1 to 65535, separated by commas." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "请输入 1 到 65535 之间的端口或升序范围，各项用逗号分隔。"
           }
         }
       }
@@ -2686,6 +2756,16 @@
         }
       }
     },
+    "No Open TCP Ports Found" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "未发现开放的 TCP 端口"
+          }
+        }
+      }
+    },
     "No physical disks detected" : {
       "localizations" : {
         "zh-Hans" : {
@@ -2842,6 +2922,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "打开文件夹"
+          }
+        }
+      }
+    },
+    "Open TCP Ports" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "开放的 TCP 端口"
           }
         }
       }
@@ -3022,6 +3112,26 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "端口"
+          }
+        }
+      }
+    },
+    "Port Range" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "端口范围"
+          }
+        }
+      }
+    },
+    "Port Scan" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "端口扫描"
           }
         }
       }
@@ -3526,6 +3636,36 @@
         }
       }
     },
+    "Scan" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "扫描"
+          }
+        }
+      }
+    },
+    "Scan Progress" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "扫描进度"
+          }
+        }
+      }
+    },
+    "Scan Stopped" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "扫描已停止"
+          }
+        }
+      }
+    },
     "Search by port, protocol, address, process name, or PID." : {
       "localizations" : {
         "zh-Hans" : {
@@ -3835,6 +3975,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "停止位"
+          }
+        }
+      }
+    },
+    "Stop Scan" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "停止扫描"
           }
         }
       }
