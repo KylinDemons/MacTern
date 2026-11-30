@@ -1,0 +1,156 @@
+import Darwin
+import Foundation
+
+// A private, one-use password handoff to the askpass child of this SSH process.
+final class SSHPasswordPrompt: @unchecked Sendable {
+    static let socketVariable = "MACTERN_SSH_ASKPASS_SOCKET"
+    private static let terminalVariable = "MACTERN_SSH_ASKPASS_TERMINAL"
+    static let environmentKeys = ["SSH_ASKPASS", "SSH_ASKPASS_REQUIRE", "SSH_ASKPASS_PROMPT",
+                                  socketVariable, terminalVariable]
+    private let path: String
+    private let listener: Int32
+    private let terminal: Bool
+    private let proxyDepth: Int
+    private var password: Data?
+    private var source: (any DispatchSourceRead)?
+
+    init?(password: Data, directory: URL, terminal: Bool, proxyDepth: Int = 0) {
+        let path = directory.appendingPathComponent("p-\(UUID().uuidString.prefix(16))").path
+        guard let fd = Self.socket() else { return nil }
+        guard Self.withAddress(path, { bind(fd, $0, $1) }) == 0 else {
+            close(fd)
+            return nil
+        }
+        guard listen(fd, 8) == 0, fcntl(fd, F_SETFL, O_NONBLOCK) != -1 else {
+            close(fd)
+            unlink(path)
+            return nil
+        }
+        self.path = path
+        self.listener = fd
+        self.password = password
+        self.terminal = terminal
+        self.proxyDepth = proxyDepth
+    }
+
+    deinit {
+        if let source {
+            source.cancel()
+        } else {
+            close(listener)
+            unlink(path)
+        }
+    }
+
+    func environment(_ base: [String: String]) -> [String: String] {
+        var environment = base
+        environment["SSH_ASKPASS"] = Bundle.main.executablePath
+        environment["SSH_ASKPASS_REQUIRE"] = "force"
+        environment["SSH_ASKPASS_PROMPT"] = nil
+        environment[Self.socketVariable] = path
+        environment[Self.terminalVariable] = terminal ? "1" : nil
+        return environment
+    }
+
+    func start(for sshPID: pid_t) {
+        let source = DispatchSource.makeReadSource(fileDescriptor: listener, queue: .global(qos: .userInitiated))
+        source.setEventHandler { [weak self] in self?.servePassword(toChildOf: sshPID) }
+        source.setCancelHandler { [listener, path] in
+            close(listener)
+            unlink(path)
+        }
+        self.source = source
+        source.activate()
+    }
+
+    private func servePassword(toChildOf sshPID: pid_t) {
+        let peer = accept(listener, nil, nil)
+        guard peer >= 0 else { return }
+        let stream = FileHandle(fileDescriptor: peer, closeOnDealloc: true)
+        defer { try? stream.close() }
+        var pid: pid_t = 0
+        var length = socklen_t(MemoryLayout<pid_t>.size)
+        guard let password, getsockopt(peer, SOL_LOCAL, LOCAL_PEERPID, &pid, &length) == 0, pid > 0 else { return }
+        // Each managed ProxyCommand execs its own ssh with a different askpass socket.
+        for _ in 0...proxyDepth {
+            var info = proc_bsdinfo()
+            let count = Int32(MemoryLayout<proc_bsdinfo>.size)
+            guard pid > 0, proc_pidinfo(pid, PROC_PIDTBSDINFO, 0, &info, count) == count,
+                  info.pbi_uid == getuid() else { return }
+            pid = pid_t(info.pbi_ppid)
+        }
+        guard pid == sshPID else { return }
+        self.password = nil
+        _ = fcntl(peer, F_SETNOSIGPIPE, 1)
+        try? stream.write(contentsOf: password)
+    }
+
+    // The same signed executable can act as ssh's askpass program without starting SwiftUI.
+    static func runHelperIfRequested(_ arguments: ArraySlice<String>) {
+        let environment = ProcessInfo.processInfo.environment
+        guard let path = environment[socketVariable], let prompt = arguments.first, arguments.count == 1,
+              environment["SSH_ASKPASS"] == Bundle.main.executablePath else { return }
+        var parent = [CChar](repeating: 0, count: 4 * Int(MAXPATHLEN))
+        guard proc_pidpath(getppid(), &parent, UInt32(parent.count)) > 0,
+              String(validatingUTF8: parent) == OpenSSH.executable else { exit(EXIT_FAILURE) }
+
+        let hint = environment["SSH_ASKPASS_PROMPT"]
+        if hint == "none" { exit(EXIT_SUCCESS) }
+        if hint == nil, prompt.contains("@"), prompt.hasSuffix("'s password: "),
+           let password = receivePassword(path), !password.isEmpty {
+            respond(password)
+        }
+        guard environment[terminalVariable] == "1" else { exit(EXIT_FAILURE) }
+        let echo = hint == "confirm" || prompt.contains("Are you sure you want to continue connecting")
+            || prompt.hasPrefix("Please type 'yes' or 'no'")
+        var buffer = [CChar](repeating: 0, count: SSHPasswordKeychain.maximumLength + 2)
+        let flags = RPP_REQUIRE_TTY | (echo ? RPP_ECHO_ON : RPP_ECHO_OFF)
+        guard readpassphrase(prompt, &buffer, buffer.count, flags) != nil else { exit(EXIT_FAILURE) }
+        let length = buffer.firstIndex(of: 0) ?? buffer.count
+        respond(buffer.withUnsafeBytes { Data($0.prefix(length)) })
+    }
+
+    private static func respond(_ response: Data) -> Never {
+        do {
+            try FileHandle.standardOutput.write(contentsOf: response)
+            try FileHandle.standardOutput.write(contentsOf: Data([10]))
+            exit(EXIT_SUCCESS)
+        } catch {
+            exit(EXIT_FAILURE)
+        }
+    }
+
+    private static func receivePassword(_ path: String) -> Data? {
+        guard let fd = socket() else { return nil }
+        let stream = FileHandle(fileDescriptor: fd, closeOnDealloc: true)
+        defer { try? stream.close() }
+        var timeout = timeval(tv_sec: 5, tv_usec: 0)
+        _ = setsockopt(fd, SOL_SOCKET, SO_RCVTIMEO, &timeout, socklen_t(MemoryLayout<timeval>.size))
+        guard withAddress(path, { connect(fd, $0, $1) }) == 0 else { return nil }
+        return try? stream.readToEnd()
+    }
+
+    private static func socket() -> Int32? {
+        let fd = Darwin.socket(AF_UNIX, SOCK_STREAM, 0)
+        guard fd >= 0 else { return nil }
+        guard fcntl(fd, F_SETFD, FD_CLOEXEC) != -1 else {
+            close(fd)
+            return nil
+        }
+        return fd
+    }
+
+    private static func withAddress<T>(_ path: String, _ operation: (UnsafePointer<sockaddr>, socklen_t) -> T) -> T? {
+        var address = sockaddr_un()
+        address.sun_family = sa_family_t(AF_UNIX)
+        address.sun_len = UInt8(MemoryLayout<sockaddr_un>.size)
+        let bytes = path.utf8CString
+        guard bytes.count <= MemoryLayout.size(ofValue: address.sun_path) else { return nil }
+        withUnsafeMutableBytes(of: &address.sun_path) { $0.copyBytes(from: bytes.map(UInt8.init(bitPattern:))) }
+        return withUnsafePointer(to: &address) { pointer in
+            pointer.withMemoryRebound(to: sockaddr.self, capacity: 1) {
+                operation($0, socklen_t(MemoryLayout<sockaddr_un>.size))
+            }
+        }
+    }
+}

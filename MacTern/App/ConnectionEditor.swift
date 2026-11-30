@@ -2,19 +2,32 @@ import AppKit
 import SwiftUI
 
 struct ConnectionEditor: View {
+    private struct JumpRow: Identifiable {
+        let id = UUID()
+        var hop: SSHJumpHop?
+    }
+
     let draft: ConnectionDraft
-    let save: (HostProfile) throws -> Void
+    let profiles: [HostProfile]
+    let save: (HostProfile, String?) throws -> Void
     @Environment(\.dismiss) private var dismiss
     @State private var profile: HostProfile
+    @State private var authentication: SSHAuthentication
     @State private var port: String
+    @State private var password = ""
+    @State private var removeSavedPassword = false
     @State private var devices: [SerialDevice] = []
     @State private var error: String?
+    @State private var jumpRows: [JumpRow]
 
-    init(draft: ConnectionDraft, save: @escaping (HostProfile) throws -> Void) {
+    init(draft: ConnectionDraft, profiles: [HostProfile], save: @escaping (HostProfile, String?) throws -> Void) {
         self.draft = draft
+        self.profiles = profiles
         self.save = save
         _profile = State(initialValue: draft.profile)
+        _authentication = State(initialValue: draft.profile.authentication)
         _port = State(initialValue: draft.profile.port.map(String.init) ?? "")
+        _jumpRows = State(initialValue: draft.profile.jumpChain.map { JumpRow(hop: $0) })
     }
 
     private var preparedProfile: HostProfile {
@@ -25,16 +38,52 @@ struct ConnectionEditor: View {
             edited.address = String(edited.address.dropFirst().dropLast())
         }
         edited.user = profile.user.trimmingCharacters(in: .whitespacesAndNewlines)
-        edited.jump = profile.jump.trimmingCharacters(in: .whitespacesAndNewlines)
+        edited.jumpChain = edited.kind == .ssh ? jumpRows.compactMap(\.hop) : []
         edited.port = port.isEmpty ? nil : Int(port)
+        edited.sshAuthentication = edited.kind == .ssh ? authentication : nil
+        if removeSavedPassword || !edited.hasSameSSHTarget(as: draft.profile) {
+            edited.sshAuthentication?.passwordID = nil
+        }
         return edited
     }
 
+    private var passwordToSave: String? {
+        guard profile.kind == .ssh, authentication.method == .password, !password.isEmpty else { return nil }
+        return password
+    }
+
     private var validation: String? {
-        if profile.kind == .ssh, !port.isEmpty, Int(port) == nil {
-            return String(localized: "Enter a numeric SSH port.")
+        if !port.isEmpty, Int(port) == nil {
+            switch profile.kind {
+            case .ssh: return String(localized: "Enter a numeric SSH port.")
+            case .telnet: return String(localized: "Enter a port from 1 to 65535.")
+            case .local, .serial: break
+            }
         }
-        return preparedProfile.validationMessage
+        if let passwordToSave, !SSHPasswordKeychain.isValid(passwordToSave) {
+            return String(localized: "Enter an SSH password under 1,023 UTF-8 bytes with no line breaks or null characters.")
+        }
+        if profile.kind == .ssh, let index = jumpRows.firstIndex(where: { $0.hop == nil }) {
+            return String(localized: "Select an available SSH connection for hop \(index + 1).")
+        }
+        return preparedProfile.resolvingJumpProfiles(in: profiles).validationMessage
+    }
+
+    private var height: CGFloat {
+        switch profile.kind {
+        case .local: 463
+        case .ssh: 620
+        case .telnet: 350
+        case .serial: 520
+        }
+    }
+
+    private var namePrompt: LocalizedStringKey {
+        switch profile.kind {
+        case .ssh: "Server name"
+        case .serial: "Switch console"
+        case .local, .telnet: "Production server"
+        }
     }
 
     var body: some View {
@@ -52,35 +101,30 @@ struct ConnectionEditor: View {
                     if draft.isNew {
                         Picker("Connection type", selection: $profile.kind) {
                             Text("SSH").tag(HostKind.ssh)
+                            Text("Telnet").tag(HostKind.telnet)
                             Text("Serial").tag(HostKind.serial)
                         }
                     }
-                    TextField("Name", text: $profile.name,
-                              prompt: profile.kind == .ssh ? Text("Production server") : Text("Switch console"))
+                    TextField("Name", text: $profile.name, prompt: Text(namePrompt))
                 }
 
-                if profile.kind == .ssh {
+                switch profile.kind {
+                case .local:
+                    EmptyView()
+                case .ssh:
                     Section("SSH") {
-                        TextField("Host", text: $profile.address, prompt: Text("Hostname, IP, or SSH config alias"))
-                        TextField("User", text: $profile.user, prompt: Text("From SSH config"))
-                        TextField("Port", text: $port, prompt: Text("From SSH config"))
-                        TextField("Jump host", text: $profile.jump, prompt: Text("Optional"))
-                        LabeledContent("Identity file") {
-                            HStack {
-                                if !profile.identityPath.isEmpty {
-                                    Text(URL(fileURLWithPath: profile.identityPath).lastPathComponent)
-                                        .lineLimit(1)
-                                        .help(profile.identityPath)
-                                    Button("Clear", systemImage: "xmark.circle") { profile.identityPath = "" }
-                                        .labelStyle(.iconOnly)
-                                        .buttonStyle(.borderless)
-                                }
-                                Button("Choose…", action: selectIdentity)
-                                    .workspaceButtonStyle()
-                            }
-                        }
+                        TextField("Host", text: $profile.address, prompt: Text("Hostname, IP address"))
+                        TextField("User", text: $profile.user, prompt: Text(verbatim: "root"))
+                        TextField("Port", text: $port, prompt: Text(verbatim: "22"))
                     }
-                } else {
+                    jumpChain
+                    sshAuthentication
+                case .telnet:
+                    Section("Telnet") {
+                        TextField("Host", text: $profile.address, prompt: Text("Hostname or IP address"))
+                        TextField("Port", text: $port, prompt: Text(String(HostProfile.defaultTelnetPort)))
+                    }
+                case .serial:
                     Section("Serial Port") {
                         Picker("Device", selection: $profile.serial.device) {
                             Text("Select a device").tag("")
@@ -111,7 +155,7 @@ struct ConnectionEditor: View {
             .scrollContentBackground(.hidden)
             Divider()
             HStack {
-                if let message = error ?? validation {
+                if let message = error ?? (preparedProfile.name.isEmpty ? nil : validation) {
                     Text(message).font(.caption).foregroundStyle(error == nil ? Color.secondary : .red)
                 }
                 Spacer()
@@ -121,7 +165,7 @@ struct ConnectionEditor: View {
                             .workspaceButtonStyle()
                             .keyboardShortcut(.cancelAction)
                         Button("Save") {
-                            do { try save(preparedProfile) } catch { self.error = error.localizedDescription }
+                            do { try save(preparedProfile, passwordToSave) } catch { self.error = error.localizedDescription }
                         }
                         .workspaceButtonStyle(prominent: true)
                         .keyboardShortcut(.defaultAction)
@@ -131,7 +175,7 @@ struct ConnectionEditor: View {
             }
             .padding(16)
         }
-        .frame(width: 504, height: profile.kind == .ssh ? 463 : 520)
+        .frame(width: 504, height: height)
         .task(id: profile.kind) {
             guard profile.kind == .serial else { return }
             while !Task.isCancelled {
@@ -141,14 +185,217 @@ struct ConnectionEditor: View {
         }
     }
 
-    private func selectIdentity() {
+    private var jumpChain: some View {
+        let servers = profiles.filter { $0.kind == .ssh && $0.id != profile.id }
+        return Section {
+            if !jumpRows.isEmpty {
+                jumpRowList(servers: servers)
+            }
+            Button("Add Jump Host", systemImage: "plus") {
+                jumpRows.append(JumpRow())
+            }
+            .buttonStyle(.bordered)
+        } header: {
+            Text("Jump Hosts")
+        } footer: {
+            Text("Arrange the servers in connection order. The first hop is connected first.")
+        }
+    }
+
+    @ViewBuilder
+    private func jumpRowList(servers: [HostProfile]) -> some View {
+        let rows = ForEach(jumpRows) { row in
+            if let index = jumpRows.firstIndex(where: { $0.id == row.id }) {
+                VStack(spacing: 0) {
+                    jumpRow(row, at: index, servers: servers)
+                        .padding(.vertical, 6)
+                    if index < jumpRows.count - 1 { Divider() }
+                }
+                .contentShape(Rectangle())
+            }
+        }
+        if #available(macOS 27, *) {
+            VStack(spacing: 0) {
+                rows.reorderable()
+            }
+            .reorderContainer(for: JumpRow.self, isEnabled: jumpRows.count > 1) { difference in
+                let sources = Set(difference.sources)
+                let offsets = IndexSet(jumpRows.indices.filter { sources.contains(jumpRows[$0].id) })
+                switch difference.destination.position {
+                case .before(let id):
+                    if let target = jumpRows.firstIndex(where: { $0.id == id }) {
+                        jumpRows.move(fromOffsets: offsets, toOffset: target)
+                    }
+                case .end:
+                    jumpRows.move(fromOffsets: offsets, toOffset: jumpRows.endIndex)
+                }
+            }
+        } else {
+            VStack(spacing: 0) { rows }
+        }
+    }
+
+    @ViewBuilder
+    private func jumpRow(_ row: JumpRow, at index: Int, servers: [HostProfile]) -> some View {
+        let selection = Binding(
+            get: { jumpRows.first(where: { $0.id == row.id })?.hop },
+            set: { hop in
+                if let index = jumpRows.firstIndex(where: { $0.id == row.id }) {
+                    jumpRows[index].hop = hop
+                }
+            }
+        )
+        let content = LabeledContent {
+            HStack {
+                Picker("Hop \(index + 1)", selection: selection) {
+                    switch row.hop {
+                    case nil:
+                        Text(servers.isEmpty ? LocalizedStringKey("No saved SSH connections") : "Select a server")
+                            .tag(nil as SSHJumpHop?)
+                    case .legacy(let address):
+                        Text(address).tag(row.hop)
+                    case .profile(let id) where !servers.contains(where: { $0.id == id }):
+                        Text("Unavailable SSH connection").tag(row.hop)
+                    case .profile:
+                        EmptyView()
+                    }
+                    ForEach(servers) { server in
+                        Text("\(server.name) · \(server.endpoint)").tag(Optional(SSHJumpHop.profile(server.id)))
+                    }
+                }
+                .pickerStyle(.menu)
+                .labelsHidden()
+                .disabled(servers.isEmpty)
+
+                Button("Remove hop \(index + 1)", systemImage: "trash", role: .destructive) {
+                    jumpRows.removeAll { $0.id == row.id }
+                }
+                .labelStyle(.iconOnly)
+                .buttonStyle(.bordered)
+                .help(Text("Remove hop \(index + 1)"))
+            }
+        } label: {
+            HStack {
+                if jumpRows.count > 1 { jumpDragHandle(for: row.id, at: index) }
+                Text("Hop \(index + 1)")
+            }
+        }
+        if #available(macOS 27, *) {
+            content
+        } else {
+            content.dropDestination(for: String.self) { items, _ in
+                guard let value = items.first, let id = UUID(uuidString: value),
+                      let target = jumpRows.firstIndex(where: { $0.id == row.id }) else { return false }
+                return moveJumpRow(id, to: target)
+            }
+        }
+    }
+
+    @ViewBuilder
+    private func jumpDragHandle(for id: UUID, at index: Int) -> some View {
+        let handle = Image(systemName: "line.3.horizontal")
+            .foregroundStyle(.secondary)
+            .help("Drag to reorder")
+            .accessibilityLabel("Reorder hop \(index + 1)")
+            .accessibilityAction(named: Text("Move up")) { moveJumpRow(id, to: index - 1) }
+            .accessibilityAction(named: Text("Move down")) { moveJumpRow(id, to: index + 1) }
+        if #available(macOS 27, *) {
+            handle
+        } else {
+            handle.draggable(id.uuidString)
+        }
+    }
+
+    @discardableResult
+    private func moveJumpRow(_ id: UUID, to target: Int) -> Bool {
+        guard jumpRows.indices.contains(target), let source = jumpRows.firstIndex(where: { $0.id == id }),
+              source != target else { return false }
+        withAnimation {
+            jumpRows.move(fromOffsets: IndexSet(integer: source), toOffset: target + (source < target ? 1 : 0))
+        }
+        return true
+    }
+
+    private var sshAuthentication: some View {
+        Section {
+            Picker("Authentication Method", selection: $authentication.method) {
+                ForEach(SSHAuthentication.Method.allCases) { method in
+                    Text(method.title).tag(method)
+                }
+            }
+            if authentication.method == .password {
+                LabeledContent("Login Password") {
+                    SecureField("Login Password", text: $password,
+                                prompt: Text(preparedProfile.sshPasswordID == nil ? "Optional" : "Saved in Keychain"))
+                        .labelsHidden()
+                        .multilineTextAlignment(.trailing)
+                    if preparedProfile.sshPasswordID != nil {
+                        Button("Remove Saved Password", systemImage: "xmark.circle") {
+                            removeSavedPassword = true
+                            password = ""
+                        }
+                        .labelStyle(.iconOnly)
+                        .buttonStyle(.borderless)
+                        .help(Text("Remove Saved Password"))
+                    }
+                }
+            }
+            if authentication.method == .askEveryTime {
+                Picker("Authentication Order", selection: $authentication.promptOrder) {
+                    ForEach(SSHAuthentication.PromptOrder.allCases) { order in
+                        Text(order.title).tag(order)
+                    }
+                }
+            }
+            if authentication.method.usesIdentityFile {
+                authenticationFile("Identity file", path: $profile.identityPath,
+                                   message: String(localized: "Select an SSH private key file. OpenSSH handles authentication."))
+            }
+            if authentication.method == .certificate {
+                authenticationFile("User Certificate", path: $authentication.certificatePath,
+                                   message: String(localized: "Choose an OpenSSH user certificate."))
+            }
+        } header: {
+            Text("Authentication")
+        } footer: {
+            switch authentication.method {
+            case .password:
+                Text("If you leave the password blank, you can enter it when prompted in the terminal.")
+            case .keyboardInteractive, .askEveryTime:
+                Text("Respond to the server’s prompts in the terminal.")
+            case .privateKey:
+                Text("Choose a private key or use a key from the SSH agent or configuration.")
+            case .certificate:
+                Text("Select a user certificate and its matching private key, or provide the key through the SSH agent.")
+            }
+        }
+    }
+
+    private func authenticationFile(_ title: LocalizedStringKey, path: Binding<String>, message: String) -> some View {
+        LabeledContent(title) {
+            HStack {
+                if !path.wrappedValue.isEmpty {
+                    Text(URL(fileURLWithPath: path.wrappedValue).lastPathComponent)
+                        .lineLimit(1)
+                        .help(path.wrappedValue)
+                    Button("Clear", systemImage: "xmark.circle") { path.wrappedValue = "" }
+                        .labelStyle(.iconOnly)
+                        .buttonStyle(.borderless)
+                }
+                Button("Choose…") { selectAuthenticationFile(path, message: message) }
+                    .workspaceButtonStyle()
+            }
+        }
+    }
+
+    private func selectAuthenticationFile(_ path: Binding<String>, message: String) {
         let panel = NSOpenPanel()
-        panel.message = String(localized: "Select an SSH private key file. OpenSSH handles authentication.")
+        panel.message = message
         panel.allowsMultipleSelection = false
         panel.canChooseDirectories = false
         panel.showsHiddenFiles = true
         let directory = FileManager.default.homeDirectoryForCurrentUser.appendingPathComponent(".ssh")
         if FileManager.default.fileExists(atPath: directory.path) { panel.directoryURL = directory }
-        if panel.runModal() == .OK, let url = panel.url { profile.identityPath = url.path }
+        if panel.runModal() == .OK, let url = panel.url { path.wrappedValue = url.path }
     }
 }

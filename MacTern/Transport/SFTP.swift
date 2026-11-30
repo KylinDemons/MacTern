@@ -36,13 +36,13 @@ struct SFTPClient {
 
     private func perform<T: Sendable>(_ operation: @escaping @Sendable (SFTPSession) throws -> T) async throws -> T {
         if let message = host.validationMessage { throw MacTernError(message: message) }
-        let arguments = ssh.sftpArguments(for: host)
         let cancellation = SFTPCancellation()
         return try await withTaskCancellationHandler {
             try await withCheckedThrowingContinuation { continuation in
-                DispatchQueue.global(qos: .userInitiated).async {
+                DispatchQueue.global(qos: .userInitiated).async { [host, ssh] in
                     do {
-                        let session = try SFTPSession(arguments: arguments, cancellation: cancellation)
+                        try cancellation.check()
+                        let session = try SFTPSession(invocation: ssh.sftpInvocation(for: host), cancellation: cancellation)
                         defer { session.close() }
                         continuation.resume(returning: try operation(session))
                     } catch {
@@ -80,18 +80,22 @@ private final class SFTPSession {
     private let errors = Pipe()
     private let stderr = SFTPDiagnostic()
     private let cancellation: SFTPCancellation
+    private let invocation: SSHInvocation
     private var nextRequest: UInt32 = 0
     private var wireUsable = true
 
-    init(arguments: [String], cancellation: SFTPCancellation) throws {
+    init(invocation: SSHInvocation, cancellation: SFTPCancellation) throws {
         self.cancellation = cancellation
+        self.invocation = invocation
         try cancellation.check()
         child.executableURL = URL(fileURLWithPath: OpenSSH.executable)
-        child.arguments = arguments
+        child.arguments = invocation.arguments
+        child.environment = invocation.environment(ProcessInfo.processInfo.environment)
         child.standardInput = input
         child.standardOutput = output
         child.standardError = errors
         try child.run()
+        invocation.startPasswordPrompts(for: child.processIdentifier)
 
         let diagnostics = stderr
         let errorHandle = errors.fileHandleForReading

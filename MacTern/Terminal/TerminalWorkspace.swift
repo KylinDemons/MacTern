@@ -37,11 +37,11 @@ struct TerminalWorkspace: View {
                 }
             }
         }
-        .padding(.horizontal, 14)
+        .padding([.horizontal, .bottom], 14)
     }
 
     private func pane(_ session: TerminalSession) -> some View {
-        TerminalPane(session: session, background: workspace.terminalTheme.background) {
+        TerminalPane(session: session, theme: workspace.terminalTheme) {
             workspace.reconnect(session, to: host)
         }
     }
@@ -91,7 +91,6 @@ struct TerminalWorkspace: View {
         HStack(spacing: 7) {
             Button {
                 workspace.select(session)
-                session.view.window?.makeFirstResponder(session.view)
             } label: {
                 HStack(spacing: 6) {
                     Circle().fill(session.state == .running ? Color.green : Color.secondary.opacity(0.45))
@@ -124,37 +123,83 @@ struct TerminalWorkspace: View {
 }
 
 private struct TerminalPane: View {
+    @Environment(\.usesWorkspaceLiquidGlass) private var usesLiquidGlass
+    @Environment(\.colorScheme) private var colorScheme
+    @Environment(\.colorSchemeContrast) private var contrast
+
     let session: TerminalSession
-    let background: TerminalColor
+    let theme: TerminalTheme
     let reconnect: () -> Void
+
+    private let inset: CGFloat = 8
+    private let shape = RoundedRectangle(cornerRadius: 15)
+
+    private var blendsWithWorkspace: Bool { usesLiquidGlass && contrast == .standard }
+
+    private var backgroundOpacity: CGFloat {
+        guard blendsWithWorkspace else { return 1 }
+        let sameAppearance = (theme.appearance == .dark) == (colorScheme == .dark)
+        return sameAppearance ? 0.76 : 0.91
+    }
 
     var body: some View {
         VStack(spacing: 0) {
-            TerminalSurface(terminal: session.view)
+            TerminalSurface(terminal: session.view, backgroundOpacity: backgroundOpacity)
                 .id(ObjectIdentifier(session.view))
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
-                .padding(8)
-                .background(Color(nsColor: background.nativeColor), in: RoundedRectangle(cornerRadius: 15))
-                .clipShape(RoundedRectangle(cornerRadius: 15))
-            HStack(spacing: 8) {
-                Text(session.host.kind.title.uppercased())
-                    .font(.caption2.monospaced().weight(.semibold))
-                if session.host.kind == .serial {
-                    Text(session.host.serial.summary).foregroundStyle(.secondary)
+                .padding(inset)
+                .background { panelBackground }
+                .clipShape(shape)
+                .overlay {
+                    shape.strokeBorder(.quaternary, lineWidth: 1)
+                        .allowsHitTesting(false)
+                        .accessibilityHidden(true)
                 }
-                if let message = session.message {
-                    Text(message).lineLimit(1).foregroundStyle(.secondary).help(message)
+            if session.host.kind == .serial || session.message != nil || session.state != .running {
+                HStack(spacing: 8) {
+                    if session.host.kind == .serial {
+                        Text(session.host.serial.summary).foregroundStyle(.secondary)
+                    }
+                    if let message = session.message {
+                        Text(message).lineLimit(1).foregroundStyle(.secondary).help(message)
+                    }
+                    Spacer(minLength: 0)
+                    if session.state != .running {
+                        Text(session.state.label).foregroundStyle(.secondary)
+                    }
+                    if session.state == .ended {
+                        Button("Reconnect", action: reconnect)
+                            .workspaceButtonStyle()
+                    }
                 }
-                Spacer(minLength: 0)
-                Text(session.state.label).foregroundStyle(.secondary)
-                if session.state == .ended {
-                    Button("Reconnect", action: reconnect)
-                        .workspaceButtonStyle()
-                }
+                .font(.caption)
+                .padding(.horizontal, 12)
+                .frame(height: 33)
             }
-            .font(.caption)
-            .padding(.horizontal, 12)
-            .frame(height: 33)
         }
+    }
+
+    @ViewBuilder private var panelBackground: some View {
+        let tint = Color(nsColor: theme.background.nativeColor)
+        if blendsWithWorkspace {
+            Rectangle().fill(.regularMaterial)
+                .overlay {
+                    // SwiftTerm tints the grid. Match its opacity in the surrounding padding.
+                    TerminalMargin(inset: inset)
+                        .fill(tint.opacity(backgroundOpacity), style: FillStyle(eoFill: true))
+                }
+        } else {
+            tint
+        }
+    }
+}
+
+private struct TerminalMargin: Shape {
+    let inset: CGFloat
+
+    func path(in rect: CGRect) -> Path {
+        var path = Path(rect)
+        path.addRect(rect.insetBy(dx: inset, dy: inset))
+        return path
     }
 }

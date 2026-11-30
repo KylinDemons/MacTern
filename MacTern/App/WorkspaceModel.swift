@@ -35,7 +35,7 @@ enum WorkspaceSection: Hashable, Identifiable {
         switch kind {
         case .local: [.overview, .terminal, .monitor, .ports, .processes]
         case .ssh: [.overview, .terminal, .files, .monitor] + SystemTool.allCases.map(Self.system)
-        case .serial: [.overview, .terminal]
+        case .serial, .telnet: [.overview, .terminal]
         }
     }
 }
@@ -55,7 +55,7 @@ final class WorkspaceModel {
     let localMonitor = MonitorHistory()
     let localProcesses = LocalProcessModel()
 
-    private(set) var selection: UUID? = HostProfile.local.id
+    private var selectedHostID = HostProfile.local.id
     private(set) var section = WorkspaceSection.overview
     var editor: ConnectionDraft?
     var problem: String?
@@ -69,8 +69,7 @@ final class WorkspaceModel {
     private var knownSSHProfiles: [HostProfile] = []
 
     var host: HostProfile {
-        if let selection, let profile = store.profiles.first(where: { $0.id == selection }) { return profile }
-        return .local
+        store.profiles.first(where: { $0.id == selectedHostID })?.resolvingJumpProfiles(in: store.profiles) ?? .local
     }
 
     func start() {
@@ -79,13 +78,12 @@ final class WorkspaceModel {
         problem = store.loadIssue
     }
 
-    func showHost(_ id: UUID?) {
-        selection = id ?? HostProfile.local.id
-        section = .overview
-    }
-
-    func showSection(_ section: WorkspaceSection) {
+    func showHost(_ id: HostProfile.ID, section: WorkspaceSection = .overview) {
+        guard let host = id == HostProfile.local.id ? .local : store.profiles.first(where: { $0.id == id }) else {
+            return
+        }
         guard WorkspaceSection.available(for: host.kind).contains(section) else { return }
+        selectedHostID = id
         self.section = section
         if section == .terminal, host.kind == .local, primary(for: host) == nil {
             openTerminal(for: host)
@@ -101,9 +99,9 @@ final class WorkspaceModel {
         editor = ConnectionDraft(profile: host, isNew: false)
     }
 
-    func save(_ host: HostProfile) throws {
-        try store.save(host)
-        rememberSSHConfiguration(host)
+    func save(_ host: HostProfile, password: String?) throws {
+        let host = try store.save(host, password: password)
+        rememberSSHConfiguration(host.resolvingJumpProfiles(in: store.profiles))
         showHost(host.id)
         editor = nil
     }
@@ -113,7 +111,7 @@ final class WorkspaceModel {
             try store.remove(host)
             for session in terminals(for: host) { close(session) }
             monitorHistories = monitorHistories.filter { $0.key.id != host.id }
-            if selection == host.id {
+            if selectedHostID == host.id {
                 showHost(HostProfile.local.id)
             }
         } catch {
@@ -201,7 +199,7 @@ final class WorkspaceModel {
         guard host.kind != .serial else { return }
         if secondPanes.removeValue(forKey: host.id) != nil { return }
         let first = primary(for: host) ?? openTerminal(for: host)
-        let companion = terminals(for: host).last { $0.id != first.id && $0.state == .running }
+        let companion = terminals(for: host).last { $0.id != first.id && $0.state.isOpen }
             ?? openTerminal(for: host, asPrimary: false)
         secondPanes[host.id] = companion.id
     }

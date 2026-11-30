@@ -2,6 +2,11 @@ import AppKit
 import SwiftUI
 
 struct WorkspaceView: View {
+    private struct SidebarDestination: Hashable {
+        let hostID: HostProfile.ID
+        let section: WorkspaceSection
+    }
+
     @Bindable var workspace: WorkspaceModel
     let preferences: AppPreferences
     @Binding var sidebarVisibility: NavigationSplitViewVisibility
@@ -9,9 +14,13 @@ struct WorkspaceView: View {
     @AppStorage("localMonitorRefreshInterval") private var localMonitorRefreshInterval = LocalMonitorRefreshInterval.fiveSeconds
     @State private var pendingDeletion: HostProfile?
     @State private var pendingClose: (() -> Void)?
+    @State private var expandedHosts: Set<HostProfile.ID> = [HostProfile.local.id]
 
     private var host: HostProfile { workspace.host }
     private var showsLocalOverview: Bool { host.kind == .local && workspace.section == .overview }
+    private var activeDestination: SidebarDestination {
+        SidebarDestination(hostID: host.id, section: workspace.section)
+    }
 
     private var terminalTheme: TerminalTheme {
         let appearance = preferences.terminalThemes.activeAppearance(for: colorScheme == .dark ? .dark : .light)
@@ -29,13 +38,6 @@ struct WorkspaceView: View {
                 activeWorkspace
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
             }
-            .workspaceBottomBar {
-                WorkspaceBar(
-                    sections: WorkspaceSection.available(for: host.kind),
-                    selection: workspace.section,
-                    select: workspace.showSection
-                )
-            }
             .background { WorkspaceBackdrop() }
             .navigationTitle(host.name)
         }
@@ -47,7 +49,7 @@ struct WorkspaceView: View {
         .onChange(of: preferences.terminalFont, initial: true) { _, font in workspace.applyTerminalFont(font) }
         .task { await workspace.localTraffic.poll() }
         .sheet(item: $workspace.editor) { draft in
-            ConnectionEditor(draft: draft, save: workspace.save)
+            ConnectionEditor(draft: draft, profiles: workspace.store.profiles, save: workspace.save)
         }
         .alert("MacTern", isPresented: Binding(
             get: { workspace.problem != nil },
@@ -80,15 +82,27 @@ struct WorkspaceView: View {
     }
 
     private var sidebar: some View {
-        List(selection: Binding(get: { workspace.selection }, set: workspace.showHost)) {
+        List(selection: Binding<SidebarDestination?>(
+            get: { activeDestination },
+            set: { destination in
+                guard let destination, destination != activeDestination else { return }
+                workspace.showHost(destination.hostID, section: destination.section)
+            }
+        )) {
             Section("On This Mac") {
-                row(.local)
+                hostGroup(.local)
             }
             Section("Connections") {
-                ForEach(workspace.store.profiles) { profile in row(profile) }
+                ForEach(workspace.store.profiles) { profile in hostGroup(profile) }
+            }
+            Section("Utilities") {
+                EmptyView()
             }
         }
         .listStyle(.sidebar)
+        .onChange(of: activeDestination) { _, destination in
+            expandedHosts.insert(destination.hostID)
+        }
         .workspaceBottomBar {
             HStack {
                 Button("New Connection…", systemImage: "plus", action: workspace.addConnection)
@@ -102,23 +116,38 @@ struct WorkspaceView: View {
         }
     }
 
-    private func row(_ profile: HostProfile) -> some View {
-        Label {
-            Text(profile.name).lineLimit(1)
-        } icon: {
-            Image(systemName: profile.kind.icon)
-        }
-        .tag(profile.id)
-        .accessibilityValue(profile.kind.title)
-        .contextMenu {
-            Button(profile.kind == .local ? String(localized: "New Terminal") : String(localized: "Connect")) {
-                workspace.showHost(profile.id)
-                workspace.openCurrentTerminal()
+    private func hostGroup(_ profile: HostProfile) -> some View {
+        DisclosureGroup(isExpanded: Binding(
+            get: { expandedHosts.contains(profile.id) },
+            set: { isExpanded in
+                if isExpanded {
+                    expandedHosts.insert(profile.id)
+                } else {
+                    expandedHosts.remove(profile.id)
+                }
             }
-            if profile.kind != .local {
-                Button("Edit Connection…") { workspace.edit(profile) }
-                Divider()
-                Button("Remove Connection…", role: .destructive) { pendingDeletion = profile }
+        )) {
+            ForEach(WorkspaceSection.available(for: profile.kind)) { section in
+                Label(section.title, systemImage: section.icon)
+                    .tag(SidebarDestination(hostID: profile.id, section: section))
+            }
+        } label: {
+            Label {
+                Text(profile.name).lineLimit(1)
+            } icon: {
+                Image(systemName: profile.kind.icon)
+            }
+            .accessibilityValue(profile.kind.title)
+            .contextMenu {
+                Button(profile.kind == .local ? String(localized: "New Terminal") : String(localized: "Connect")) {
+                    workspace.showHost(profile.id)
+                    workspace.openCurrentTerminal()
+                }
+                if profile.kind != .local {
+                    Button("Edit Connection…") { workspace.edit(profile) }
+                    Divider()
+                    Button("Remove Connection…", role: .destructive) { pendingDeletion = profile }
+                }
             }
         }
     }
@@ -213,14 +242,14 @@ struct WorkspaceView: View {
 
     private func shouldCloseWindow(_ window: NSWindow) -> Bool {
         guard pendingClose == nil, window.attachedSheet == nil else { return false }
-        guard workspace.sessions.contains(where: { $0.state == .running }) else { return true }
+        guard workspace.sessions.contains(where: { $0.state.isOpen }) else { return true }
         pendingClose = { [weak window] in window?.close() }
         return false
     }
 
     private func requestTerminalClose(_ session: TerminalSession) {
         guard pendingClose == nil else { return }
-        if session.state == .running {
+        if session.state.isOpen {
             pendingClose = { workspace.close(session) }
         } else {
             workspace.close(session)

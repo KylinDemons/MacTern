@@ -2,7 +2,23 @@ import CryptoKit
 import Darwin
 import Foundation
 
-final class OpenSSH {
+struct SSHInvocation: Sendable {
+    let arguments: [String]
+    fileprivate let passwordPrompt: SSHPasswordPrompt?
+    fileprivate let hopPrompts: [SSHPasswordPrompt]
+    fileprivate let proxyScripts: SSHProxyScripts?
+
+    func environment(_ base: [String: String]) -> [String: String] {
+        passwordPrompt?.environment(base) ?? base
+    }
+
+    func startPasswordPrompts(for pid: pid_t) {
+        passwordPrompt?.start(for: pid)
+        for prompt in hopPrompts { prompt.start(for: pid) }
+    }
+}
+
+final class OpenSSH: Sendable {
     static let executable = "/usr/bin/ssh"
 
     private let configurationFile: URL?
@@ -23,22 +39,19 @@ final class OpenSSH {
         }
     }
 
-    func terminalArguments(for host: HostProfile) -> [String] {
-        arguments(for: host, interactive: true)
+    func terminalInvocation(for host: HostProfile) throws -> SSHInvocation {
+        try invocation(for: host, interactive: true)
     }
 
-    func commandArguments(for host: HostProfile, command: String) -> [String] {
-        arguments(for: host, interactive: false) + [command]
-    }
-
-    func sftpArguments(for host: HostProfile) -> [String] {
-        arguments(for: host, interactive: false, subsystem: true) + ["sftp"]
+    func sftpInvocation(for host: HostProfile) throws -> SSHInvocation {
+        try invocation(for: host, interactive: false, subsystem: true, command: "sftp")
     }
 
     func run(_ command: String, on host: HostProfile, unavailableMessage: String? = nil) async throws -> String {
         if let message = host.validationMessage { throw MacTernError(message: message) }
-        let invocation = commandArguments(for: host, command: command)
-        let output = try await CommandRunner.run(Self.executable, arguments: invocation)
+        let invocation = try invocation(for: host, interactive: false, command: command)
+        let output = try await CommandRunner.run(Self.executable, arguments: invocation.arguments,
+                                                 sshInvocation: invocation)
         if output.status == 64, let unavailableMessage {
             throw MacTernError(message: unavailableMessage)
         }
@@ -64,36 +77,204 @@ final class OpenSSH {
     private func controlPath(for host: HostProfile) -> String? {
         guard let controlDirectory else { return nil }
         // A different endpoint/configuration must never pick up the old master.
-        let input = [host.id.uuidString, host.address, host.user, host.port.map(String.init) ?? "",
-                     host.jump, host.identityPath].joined(separator: "\u{0}")
-        let digest = SHA256Digest.shortHex(for: input)
+        let hops = host.jumpChain.flatMap { hop -> [String] in
+            switch hop {
+            case .legacy(let value): return ["legacy", value]
+            case .profile(let id): return ["profile"] + (host.jumpProfiles[id].map(endpointIdentity) ?? [id.uuidString])
+            }
+        }
+        let digest = SHA256Digest.shortHex(for: (endpointIdentity(host) + hops).joined(separator: "\u{0}"))
         let path = controlDirectory.appendingPathComponent(digest).path
         // OpenSSH appends a temporary suffix while creating its control listener.
         return path.utf8.count + 17 < 104 ? path : nil
     }
 
-    private func arguments(for host: HostProfile, interactive: Bool, subsystem: Bool = false) -> [String] {
-        var args = configurationFile.map { ["-F", $0.path] } ?? []
-        args += ["-o", "ConnectTimeout=10", "-o", "ForwardAgent=no"]
+    private func endpointIdentity(_ host: HostProfile) -> [String] {
+        let auth = host.authentication
+        return [host.id.uuidString, host.address, host.user, host.port.map(String.init) ?? "",
+                host.identityPath, auth.method.rawValue, auth.promptOrder.rawValue,
+                auth.certificatePath, host.sshPasswordID?.uuidString ?? ""]
+    }
+
+    private func invocation(for host: HostProfile, interactive: Bool, subsystem: Bool = false,
+                            command: String? = nil) throws -> SSHInvocation {
+        let prompt = passwordPrompt(for: host, interactive: interactive)
+        let authentication = host.authentication
+        var args = connectionArguments(hasPassword: prompt != nil)
         if interactive {
-            args += ["-tt", "-o", "ServerAliveInterval=15", "-o", "ServerAliveCountMax=3"]
+            args += ["-tt", "-o", "BatchMode=no", "-o", "ServerAliveInterval=15", "-o", "ServerAliveCountMax=3"]
         } else {
-            args += ["-T", "-o", "BatchMode=yes", "-o", "ClearAllForwardings=yes",
+            args += ["-T", "-o", prompt == nil ? "BatchMode=yes" : "BatchMode=no", "-o", "ClearAllForwardings=yes",
                      "-o", "RemoteCommand=none"]
+            if prompt != nil { args += ["-o", "NumberOfPasswordPrompts=1"] }
         }
         if let path = controlPath(for: host) {
-            args += ["-S", path, "-o", interactive ? "ControlMaster=auto" : "ControlMaster=no"]
+            // A new interactive session must authenticate again in Ask Every Time mode.
+            let master = interactive ? (authentication.method == .askEveryTime ? "yes" : "auto") : "no"
+            args += ["-S", path, "-o", "ControlMaster=\(master)"]
             if interactive { args += ["-o", "ControlPersist=60"] }
+        } else {
+            args += ["-o", "ControlPath=none"]
         }
-        if let port = host.port { args += ["-p", String(port)] }
-        if !host.user.isEmpty { args += ["-l", host.user] }
-        if !host.jump.isEmpty { args += ["-J", host.jump] }
-        if !host.identityPath.isEmpty {
-            args += ["-i", (host.identityPath as NSString).expandingTildeInPath]
+        let legacyHops = host.jumpChain.compactMap(\.legacyValue)
+        var proxyScripts: SSHProxyScripts?
+        var hopPrompts: [SSHPasswordPrompt] = []
+        if legacyHops.count != host.jumpChain.count {
+            let route = try proxyRoute(for: host, interactive: interactive)
+            proxyScripts = route.scripts
+            hopPrompts = route.prompts
+            args += ["-o", route.proxyCommand]
+        } else if !legacyHops.isEmpty {
+            args += ["-J", legacyHops.joined(separator: ",")]
         }
+        args += endpointArguments(for: host)
         if subsystem { args.append("-s") }
         args += ["--", host.address]
+        if let command { args.append(command) }
+        return SSHInvocation(arguments: args, passwordPrompt: prompt, hopPrompts: hopPrompts, proxyScripts: proxyScripts)
+    }
+
+    private func proxyRoute(for host: HostProfile, interactive: Bool) throws
+        -> (scripts: SSHProxyScripts, prompts: [SSHPasswordPrompt], proxyCommand: String) {
+        guard let controlDirectory, !host.address.contains("'") else {
+            throw MacTernError(message: String(localized: "Could not prepare the SSH jump host chain."))
+        }
+        let scripts = try SSHProxyScripts(in: controlDirectory)
+        var prompts: [SSHPasswordPrompt] = []
+        var proxyCommand = "ProxyCommand=none"
+        for (index, hop) in host.jumpChain.enumerated() {
+            var args: [String]
+            let target: String
+            let prompt: SSHPasswordPrompt?
+            switch hop {
+            case .profile(let id):
+                guard let server = host.jumpProfiles[id] else {
+                    throw MacTernError(message: String(localized: "Select an available SSH connection for hop \(index + 1)."))
+                }
+                prompt = passwordPrompt(for: server, interactive: interactive, proxyDepth: host.jumpChain.count - index)
+                args = connectionArguments(hasPassword: prompt != nil) + endpointArguments(for: server)
+                target = server.address
+            case .legacy(let value):
+                guard let destination = legacyDestination(value) else {
+                    throw MacTernError(message: String(localized: "Enter a jump host alias or user@host without spaces."))
+                }
+                prompt = nil
+                args = connectionArguments(hasPassword: false) + destination.options
+                target = destination.address
+            }
+            // OpenSSH expands %h into a single-quoted shell argument in the preceding hop.
+            guard index == 0 || !target.contains("'") else {
+                throw MacTernError(message: String(localized: "Could not prepare the SSH jump host chain."))
+            }
+            if let prompt { prompts.append(prompt) }
+            if !interactive, prompt != nil { args += ["-o", "NumberOfPasswordPrompts=1"] }
+            args += ["-o", interactive || prompt != nil ? "BatchMode=no" : "BatchMode=yes",
+                     "-o", "ControlPath=none", "-o", "RemoteCommand=none", "-o", proxyCommand]
+            proxyCommand = try scripts.addHop(arguments: args, target: target, prompt: prompt, index: index)
+        }
+        return (scripts, prompts, proxyCommand)
+    }
+
+    private func passwordPrompt(for host: HostProfile, interactive: Bool, proxyDepth: Int = 0) -> SSHPasswordPrompt? {
+        guard let id = host.sshPasswordID, let controlDirectory,
+              let password = try? SSHPasswordKeychain.read(id: id, allowInteraction: interactive) else { return nil }
+        return SSHPasswordPrompt(password: password, directory: controlDirectory, terminal: interactive, proxyDepth: proxyDepth)
+    }
+
+    private func connectionArguments(hasPassword: Bool) -> [String] {
+        var args = configurationFile.map { ["-F", $0.path] } ?? []
+        args += ["-o", "ConnectTimeout=10", "-o", "ForwardAgent=no"]
+        if hasPassword {
+            // OpenSSH must verify the host key before receiving a saved credential.
+            args += ["-o", "StrictHostKeyChecking=ask", "-o", "NoHostAuthenticationForProxyCommand=no"]
+        }
         return args
+    }
+
+    private func endpointArguments(for host: HostProfile) -> [String] {
+        var args = authenticationArguments(host.authentication)
+        if let port = host.port { args += ["-p", String(port)] }
+        if !host.user.isEmpty { args += ["-l", host.user] }
+        if host.authentication.method.usesIdentityFile, !host.identityPath.isEmpty {
+            args += ["-i", (host.identityPath as NSString).expandingTildeInPath, "-o", "IdentitiesOnly=yes"]
+        }
+        return args
+    }
+
+    private func legacyDestination(_ value: String) -> (options: [String], address: String)? {
+        let destination = value.hasPrefix("ssh://") ? String(value.dropFirst(6)) : value
+        var address = destination[...]
+        var options: [String] = []
+        if let userEnd = address.lastIndex(of: "@") {
+            options += ["-l", String(address[..<userEnd])]
+            address = address[address.index(after: userEnd)...]
+        }
+        var port: Substring?
+        if address.hasPrefix("["), let bracket = address.firstIndex(of: "]") {
+            let suffix = address[address.index(after: bracket)...]
+            guard suffix.isEmpty || suffix.hasPrefix(":") else { return nil }
+            if !suffix.isEmpty { port = suffix.dropFirst() }
+            address = address[address.index(after: address.startIndex)..<bracket]
+        } else if let colon = address.firstIndex(of: ":"), colon == address.lastIndex(of: ":") {
+            port = address[address.index(after: colon)...]
+            address = address[..<colon]
+        }
+        if let port {
+            guard let number = Int(port), (1...65535).contains(number) else { return nil }
+            options += ["-p", String(number)]
+        }
+        guard !address.isEmpty, !address.hasPrefix("-") else { return nil }
+        return (options, String(address))
+    }
+
+    private func authenticationArguments(_ authentication: SSHAuthentication) -> [String] {
+        let options: [String]
+        switch authentication.method {
+        case .password:
+            options = ["PreferredAuthentications=password", "PasswordAuthentication=yes"]
+        case .privateKey:
+            options = ["PreferredAuthentications=publickey", "PubkeyAuthentication=yes"]
+        case .certificate:
+            let path = (authentication.certificatePath as NSString).expandingTildeInPath
+                .replacingOccurrences(of: "\\", with: "\\\\")
+                .replacingOccurrences(of: "\"", with: "\\\"")
+            options = ["PreferredAuthentications=publickey", "PubkeyAuthentication=yes", "CertificateFile=\"\(path)\""]
+        case .keyboardInteractive:
+            options = ["PreferredAuthentications=keyboard-interactive", "KbdInteractiveAuthentication=yes"]
+        case .askEveryTime:
+            let order = authentication.promptOrder == .interactiveFirst
+                ? "keyboard-interactive,password" : "password,keyboard-interactive"
+            options = ["PreferredAuthentications=\(order)", "KbdInteractiveAuthentication=yes", "PasswordAuthentication=yes"]
+        }
+        return options.flatMap { ["-o", $0] }
+    }
+}
+
+// Keep each proxy command short, even when many hops are chained together.
+private final class SSHProxyScripts: Sendable {
+    private let directory: URL
+
+    init(in parent: URL) throws {
+        directory = parent.appendingPathComponent("r-\(UUID().uuidString)", isDirectory: true)
+        try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: false,
+                                                attributes: [.posixPermissions: 0o700])
+    }
+
+    deinit { try? FileManager.default.removeItem(at: directory) }
+
+    func addHop(arguments: [String], target: String, prompt: SSHPasswordPrompt?, index: Int) throws -> String {
+        let script = directory.appendingPathComponent(String(index))
+        let clearPrompt = "if [ -n \"${\(SSHPasswordPrompt.socketVariable)-}\" ]; then unset \(SSHPasswordPrompt.environmentKeys.joined(separator: " ")); fi"
+        let environment = prompt?.environment([:]).sorted { $0.key < $1.key }.map { quote("\($0.key)=\($0.value)") } ?? []
+        let command = ["exec", "/usr/bin/env"] + environment + [OpenSSH.executable] + arguments.map(quote)
+        let content = clearPrompt + "\n" + command.joined(separator: " ") + " -W \"$1\" -- " + quote(target) + "\n"
+        try Data(content.utf8).write(to: script, options: .withoutOverwriting)
+        let path = quote(script.path.replacingOccurrences(of: "%", with: "%%"))
+        return "ProxyCommand=/bin/sh \(path) '[%h]:%p'"
+    }
+
+    private func quote(_ value: String) -> String {
+        "'" + value.replacingOccurrences(of: "'", with: "'\\''") + "'"
     }
 }
 
@@ -123,14 +304,14 @@ struct CommandOutput: Sendable {
 
 enum CommandRunner {
     static func run(_ executable: String, arguments: [String], timeout: TimeInterval = 20,
-                    outputLimit: Int? = 1_048_576) async throws -> CommandOutput {
+                    outputLimit: Int? = 1_048_576, sshInvocation: SSHInvocation? = nil) async throws -> CommandOutput {
         let job = CommandJob()
         return try await withTaskCancellationHandler {
             try await withCheckedThrowingContinuation { continuation in
                 DispatchQueue.global(qos: .userInitiated).async {
                     do {
                         continuation.resume(returning: try job.run(executable, arguments: arguments, timeout: timeout,
-                                                                  outputLimit: outputLimit))
+                                                                  outputLimit: outputLimit, sshInvocation: sshInvocation))
                     } catch {
                         continuation.resume(throwing: error)
                     }
@@ -154,18 +335,21 @@ private final class CommandJob: @unchecked Sendable {
         }
     }
 
-    func run(_ executable: String, arguments: [String], timeout: TimeInterval, outputLimit: Int?) throws -> CommandOutput {
+    func run(_ executable: String, arguments: [String], timeout: TimeInterval, outputLimit: Int?,
+             sshInvocation: SSHInvocation?) throws -> CommandOutput {
         let child = Process()
         let output = Pipe()
         let errors = Pipe()
         child.executableURL = URL(fileURLWithPath: executable)
         child.arguments = arguments
+        if let sshInvocation { child.environment = sshInvocation.environment(ProcessInfo.processInfo.environment) }
         child.standardInput = FileHandle.nullDevice
         child.standardOutput = output
         child.standardError = errors
         try lock.withLock {
             if cancelled { throw CancellationError() }
             try child.run()
+            sshInvocation?.startPasswordPrompts(for: child.processIdentifier)
             process = child
         }
         defer { lock.withLock { process = nil } }

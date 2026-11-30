@@ -7,11 +7,14 @@ import SwiftUI
 @MainActor @Observable
 final class TerminalSession: Identifiable {
     enum State {
-        case ready, running, ended
+        case ready, connecting, running, ended
+
+        var isOpen: Bool { self == .connecting || self == .running }
 
         var label: String {
             switch self {
             case .ready: String(localized: "Ready")
+            case .connecting: String(localized: "Connecting…")
             case .running: String(localized: "Active")
             case .ended: String(localized: "Closed")
             }
@@ -27,6 +30,8 @@ final class TerminalSession: Identifiable {
 
     @ObservationIgnored private var callbacks: TerminalCallbacks?
     @ObservationIgnored private var serial: SerialPort?
+    @ObservationIgnored private var telnet: TelnetConnection?
+    @ObservationIgnored private var sshInvocation: SSHInvocation?
     @ObservationIgnored private var generation = UUID()
     @ObservationIgnored private let ssh: OpenSSH
 
@@ -55,24 +60,59 @@ final class TerminalSession: Identifiable {
                 guard let self, self.generation == token else { return }
                 self.finish(detail)
             },
-            input: { [weak self] bytes in self?.serial?.write(Data(bytes)) }
+            input: { [weak self] bytes in
+                guard let self, self.generation == token else { return }
+                self.serial?.write(Data(bytes))
+                self.telnet?.write(bytes)
+            },
+            resized: { [weak self] cols, rows in
+                guard let self, self.generation == token else { return }
+                self.telnet?.resize(cols: cols, rows: rows)
+            }
         )
         self.callbacks = callbacks
-        state = .running
-
         view.terminalDelegate = callbacks
+
+        if host.kind == .telnet {
+            state = .connecting
+            let size = view.getTerminal().getDims()
+            telnet = TelnetConnection(
+                address: host.address, port: UInt16(host.telnetPort), cols: size.cols, rows: size.rows,
+                connected: { [weak self] in
+                    guard let self, self.generation == token else { return }
+                    self.state = .running
+                },
+                received: { [weak self] bytes in
+                    guard let self, self.generation == token else { return }
+                    self.view.feed(byteArray: bytes[...])
+                },
+                disconnected: callbacks.ended
+            )
+            return
+        }
+
+        state = .running
         if let terminal = view as? LocalProcessTerminalView {
             terminal.processDelegate = callbacks
-            let environment = Self.childEnvironment
+            var environment = Self.childEnvironment
             if host.kind == .local {
                 let accountShell = getpwuid(getuid()).flatMap { $0.pointee.pw_shell }.map { String(cString: $0) }
                 let shell = ProcessInfo.processInfo.environment["SHELL"] ?? accountShell ?? "/bin/zsh"
                 let path = FileManager.default.isExecutableFile(atPath: shell) ? shell : "/bin/zsh"
-                terminal.startProcess(executable: path, args: ["-l"], environment: environment,
+                terminal.startProcess(executable: path, args: ["-l"], environment: environment.environmentEntries,
                                       currentDirectory: FileManager.default.homeDirectoryForCurrentUser.path)
             } else {
-                terminal.startProcess(executable: OpenSSH.executable, args: ssh.terminalArguments(for: host),
-                                      environment: environment)
+                do {
+                    let invocation = try ssh.terminalInvocation(for: host)
+                    sshInvocation = invocation
+                    environment = invocation.environment(environment)
+                    terminal.startProcess(executable: OpenSSH.executable, args: invocation.arguments,
+                                          environment: environment.environmentEntries)
+                    if terminal.process.running { invocation.startPasswordPrompts(for: terminal.process.shellPid) }
+                } catch {
+                    finish(error.localizedDescription)
+                    return
+                }
             }
             if !terminal.process.running { finish(String(localized: "Could not start the terminal process.")) }
             return
@@ -112,54 +152,73 @@ final class TerminalSession: Identifiable {
     func stop() {
         generation = UUID()
         if let terminal = view as? LocalProcessTerminalView { terminal.terminate() }
+        sshInvocation = nil
         serial?.close()
         serial = nil
+        telnet?.close()
+        telnet = nil
         callbacks = nil
         state = .ended
     }
 
     private func finish(_ detail: String?) {
+        sshInvocation = nil
         serial?.close()
         serial = nil
+        telnet?.close()
+        telnet = nil
         message = detail
         state = .ended
     }
 
-    private static var childEnvironment: [String] {
+    private static var childEnvironment: [String: String] {
         var variables = ProcessInfo.processInfo.environment
         variables["TERM"] = "xterm-256color"
         variables["COLORTERM"] = "truecolor"
         if variables["LANG"] == nil { variables["LANG"] = "en_US.UTF-8" }
         if variables["PATH"] == nil { variables["PATH"] = "/usr/bin:/bin:/usr/sbin:/sbin" }
-        return variables.map { "\($0.key)=\($0.value)" }
+        return variables
     }
 
     private static func makeView(for host: HostProfile, theme: TerminalTheme, font: TerminalFontPreferences) -> TerminalView {
         let frame = NSRect(x: 0, y: 0, width: 800, height: 500)
-        let view: TerminalView = host.kind == .serial
-            ? ConsoleTerminalView(frame: frame)
-            : ProcessTerminalView(frame: frame)
+        let view: TerminalView
+        switch host.kind {
+        case .local, .ssh: view = ProcessTerminalView(frame: frame)
+        case .serial, .telnet: view = ConsoleTerminalView(frame: frame)
+        }
+        view.scrollerStyle = .legacy
         font.apply(to: view)
         theme.apply(to: view)
         return view
     }
 }
 
+private extension Dictionary where Key == String, Value == String {
+    var environmentEntries: [String] { map { "\($0.key)=\($0.value)" } }
+}
+
 private final class TerminalCallbacks: LocalProcessTerminalViewDelegate, TerminalViewDelegate {
     let renamed: @MainActor (String) -> Void
     let ended: @MainActor (String?) -> Void
     let input: @MainActor (ArraySlice<UInt8>) -> Void
+    let resized: @MainActor (Int, Int) -> Void
 
     init(renamed: @escaping @MainActor (String) -> Void, ended: @escaping @MainActor (String?) -> Void,
-         input: @escaping @MainActor (ArraySlice<UInt8>) -> Void) {
+         input: @escaping @MainActor (ArraySlice<UInt8>) -> Void, resized: @escaping @MainActor (Int, Int) -> Void) {
         self.renamed = renamed
         self.ended = ended
         self.input = input
+        self.resized = resized
     }
 
     func sizeChanged(source: LocalProcessTerminalView, newCols: Int, newRows: Int) {}
     func sizeChanged(source: TerminalView, newCols: Int, newRows: Int) {
-        (source as? LocalProcessTerminalView)?.sizeChanged(source: source, newCols: newCols, newRows: newRows)
+        if let terminal = source as? LocalProcessTerminalView {
+            terminal.sizeChanged(source: source, newCols: newCols, newRows: newRows)
+        } else {
+            DispatchQueue.main.async { self.resized(newCols, newRows) }
+        }
     }
     func hostCurrentDirectoryUpdate(source: TerminalView, directory: String?) {}
 
@@ -197,11 +256,15 @@ private final class TerminalCallbacks: LocalProcessTerminalViewDelegate, Termina
 
 struct TerminalSurface: NSViewRepresentable {
     let terminal: TerminalView
+    let backgroundOpacity: CGFloat
 
     func makeNSView(context: Context) -> TerminalView {
-        DispatchQueue.main.async { terminal.window?.makeFirstResponder(terminal) }
-        return terminal
+        terminal
     }
 
-    func updateNSView(_ nsView: TerminalView, context: Context) {}
+    func updateNSView(_ nsView: TerminalView, context: Context) {
+        if abs(nsView.backgroundOpacity - backgroundOpacity) > 0.001 {
+            nsView.backgroundOpacity = backgroundOpacity
+        }
+    }
 }

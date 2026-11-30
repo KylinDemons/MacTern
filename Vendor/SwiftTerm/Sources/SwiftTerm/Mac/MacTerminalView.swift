@@ -1010,7 +1010,7 @@ open class TerminalView: NSView, NSTextInputClient, NSUserInterfaceValidations, 
      */
     public var backgroundOpacity: CGFloat {
         get {
-            return _nativeBg.cgColor.alpha
+            return _nativeBg?.cgColor.alpha ?? 1
         }
         set {
             let clamped = max (0.0, min (1.0, newValue))
@@ -1160,6 +1160,7 @@ open class TerminalView: NSView, NSTextInputClient, NSUserInterfaceValidations, 
         scroller.scrollerStyle = scrollerStyle
         scroller.knobProportion = 0.1
         scroller.isEnabled = false
+        scroller.alphaValue = 0
         if let progressBarView {
             addSubview(progressBarView, positioned: .above, relativeTo: scroller)
         }
@@ -1254,9 +1255,12 @@ open class TerminalView: NSView, NSTextInputClient, NSUserInterfaceValidations, 
     }
     
     func updateScroller () {
-        scroller.isEnabled = canScroll
+        let hasHistory = canScroll
+        scroller.isEnabled = hasHistory
         scroller.doubleValue = scrollPosition
         scroller.knobProportion = scrollThumbsize
+        // Keep the column width stable when history first appears or is cleared.
+        scroller.alphaValue = hasHistory ? 1 : 0
     }
     
     var userScrolling = false

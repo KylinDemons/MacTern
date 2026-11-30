@@ -51,7 +51,7 @@ struct TerminalTheme: Decodable, Equatable, Identifiable {
 
     func apply(to view: TerminalView) {
         view.appearance = NSAppearance(named: appearance == .dark ? .darkAqua : .aqua)
-        view.nativeBackgroundColor = background.nativeColor
+        view.nativeBackgroundColor = background.nativeColor.withAlphaComponent(view.backgroundOpacity)
         view.nativeForegroundColor = foreground.nativeColor
         view.caretColor = cursor.nativeColor
         view.caretTextColor = cursorText.nativeColor

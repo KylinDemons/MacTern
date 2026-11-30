@@ -16,7 +16,7 @@ struct ConnectionOverview: View {
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 22) {
-                if host.kind == .serial {
+                if host.kind == .serial || host.kind == .telnet {
                     connectionCard
                 } else {
                     ViewThatFits(in: .horizontal) {
@@ -42,7 +42,7 @@ struct ConnectionOverview: View {
         .task(id: refresh) {
             if host.kind == .serial {
                 await watchSerialDevice()
-            } else if await readHostDetails(), details?.supportsMetrics == true {
+            } else if host.kind != .telnet, await readHostDetails(), details?.supportsMetrics == true {
                 await history.poll(host, using: workspace.ssh)
             }
         }
@@ -73,6 +73,10 @@ struct ConnectionOverview: View {
                     .textSelection(.enabled)
                     .help(issue)
                 Button("Open Terminal", action: workspace.openCurrentTerminal)
+                    .workspaceButtonStyle(prominent: true)
+            } else if host.kind == .telnet,
+                      !workspace.terminals(for: host).contains(where: { $0.state.isOpen }) {
+                Button("Connect", action: workspace.openCurrentTerminal)
                     .workspaceButtonStyle(prominent: true)
             }
         }
@@ -107,10 +111,18 @@ struct ConnectionOverview: View {
         case .ssh:
             return [
                 (String(localized: "Connection type"), host.kind.title),
+                (String(localized: "Authentication Method"), host.authentication.method.title),
                 (String(localized: "Host"), host.address),
                 (String(localized: "User"), host.user.isEmpty ? String(localized: "From SSH config") : host.user),
                 (String(localized: "Port"), host.port.map(String.init) ?? String(localized: "From SSH config")),
-                (String(localized: "Jump host"), host.jump.isEmpty ? nil : host.jump)
+                (String(localized: "Jump Hosts"),
+                 host.jumpChain.isEmpty ? nil : host.jumpChain.map { host.name(for: $0) }.joined(separator: " → "))
+            ]
+        case .telnet:
+            return [
+                (String(localized: "Connection type"), host.kind.title),
+                (String(localized: "Host"), host.address),
+                (String(localized: "Port"), String(host.telnetPort))
             ]
         case .serial:
             return [
@@ -137,6 +149,15 @@ struct ConnectionOverview: View {
                 return (String(localized: "Metrics unavailable"), .orange)
             }
             return (String(localized: "Reachable"), .green)
+        case .telnet:
+            let sessions = workspace.terminals(for: host)
+            if sessions.contains(where: { $0.state == .running }) {
+                return (String(localized: "Connected"), .green)
+            }
+            if sessions.contains(where: { $0.state == .connecting }) {
+                return (String(localized: "Connecting…"), .secondary)
+            }
+            return (String(localized: "Disconnected"), .secondary)
         case .serial:
             guard let devicePresent else { return (String(localized: "Checking…"), .secondary) }
             if !devicePresent { return (String(localized: "Device unavailable"), .orange) }

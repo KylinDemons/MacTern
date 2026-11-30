@@ -106,7 +106,7 @@ struct SettingsView: View {
     }
 
     private func requestReopen() {
-        if workspace.sessions.contains(where: { $0.state == .running }) {
+        if workspace.sessions.contains(where: { $0.state.isOpen }) {
             confirmsReopen = true
         } else {
             reopen()

@@ -246,7 +246,7 @@ extension TerminalView {
 
     var effectiveNativeForegroundColor: TTColor {
 #if os(macOS)
-        terminal.reverseColors ? nativeBackgroundColor : nativeForegroundColor
+        terminal.reverseColors ? nativeBackgroundColor.withAlphaComponent(1) : nativeForegroundColor
 #else
         guard terminal.reverseColors else { return nativeForegroundColor }
         if nativeBackgroundColor.cgColor.alpha > 0 {
@@ -782,8 +782,11 @@ extension TerminalView {
     }
 
     public func setBackgroundColor(source: Terminal, color: Color) {
-        // Can not implement this until I change the color to not be this struct
+        #if os(macOS)
+        nativeBackgroundColor = TTColor.make(color: color).withAlphaComponent(backgroundOpacity)
+        #else
         nativeBackgroundColor = TTColor.make (color: color)
+        #endif
         colorsChanged()
     }
     
@@ -2200,26 +2203,8 @@ extension TerminalView {
             }
         }
         
-#if os(macOS)
-        // Fills gaps at the end with the default terminal background
-        let box = CGRect (x: 0, y: 0, width: bounds.width, height: bounds.height.truncatingRemainder(dividingBy: cellHeight))
-        if dirtyRect.intersects(box) {
-            effectiveNativeBackgroundColor.setFill()
-            context.fill ([box])
-        }
-#elseif false
-        // Currently the caller on iOS is clearing the entire dirty region due to the ordering of
-        // font change sizes, but once we fix that, we should remove the clearing of the dirty
-        // region in the calling code, and enable this code instead.
-        let lineOffset = calcLineOffset(forRow: lastRow)
-        let lineOrigin = CGPoint(x: 0, y: frame.height - lineOffset)
-
-        let inter = dirtyRect.intersection(CGRect (x: 0, y: lineOrigin.y, width: bounds.width, height: cellHeight))
-        if !inter.isEmpty {
-            effectiveNativeBackgroundColor.setFill()
-            context.fill ([inter])
-        }
-#endif
+        // On macOS the backing layer also paints the space below the last
+        // complete row. Filling that space again would darken translucent panes.
         
 #if os(iOS) || os(visionOS)
         if selection.active {

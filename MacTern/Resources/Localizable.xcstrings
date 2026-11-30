@@ -4,502 +4,6 @@
     " " : {
 
     },
-    "%@ h" : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%@ 小时"
-          }
-        }
-      }
-    },
-    "%@ Mbps" : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%@ Mbps"
-          }
-        }
-      }
-    },
-    "Available Spare" : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "可用备用空间"
-          }
-        }
-      }
-    },
-    "Based on the SSD’s reported NVMe endurance usage." : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "根据 SSD 报告的 NVMe 寿命消耗估算。"
-          }
-        }
-      }
-    },
-    "Critical Warning" : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "严重警告"
-          }
-        }
-      }
-    },
-    "Critical Warning (%@)" : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "严重警告（%@）"
-          }
-        }
-      }
-    },
-    "Current Wi-Fi transmit link rate reported by macOS." : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "macOS 报告的当前 Wi-Fi 发送链路速率。"
-          }
-        }
-      }
-    },
-    "Disk SMART" : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "磁盘 SMART"
-          }
-        }
-      }
-    },
-    "Disk Temperature" : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "磁盘温度"
-          }
-        }
-      }
-    },
-    "Duplex" : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "双工模式"
-          }
-        }
-      }
-    },
-    "Estimated Life Remaining" : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "预计剩余寿命"
-          }
-        }
-      }
-    },
-    "Ethernet Connected" : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "有线已连接"
-          }
-        }
-      }
-    },
-    "Ethernet Link Rate" : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "有线链路速率"
-          }
-        }
-      }
-    },
-    "Ethernet Media" : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "以太网介质"
-          }
-        }
-      }
-    },
-    "Ethernet Not Connected" : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "有线未连接"
-          }
-        }
-      }
-    },
-    "Ethernet Status Unavailable" : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "有线状态不可用"
-          }
-        }
-      }
-    },
-    "Full Duplex" : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "全双工"
-          }
-        }
-      }
-    },
-    "Half Duplex" : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "半双工"
-          }
-        }
-      }
-    },
-    "HDD" : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "机械硬盘"
-          }
-        }
-      }
-    },
-    "Interface %@" : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "接口 %@"
-          }
-        }
-      }
-    },
-    "Interface CRC Errors (C7)" : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "接口 CRC 错误（C7）"
-          }
-        }
-      }
-    },
-    "IPv4" : {
-      "shouldTranslate" : false
-    },
-    "IPv6" : {
-      "shouldTranslate" : false
-    },
-    "Lifetime Host Writes" : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "累计写入量"
-          }
-        }
-      }
-    },
-    "Media Errors (0E)" : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "介质完整性错误"
-          }
-        }
-      }
-    },
-    "Network Details" : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "网络信息"
-          }
-        }
-      }
-    },
-    "No Critical Warnings" : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "无严重警告"
-          }
-        }
-      }
-    },
-    "No physical disks detected" : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "未检测到物理磁盘"
-          }
-        }
-      }
-    },
-    "No physical network interfaces detected" : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "未检测到物理网络接口"
-          }
-        }
-      }
-    },
-    "Pending Sectors (C5)" : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "待重映射扇区（C5）"
-          }
-        }
-      }
-    },
-    "Physical Disk" : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "物理磁盘"
-          }
-        }
-      }
-    },
-    "Physical Network Interface" : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "物理网络接口"
-          }
-        }
-      }
-    },
-    "Power Cycles" : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "通电次数"
-          }
-        }
-      }
-    },
-    "Power-On Hours" : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "通电时间"
-          }
-        }
-      }
-    },
-    "Reading network details…" : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "正在读取网络信息…"
-          }
-        }
-      }
-    },
-    "Reading SMART data…" : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "正在读取 SMART 数据…"
-          }
-        }
-      }
-    },
-    "Reallocated Sectors (05)" : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "已重映射扇区（05）"
-          }
-        }
-      }
-    },
-    "Rotation Rate" : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "转速"
-          }
-        }
-      }
-    },
-    "SMART Advisory" : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "SMART 提醒"
-          }
-        }
-      }
-    },
-    "SMART data unavailable" : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "SMART 数据不可用"
-          }
-        }
-      }
-    },
-    "SSD Temperature" : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "SSD 温度"
-          }
-        }
-      }
-    },
-    "Uncorrectable Sectors (C6)" : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "不可纠正扇区（C6）"
-          }
-        }
-      }
-    },
-    "Unknown Disk Type" : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "磁盘类型未知"
-          }
-        }
-      }
-    },
-    "Unrecovered media and data integrity errors reported by the NVMe drive." : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "NVMe 磁盘报告的未能恢复的介质与数据完整性错误次数。"
-          }
-        }
-      }
-    },
-    "Wi-Fi Connected" : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Wi-Fi 已连接"
-          }
-        }
-      }
-    },
-    "Wi-Fi Link Rate" : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Wi-Fi 链路速率"
-          }
-        }
-      }
-    },
-    "Wi-Fi Not Connected" : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Wi-Fi 未连接"
-          }
-        }
-      }
-    },
-    "Wi-Fi Off" : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Wi-Fi 已关闭"
-          }
-        }
-      }
-    },
-    "Wi-Fi Protocol" : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Wi-Fi 协议"
-          }
-        }
-      }
-    },
-    "Wi-Fi Signal" : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Wi-Fi 信号强度"
-          }
-        }
-      }
-    },
-    "Wi-Fi Status Unavailable" : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Wi-Fi 状态不可用"
-          }
-        }
-      }
-    },
     "—" : {
       "shouldTranslate" : false
     },
@@ -589,6 +93,26 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "%@（未连接）"
+          }
+        }
+      }
+    },
+    "%@ h" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ 小时"
+          }
+        }
+      }
+    },
+    "%@ Mbps" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ Mbps"
           }
         }
       }
@@ -979,6 +503,16 @@
         }
       }
     },
+    "Add Jump Host" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "添加跳板机"
+          }
+        }
+      }
+    },
     "Administrator access stays available until MacTern quits." : {
       "localizations" : {
         "zh-Hans" : {
@@ -1049,6 +583,56 @@
         }
       }
     },
+    "Arrange the servers in connection order. The first hop is connected first." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "按实际链路顺序排列，第一项会最先连接。"
+          }
+        }
+      }
+    },
+    "Ask Every Time" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "每次询问"
+          }
+        }
+      }
+    },
+    "Authentication" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "认证"
+          }
+        }
+      }
+    },
+    "Authentication Method" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "认证方式"
+          }
+        }
+      }
+    },
+    "Authentication Order" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "认证顺序"
+          }
+        }
+      }
+    },
     "Authorizing…" : {
       "localizations" : {
         "zh-Hans" : {
@@ -1080,6 +664,16 @@
         }
       }
     },
+    "Available Spare" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "可用备用空间"
+          }
+        }
+      }
+    },
     "Average and peak use the recent samples shown on the chart." : {
       "localizations" : {
         "zh-Hans" : {
@@ -1096,6 +690,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "均值"
+          }
+        }
+      }
+    },
+    "Based on the SSD’s reported NVMe endurance usage." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "根据 SSD 报告的 NVMe 寿命消耗估算。"
           }
         }
       }
@@ -1211,6 +815,26 @@
         }
       }
     },
+    "Choose a private key or use a key from the SSH agent or configuration." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "可以选取私钥，也可以使用 SSH 代理或配置中的密钥。"
+          }
+        }
+      }
+    },
+    "Choose an OpenSSH user certificate." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "请选择 OpenSSH 用户证书。"
+          }
+        }
+      }
+    },
     "Choose either theme to set the terminal’s appearance." : {
       "localizations" : {
         "zh-Hans" : {
@@ -1271,22 +895,22 @@
         }
       }
     },
-    "Collecting the first sample…" : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "正在采集第一组数据…"
-          }
-        }
-      }
-    },
     "Closing will interrupt the processes running in the terminal." : {
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "关闭后会终止终端中的进程。"
+          }
+        }
+      }
+    },
+    "Collecting the first sample…" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "正在采集第一组数据…"
           }
         }
       }
@@ -1337,6 +961,26 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "连接"
+          }
+        }
+      }
+    },
+    "Connected" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "已连接"
+          }
+        }
+      }
+    },
+    "Connecting…" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "正在连接…"
           }
         }
       }
@@ -1431,6 +1075,16 @@
         }
       }
     },
+    "Could not access the SSH password in Keychain: %@" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "无法访问钥匙串中的 SSH 密码：%@"
+          }
+        }
+      }
+    },
     "Could not apply the serial settings" : {
       "localizations" : {
         "zh-Hans" : {
@@ -1457,6 +1111,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "无法打开 %@"
+          }
+        }
+      }
+    },
+    "Could not prepare the SSH jump host chain." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "无法配置 SSH 跳板机。"
           }
         }
       }
@@ -1571,6 +1235,36 @@
         }
       }
     },
+    "Critical Warning" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "严重警告"
+          }
+        }
+      }
+    },
+    "Critical Warning (%@)" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "严重警告（%@）"
+          }
+        }
+      }
+    },
+    "Current Wi-Fi transmit link rate reported by macOS." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "macOS 报告的当前 Wi-Fi 发送链路速率。"
+          }
+        }
+      }
+    },
     "Dark" : {
       "localizations" : {
         "zh-Hans" : {
@@ -1641,12 +1335,42 @@
         }
       }
     },
+    "Disconnected" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "未连接"
+          }
+        }
+      }
+    },
     "Disk" : {
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "磁盘"
+          }
+        }
+      }
+    },
+    "Disk SMART" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "磁盘 SMART"
+          }
+        }
+      }
+    },
+    "Disk Temperature" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "磁盘温度"
           }
         }
       }
@@ -1697,6 +1421,26 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "正在下载 %@…"
+          }
+        }
+      }
+    },
+    "Drag to reorder" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "拖动以调整顺序"
+          }
+        }
+      }
+    },
+    "Duplex" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "双工模式"
           }
         }
       }
@@ -1781,6 +1525,16 @@
         }
       }
     },
+    "Enter a hostname or IP address." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "请输入主机名或 IP 地址。"
+          }
+        }
+      }
+    },
     "Enter a hostname, IP address, or SSH config alias. Enter the user separately." : {
       "localizations" : {
         "zh-Hans" : {
@@ -1851,12 +1605,82 @@
         }
       }
     },
+    "Enter an SSH password under 1,023 UTF-8 bytes with no line breaks or null characters." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "SSH 密码最多可包含 1,022 个 UTF-8 字节，且不能包含换行符或空字符。"
+          }
+        }
+      }
+    },
     "Est. Traffic" : {
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "估算带宽"
+          }
+        }
+      }
+    },
+    "Estimated Life Remaining" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "预计剩余寿命"
+          }
+        }
+      }
+    },
+    "Ethernet Connected" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "有线已连接"
+          }
+        }
+      }
+    },
+    "Ethernet Link Rate" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "有线链路速率"
+          }
+        }
+      }
+    },
+    "Ethernet Media" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "以太网介质"
+          }
+        }
+      }
+    },
+    "Ethernet Not Connected" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "有线未连接"
+          }
+        }
+      }
+    },
+    "Ethernet Status Unavailable" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "有线状态不可用"
           }
         }
       }
@@ -2032,6 +1856,16 @@
         }
       }
     },
+    "Full Duplex" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "全双工"
+          }
+        }
+      }
+    },
     "General" : {
       "localizations" : {
         "zh-Hans" : {
@@ -2062,12 +1896,32 @@
         }
       }
     },
+    "Half Duplex" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "半双工"
+          }
+        }
+      }
+    },
     "Hardware flow control (RTS/CTS)" : {
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "硬件流控（RTS/CTS）"
+          }
+        }
+      }
+    },
+    "HDD" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "机械硬盘"
           }
         }
       }
@@ -2088,6 +1942,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "重体"
+          }
+        }
+      }
+    },
+    "Hop %lld" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "第 %lld 跳"
           }
         }
       }
@@ -2132,12 +1996,22 @@
         }
       }
     },
-    "Hostname, IP, or SSH config alias" : {
+    "Hostname or IP address" : {
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "主机名、IP 地址或 SSH 配置别名"
+            "value" : "主机名或 IP 地址"
+          }
+        }
+      }
+    },
+    "Hostname, IP address" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "主机名、IP地址"
           }
         }
       }
@@ -2162,6 +2036,16 @@
         }
       }
     },
+    "If you leave the password blank, you can enter it when prompted in the terminal." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "未键入密码时，也可以在终端提示时输入"
+          }
+        }
+      }
+    },
     "In Use" : {
       "localizations" : {
         "zh-Hans" : {
@@ -2181,6 +2065,42 @@
           }
         }
       }
+    },
+    "Interactive, then password" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "先交互认证，再密码"
+          }
+        }
+      }
+    },
+    "Interface %@" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "接口 %@"
+          }
+        }
+      }
+    },
+    "Interface CRC Errors (C7)" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "接口 CRC 错误（C7）"
+          }
+        }
+      }
+    },
+    "IPv4" : {
+      "shouldTranslate" : false
+    },
+    "IPv6" : {
+      "shouldTranslate" : false
     },
     "Journal" : {
       "localizations" : {
@@ -2202,12 +2122,22 @@
         }
       }
     },
-    "Jump host" : {
+    "Jump Hosts" : {
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "跳板机"
+          }
+        }
+      }
+    },
+    "Keyboard-Interactive" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "交互认证"
           }
         }
       }
@@ -2238,6 +2168,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "近 7 天"
+          }
+        }
+      }
+    },
+    "Lifetime Host Writes" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "累计写入量"
           }
         }
       }
@@ -2393,6 +2333,26 @@
         }
       }
     },
+    "Login Credential (SSH Certificate)" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "登录凭证（SSH 证书）"
+          }
+        }
+      }
+    },
+    "Login Password" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "登录密码"
+          }
+        }
+      }
+    },
     "Loopback Only" : {
       "localizations" : {
         "zh-Hans" : {
@@ -2442,6 +2402,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "本次授权用于读取其他用户或受保护进程的端口信息。"
+          }
+        }
+      }
+    },
+    "Media Errors (0E)" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "介质完整性错误"
           }
         }
       }
@@ -2536,6 +2506,26 @@
         }
       }
     },
+    "Move down" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "下移"
+          }
+        }
+      }
+    },
+    "Move up" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "上移"
+          }
+        }
+      }
+    },
     "Name" : {
       "localizations" : {
         "zh-Hans" : {
@@ -2562,6 +2552,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "网络"
+          }
+        }
+      }
+    },
+    "Network Details" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "网络信息"
           }
         }
       }
@@ -2636,6 +2636,16 @@
         }
       }
     },
+    "No Critical Warnings" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "无严重警告"
+          }
+        }
+      }
+    },
     "No internal battery" : {
       "localizations" : {
         "zh-Hans" : {
@@ -2672,6 +2682,36 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "没有匹配的进程"
+          }
+        }
+      }
+    },
+    "No physical disks detected" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "未检测到物理磁盘"
+          }
+        }
+      }
+    },
+    "No physical network interfaces detected" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "未检测到物理网络接口"
+          }
+        }
+      }
+    },
+    "No saved SSH connections" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "没有已保存的 SSH 连接"
           }
         }
       }
@@ -2876,12 +2916,42 @@
         }
       }
     },
+    "Password" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "密码"
+          }
+        }
+      }
+    },
+    "Password, then interactive" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "先密码，再交互认证"
+          }
+        }
+      }
+    },
     "Peak" : {
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "峰值"
+          }
+        }
+      }
+    },
+    "Pending Sectors (C5)" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "待重映射扇区（C5）"
           }
         }
       }
@@ -2906,12 +2976,32 @@
         }
       }
     },
+    "Physical Disk" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "物理磁盘"
+          }
+        }
+      }
+    },
     "Physical Memory" : {
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "物理内存"
+          }
+        }
+      }
+    },
+    "Physical Network Interface" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "物理网络接口"
           }
         }
       }
@@ -2946,6 +3036,16 @@
         }
       }
     },
+    "Power Cycles" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "通电次数"
+          }
+        }
+      }
+    },
     "Power Draw" : {
       "localizations" : {
         "zh-Hans" : {
@@ -2956,12 +3056,32 @@
         }
       }
     },
+    "Power-On Hours" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "通电时间"
+          }
+        }
+      }
+    },
     "Previous" : {
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "上一处"
+          }
+        }
+      }
+    },
+    "Private Key" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "私钥"
           }
         }
       }
@@ -3086,6 +3206,16 @@
         }
       }
     },
+    "Reading network details…" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "正在读取网络信息…"
+          }
+        }
+      }
+    },
     "Reading remote folder…" : {
       "localizations" : {
         "zh-Hans" : {
@@ -3096,12 +3226,32 @@
         }
       }
     },
+    "Reading SMART data…" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "正在读取 SMART 数据…"
+          }
+        }
+      }
+    },
     "Ready" : {
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "就绪"
+          }
+        }
+      }
+    },
+    "Reallocated Sectors (05)" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "已重映射扇区（05）"
           }
         }
       }
@@ -3236,6 +3386,26 @@
         }
       }
     },
+    "Remove hop %lld" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "删除第 %lld 跳"
+          }
+        }
+      }
+    },
+    "Remove Saved Password" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "清除已保存的密码"
+          }
+        }
+      }
+    },
     "Remove this connection?" : {
       "localizations" : {
         "zh-Hans" : {
@@ -3296,6 +3466,36 @@
         }
       }
     },
+    "Reorder hop %lld" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "调整第 %lld 跳的顺序"
+          }
+        }
+      }
+    },
+    "Respond to the server’s prompts in the terminal." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "请按服务器提示在终端中输入密码或验证码。"
+          }
+        }
+      }
+    },
+    "Rotation Rate" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "转速"
+          }
+        }
+      }
+    },
     "Save" : {
       "localizations" : {
         "zh-Hans" : {
@@ -3312,6 +3512,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "无法读取已保存的连接。原始数据仍保留。"
+          }
+        }
+      }
+    },
+    "Saved in Keychain" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "已存入钥匙串"
           }
         }
       }
@@ -3386,6 +3596,36 @@
         }
       }
     },
+    "Select a server" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "请选择服务器"
+          }
+        }
+      }
+    },
+    "Select a user certificate and its matching private key, or provide the key through the SSH agent." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "请选择用户证书及对应的私钥，也可以通过 SSH 代理提供私钥。"
+          }
+        }
+      }
+    },
+    "Select an available SSH connection for hop %lld." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "请为第 %lld 跳选择可用的 SSH 连接。"
+          }
+        }
+      }
+    },
     "Select an SSH private key file. OpenSSH handles authentication." : {
       "localizations" : {
         "zh-Hans" : {
@@ -3452,6 +3692,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "指标"
+          }
+        }
+      }
+    },
+    "Server name" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "服务器名称"
           }
         }
       }
@@ -3526,12 +3776,42 @@
         }
       }
     },
+    "SMART Advisory" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "SMART 提醒"
+          }
+        }
+      }
+    },
+    "SMART data unavailable" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "SMART 数据不可用"
+          }
+        }
+      }
+    },
     "Specific Address" : {
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "指定地址"
+          }
+        }
+      }
+    },
+    "SSD Temperature" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "SSD 温度"
           }
         }
       }
@@ -3660,6 +3940,9 @@
         }
       }
     },
+    "Telnet" : {
+      "shouldTranslate" : false
+    },
     "Terminal" : {
       "localizations" : {
         "zh-Hans" : {
@@ -3680,22 +3963,22 @@
         }
       }
     },
-    "Terminal Theme" : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "终端主题"
-          }
-        }
-      }
-    },
     "Terminal processes are still running. Are you sure you want to close?" : {
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "当前有正在运行中的终端进程，确认关闭吗？"
+          }
+        }
+      }
+    },
+    "Terminal Theme" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "终端主题"
           }
         }
       }
@@ -3860,6 +4143,16 @@
         }
       }
     },
+    "The Telnet connection timed out." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Telnet 连接超时。"
+          }
+        }
+      }
+    },
     "The trend, average and peak use the fastest fan in each sample." : {
       "localizations" : {
         "zh-Hans" : {
@@ -4000,12 +4293,52 @@
         }
       }
     },
+    "Unavailable SSH connection" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "SSH 连接不可用"
+          }
+        }
+      }
+    },
+    "Uncorrectable Sectors (C6)" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "不可纠正扇区（C6）"
+          }
+        }
+      }
+    },
     "Unknown" : {
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "未知"
+          }
+        }
+      }
+    },
+    "Unknown Disk Type" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "磁盘类型未知"
+          }
+        }
+      }
+    },
+    "Unrecovered media and data integrity errors reported by the NVMe drive." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "NVMe 磁盘报告的未能恢复的介质与数据完整性错误次数。"
           }
         }
       }
@@ -4090,12 +4423,32 @@
         }
       }
     },
+    "User Certificate" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "用户证书"
+          }
+        }
+      }
+    },
     "User CPU" : {
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "用户态"
+          }
+        }
+      }
+    },
+    "Utilities" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "小工具"
           }
         }
       }
@@ -4137,6 +4490,76 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "匹配整词"
+          }
+        }
+      }
+    },
+    "Wi-Fi Connected" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wi-Fi 已连接"
+          }
+        }
+      }
+    },
+    "Wi-Fi Link Rate" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wi-Fi 链路速率"
+          }
+        }
+      }
+    },
+    "Wi-Fi Not Connected" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wi-Fi 未连接"
+          }
+        }
+      }
+    },
+    "Wi-Fi Off" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wi-Fi 已关闭"
+          }
+        }
+      }
+    },
+    "Wi-Fi Protocol" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wi-Fi 协议"
+          }
+        }
+      }
+    },
+    "Wi-Fi Signal" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wi-Fi 信号强度"
+          }
+        }
+      }
+    },
+    "Wi-Fi Status Unavailable" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wi-Fi 状态不可用"
           }
         }
       }
