@@ -241,6 +241,8 @@ struct WorkspaceView: View {
             LocalProcessWorkspace(model: workspace.localProcesses)
         case .portScanner:
             PortScanWorkspace()
+        case .ipv4SubnetCalculator:
+            IPv4SubnetWorkspace()
         case .fileChecksum:
             FileChecksumWorkspace()
         case .system(let tool):

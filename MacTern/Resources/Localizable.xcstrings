@@ -473,6 +473,26 @@
     "8" : {
       "shouldTranslate" : false
     },
+    "/24 or 255.255.255.0" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "/24 或 255.255.255.0"
+          }
+        }
+      }
+    },
+    "192.168.1.42 or 192.168.1.42/24" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "192.168.1.42 或 192.168.1.42/24"
+          }
+        }
+      }
+    },
     "A file already exists at that location. Choose a new name." : {
       "localizations" : {
         "zh-Hans" : {
@@ -804,12 +824,32 @@
         }
       }
     },
+    "Broadcast Address" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "广播地址"
+          }
+        }
+      }
+    },
     "Cached" : {
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "缓存"
+          }
+        }
+      }
+    },
+    "Calculate" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "计算"
           }
         }
       }
@@ -1031,6 +1071,26 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "选取…"
+          }
+        }
+      }
+    },
+    "CIDR Block" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "CIDR 网段"
+          }
+        }
+      }
+    },
+    "CIDR Prefix or Subnet Mask" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "CIDR 前缀或子网掩码"
           }
         }
       }
@@ -1261,6 +1321,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "复制校验值"
+          }
+        }
+      }
+    },
+    "Copy Value" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "拷贝值"
           }
         }
       }
@@ -1765,6 +1835,16 @@
         }
       }
     },
+    "Enter a CIDR prefix from /0 to /32 or a subnet mask in its own field." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "请输入 /0 到 /32 之间的 CIDR 前缀，或在第二个输入框中填写子网掩码。"
+          }
+        }
+      }
+    },
     "Enter a folder path or refresh to connect." : {
       "localizations" : {
         "zh-Hans" : {
@@ -1855,12 +1935,42 @@
         }
       }
     },
+    "Enter a valid contiguous subnet mask, such as 255.255.255.0." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "请输入有效的连续子网掩码，例如 255.255.255.0。"
+          }
+        }
+      }
+    },
+    "Enter a valid IPv4 address, such as 192.168.1.42." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "请输入有效的 IPv4 地址，例如 192.168.1.42。"
+          }
+        }
+      }
+    },
     "Enter a valid remote folder path." : {
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "请输入有效的远程文件夹路径。"
+          }
+        }
+      }
+    },
+    "Enter an IPv4 address with a CIDR prefix or subnet mask to find the network address, broadcast address, and usable host range." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "输入 IPv4 地址及 CIDR 前缀或子网掩码，即可计算网络地址、广播地址和可用主机地址范围。"
           }
         }
       }
@@ -2499,6 +2609,26 @@
     "IPv4" : {
       "shouldTranslate" : false
     },
+    "IPv4 Address" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "IPv4 地址"
+          }
+        }
+      }
+    },
+    "IPv4 Subnet Calculator" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "IPv4 子网计算器"
+          }
+        }
+      }
+    },
     "IPv6" : {
       "shouldTranslate" : false
     },
@@ -2568,6 +2698,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "近 7 天"
+          }
+        }
+      }
+    },
+    "Leave the subnet mask field empty when the IPv4 address includes a CIDR prefix." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "IPv4 地址已包含 CIDR 前缀时，请将第二个输入框留空。"
           }
         }
       }
@@ -3006,6 +3146,16 @@
         }
       }
     },
+    "Network Address" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "网络地址"
+          }
+        }
+      }
+    },
     "Network Details" : {
       "localizations" : {
         "zh-Hans" : {
@@ -3222,6 +3372,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "正常"
+          }
+        }
+      }
+    },
+    "Not Applicable" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "不适用"
           }
         }
       }
@@ -3632,6 +3792,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "生产服务器"
+          }
+        }
+      }
+    },
+    "Property" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "项目"
           }
         }
       }
@@ -4419,6 +4589,16 @@
         }
       }
     },
+    "Subnet Mask" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "子网掩码"
+          }
+        }
+      }
+    },
     "Super" : {
       "localizations" : {
         "zh-Hans" : {
@@ -4923,6 +5103,16 @@
         }
       }
     },
+    "Total Addresses" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "地址总数"
+          }
+        }
+      }
+    },
     "Trend" : {
       "localizations" : {
         "zh-Hans" : {
@@ -5043,6 +5233,36 @@
         }
       }
     },
+    "Usable Address Range" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "可用地址范围"
+          }
+        }
+      }
+    },
+    "Usable Hosts" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "可用主机数"
+          }
+        }
+      }
+    },
+    "Usable Hosts (Point-to-Point)" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "可用主机数（点对点）"
+          }
+        }
+      }
+    },
     "Usage" : {
       "localizations" : {
         "zh-Hans" : {
@@ -5099,6 +5319,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "小工具"
+          }
+        }
+      }
+    },
+    "Value" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "值"
           }
         }
       }
@@ -5220,6 +5450,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Wi-Fi 状态不可用"
+          }
+        }
+      }
+    },
+    "Wildcard Mask" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "通配符掩码"
           }
         }
       }
