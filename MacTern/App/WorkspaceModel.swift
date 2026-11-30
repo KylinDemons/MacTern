@@ -2,7 +2,7 @@ import Foundation
 import Observation
 
 enum WorkspaceSection: Hashable, Identifiable {
-    case overview, terminal, files, monitor
+    case overview, terminal, files, monitor, ports, processes
     case system(SystemTool)
 
     var id: Self { self }
@@ -13,6 +13,8 @@ enum WorkspaceSection: Hashable, Identifiable {
         case .terminal: String(localized: "Terminal")
         case .files: String(localized: "Files")
         case .monitor: String(localized: "Monitor")
+        case .ports: String(localized: "Ports")
+        case .processes: String(localized: "Processes")
         case .system(let tool): tool.title
         }
     }
@@ -23,13 +25,15 @@ enum WorkspaceSection: Hashable, Identifiable {
         case .terminal: "terminal"
         case .files: "folder"
         case .monitor: "chart.xyaxis.line"
+        case .ports: "network"
+        case .processes: "list.bullet.rectangle"
         case .system(let tool): tool.icon
         }
     }
 
     static func available(for kind: HostKind) -> [Self] {
         switch kind {
-        case .local: [.overview, .terminal, .monitor]
+        case .local: [.overview, .terminal, .monitor, .ports, .processes]
         case .ssh: [.overview, .terminal, .files, .monitor] + SystemTool.allCases.map(Self.system)
         case .serial: [.overview, .terminal]
         }
@@ -49,6 +53,7 @@ final class WorkspaceModel {
     let ssh = OpenSSH()
     let localTraffic = MacTrafficHistory()
     let localMonitor = MonitorHistory()
+    let localProcesses = LocalProcessModel()
 
     private(set) var selection: UUID? = HostProfile.local.id
     private(set) var section = WorkspaceSection.overview
@@ -208,8 +213,15 @@ final class WorkspaceModel {
         return history
     }
 
-    func shutdown() {
+    func closeAllTerminals() {
         for session in sessions { session.stop() }
+        sessions.removeAll()
+        currentSessions.removeAll()
+        secondPanes.removeAll()
+    }
+
+    func shutdown() {
+        closeAllTerminals()
         ssh.shutdown(knownSSHProfiles)
     }
 

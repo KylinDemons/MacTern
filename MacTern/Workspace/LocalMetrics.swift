@@ -14,14 +14,6 @@ struct MacMemory {
     let pressure: Int32?
 
     var used: UInt64 { apps + wired + compressed }
-
-    static func readSwapUsage() -> xsw_usage? {
-        var swap = xsw_usage()
-        var size = MemoryLayout<xsw_usage>.size
-        guard sysctlbyname("vm.swapusage", &swap, &size, nil, 0) == 0,
-              size == MemoryLayout<xsw_usage>.size else { return nil }
-        return swap
-    }
 }
 
 struct MacGPU {
@@ -50,9 +42,41 @@ enum MacBatteryState {
     }
 }
 
+enum MacCPUCoreTier: String, Hashable, CaseIterable, Sendable {
+    case superCore = "Super"
+    case performance = "Performance"
+    case efficiency = "Efficiency"
+    case general = "General"
+}
+
+struct MacCPUTick: Sendable {
+    let user: UInt32
+    let system: UInt32
+    let idle: UInt32
+}
+
+struct MacCPUCoreSample: Sendable {
+    let tier: MacCPUCoreTier
+    let indexInTier: Int
+    let usage: Double
+}
+
+struct MacCPUClusterSample: Sendable {
+    let tier: MacCPUCoreTier
+    let coreCount: Int
+    let usage: Double
+}
+
+struct MacLoadAverages: Sendable {
+    let one: Double
+    let five: Double
+    let fifteen: Double
+}
+
 struct MacMetricsReading {
     var cpuUser: UInt64?
     var cpuSystem: UInt64?
+    var cpuCoreTicks: [MacCPUTick] = []
     var memory: MacMemory?
     var traffic = MacTrafficCounters()
     var gpu: MacGPU?
@@ -61,13 +85,15 @@ struct MacMetricsReading {
     var battery = MacBatteryState.unavailable
     var fanSpeeds: [Double?]?
     var cores = 0
-    var loadAverage: Double?
+    var loadAverages: MacLoadAverages?
 }
 
 struct MacMetricsSample {
     let reading: MacMetricsReading
     let cpuUser: Double?
     let cpuSystem: Double?
+    let cpuCores: [MacCPUCoreSample]
+    let cpuClusters: [MacCPUClusterSample]
     let diskRead: Double?
     let diskWrite: Double?
     let download: Double?
@@ -117,9 +143,9 @@ actor MacMetricsCollector {
             reading.diskUsed = UInt64(size - min(size, available))
         }
         guard detailed else { return reading }
-        var load: Double = 0
-        if getloadavg(&load, 1) == 1, load.isFinite, load >= 0 { local.loadAverage = load }
+        local.loadAverages = Self.loadAverages()
         local.cores = processInfo.activeProcessorCount
+        local.cpuCoreTicks = Self.cpuCoreTicks(host)
         local.traffic = MacTrafficCounters.read()
         local.gpu = Self.gpu()
         if let ioReport {
@@ -178,6 +204,171 @@ actor MacMetricsCollector {
         guard case .neuralEngine(let engine) = device else { return nil }
         return engine.totalCoreCount
     }.first
+
+    private struct PerfLevel {
+        let tier: MacCPUCoreTier
+        let count: Int
+    }
+
+    private static let cachedCoreTiers = resolveCoreTiers(count: ProcessInfo.processInfo.activeProcessorCount)
+
+    static func cpuCoreTiers(count: Int) -> [MacCPUCoreTier] {
+        guard count > 0 else { return [] }
+        if count == cachedCoreTiers.count { return cachedCoreTiers }
+        return resolveCoreTiers(count: count)
+    }
+
+    private static func loadAverages() -> MacLoadAverages? {
+        var loads = [Double](repeating: 0, count: 3)
+        guard getloadavg(&loads, 3) == 3, loads.allSatisfy({ $0.isFinite && $0 >= 0 }) else { return nil }
+        return MacLoadAverages(one: loads[0], five: loads[1], fifteen: loads[2])
+    }
+
+    private static func cpuCoreTicks(_ host: host_t) -> [MacCPUTick] {
+        var processorCount: natural_t = 0
+        var info: processor_info_array_t?
+        var infoCount: mach_msg_type_number_t = 0
+        let status = host_processor_info(host, PROCESSOR_CPU_LOAD_INFO, &processorCount, &info, &infoCount)
+        guard status == KERN_SUCCESS, let info else { return [] }
+        defer {
+            let byteCount = vm_size_t(infoCount) * vm_size_t(MemoryLayout<integer_t>.stride)
+            vm_deallocate(mach_task_self_, vm_address_t(bitPattern: info), byteCount)
+        }
+        let stride = Int(CPU_STATE_MAX)
+        let count = min(Int(processorCount), Int(infoCount) / stride)
+        return (0..<count).map { index in
+            let base = index * stride
+            let user = UInt32(bitPattern: info[base + Int(CPU_STATE_USER)])
+            let nice = UInt32(bitPattern: info[base + Int(CPU_STATE_NICE)])
+            let system = UInt32(bitPattern: info[base + Int(CPU_STATE_SYSTEM)])
+            let idle = UInt32(bitPattern: info[base + Int(CPU_STATE_IDLE)])
+            return MacCPUTick(user: user &+ nice, system: system, idle: idle)
+        }
+    }
+
+    private static func resolveCoreTiers(count: Int) -> [MacCPUCoreTier] {
+        guard count > 0 else { return [] }
+        let levels = perfLevels()
+        guard levels.count > 1, levels.reduce(0, { $0 + $1.count }) == count else {
+            return Array(repeating: .general, count: count)
+        }
+        if let mapped = deviceTreeCoreTiers(count: count, levels: levels) {
+            return mapped
+        }
+        var fallback: [MacCPUCoreTier] = []
+        fallback.reserveCapacity(count)
+        for level in levels.reversed() {
+            fallback.append(contentsOf: repeatElement(level.tier, count: level.count))
+        }
+        return fallback
+    }
+
+    private static func perfLevels() -> [PerfLevel] {
+        guard let count = sysctlInt("hw.nperflevels"), count > 1 else { return [] }
+        var result: [PerfLevel] = []
+        for level in 0..<count {
+            let prefix = "hw.perflevel\(level)"
+            guard let cores = sysctlInt("\(prefix).logicalcpu"), cores >= 0 else { return [] }
+            if cores == 0 { continue }
+            let tier: MacCPUCoreTier
+            switch sysctlString("\(prefix).name") {
+            case "Super": tier = .superCore
+            case "Performance": tier = .performance
+            case "Efficiency": tier = .efficiency
+            default: return []
+            }
+            result.append(PerfLevel(tier: tier, count: cores))
+        }
+        return result
+    }
+
+    private static func deviceTreeCoreTiers(count: Int, levels: [PerfLevel]) -> [MacCPUCoreTier]? {
+        let cpus = IORegistryEntryFromPath(kIOMainPortDefault, "IODeviceTree:/cpus")
+        guard cpus != 0 else { return nil }
+        defer { IOObjectRelease(cpus) }
+        var iterator: io_iterator_t = 0
+        guard IORegistryEntryGetChildIterator(cpus, kIODeviceTreePlane, &iterator) == KERN_SUCCESS else { return nil }
+        defer { IOObjectRelease(iterator) }
+
+        var codes: [Int: String] = [:]
+        var entry = IOIteratorNext(iterator)
+        while entry != 0 {
+            defer {
+                IOObjectRelease(entry)
+                entry = IOIteratorNext(iterator)
+            }
+            guard let rawType = ioProperty(entry, "cluster-type") as? Data else { continue }
+            let code = String(decoding: rawType.prefix { $0 != 0 }, as: UTF8.self).uppercased()
+            guard !code.isEmpty else { continue }
+            let cpuID: Int?
+            if let data = ioProperty(entry, "logical-cpu-id") as? Data, data.count >= 4 {
+                let value = data.withUnsafeBytes { $0.loadUnaligned(as: UInt32.self) }
+                cpuID = Int(UInt32(littleEndian: value))
+            } else if let number = ioProperty(entry, "logical-cpu-id") as? NSNumber {
+                cpuID = number.intValue
+            } else {
+                var nameBuffer = [CChar](repeating: 0, count: 128)
+                if IORegistryEntryGetName(entry, &nameBuffer) == KERN_SUCCESS {
+                    let name = String(cString: nameBuffer)
+                    cpuID = name.hasPrefix("cpu") ? Int(name.dropFirst(3)) : nil
+                } else {
+                    cpuID = nil
+                }
+            }
+            if let cpuID, (0..<count).contains(cpuID) {
+                codes[cpuID] = code
+            }
+        }
+        guard codes.count == count else { return nil }
+
+        let available = Set(levels.map(\.tier))
+        var mapped: [MacCPUCoreTier] = []
+        mapped.reserveCapacity(count)
+        for index in 0..<count {
+            guard let code = codes[index] else { return nil }
+            let tier: MacCPUCoreTier?
+            switch code {
+            case "E":
+                tier = available.contains(.efficiency) ? .efficiency : nil
+            case "P":
+                if available.contains(.performance) {
+                    tier = .performance
+                } else if levels.count == 2, available.contains(.superCore) {
+                    tier = .superCore
+                } else {
+                    tier = nil
+                }
+            case "S", "M":
+                tier = available.contains(.superCore) ? .superCore : nil
+            default:
+                tier = nil
+            }
+            guard let tier else { return nil }
+            mapped.append(tier)
+        }
+        for level in levels {
+            guard mapped.filter({ $0 == level.tier }).count == level.count else { return nil }
+        }
+        return mapped
+    }
+
+    private static func sysctlInt(_ name: String) -> Int? {
+        var value: Int32 = 0
+        var size = MemoryLayout<Int32>.size
+        guard sysctlbyname(name, &value, &size, nil, 0) == 0,
+              size == MemoryLayout<Int32>.size else { return nil }
+        return Int(value)
+    }
+
+    private static func sysctlString(_ name: String) -> String? {
+        var size = 0
+        guard sysctlbyname(name, nil, &size, nil, 0) == 0, (2...4096).contains(size) else { return nil }
+        var buffer = [CChar](repeating: 0, count: size)
+        guard sysctlbyname(name, &buffer, &size, nil, 0) == 0, size > 1 else { return nil }
+        let bytes = buffer.prefix { $0 != 0 }.map { UInt8(bitPattern: $0) }
+        let value = String(decoding: bytes, as: UTF8.self)
+        return value.isEmpty ? nil : value
+    }
 
     private static func battery() -> MacBatteryState {
         let batteries = ioServices("AppleSmartBattery")

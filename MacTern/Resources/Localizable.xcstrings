@@ -1,162 +1,501 @@
 {
   "sourceLanguage" : "en",
   "strings" : {
-    "Antialiasing" : {
+    " " : {
+
+    },
+    "%@ h" : {
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "抗锯齿"
+            "value" : "%@ 小时"
           }
         }
       }
     },
-    "Black Weight" : {
+    "%@ Mbps" : {
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "特黑"
+            "value" : "%@ Mbps"
           }
         }
       }
     },
-    "Bold" : {
+    "Available Spare" : {
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "粗体"
+            "value" : "可用备用空间"
           }
         }
       }
     },
-    "Font Family" : {
+    "Based on the SSD’s reported NVMe endurance usage." : {
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "字体"
+            "value" : "根据 SSD 报告的 NVMe 寿命消耗估算。"
           }
         }
       }
     },
-    "Font Size" : {
+    "Critical Warning" : {
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "字号"
+            "value" : "严重警告"
           }
         }
       }
     },
-    "Font Style" : {
+    "Critical Warning (%@)" : {
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "字型"
+            "value" : "严重警告（%@）"
           }
         }
       }
     },
-    "Heavy" : {
+    "Current Wi-Fi transmit link rate reported by macOS." : {
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "重体"
+            "value" : "macOS 报告的当前 Wi-Fi 发送链路速率。"
           }
         }
       }
     },
-    "Light Weight" : {
+    "Disk SMART" : {
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "细体"
+            "value" : "磁盘 SMART"
           }
         }
       }
     },
-    "Medium" : {
+    "Disk Temperature" : {
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "中等"
+            "value" : "磁盘温度"
           }
         }
       }
     },
-    "Regular" : {
+    "Duplex" : {
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "常规"
+            "value" : "双工模式"
           }
         }
       }
     },
-    "Semibold" : {
+    "Estimated Life Remaining" : {
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "半粗体"
+            "value" : "预计剩余寿命"
           }
         }
       }
     },
-    "System Monospaced" : {
+    "Ethernet Connected" : {
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "系统等宽字体"
+            "value" : "有线已连接"
           }
         }
       }
     },
-    "Terminal Font" : {
+    "Ethernet Link Rate" : {
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "终端字体"
+            "value" : "有线链路速率"
           }
         }
       }
     },
-    "Thin" : {
+    "Ethernet Media" : {
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "纤细"
+            "value" : "以太网介质"
           }
         }
       }
     },
-    "Ultra Light" : {
+    "Ethernet Not Connected" : {
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "极细"
+            "value" : "有线未连接"
           }
         }
       }
     },
-    "Use Ligatures" : {
+    "Ethernet Status Unavailable" : {
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "使用连字"
+            "value" : "有线状态不可用"
+          }
+        }
+      }
+    },
+    "Full Duplex" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "全双工"
+          }
+        }
+      }
+    },
+    "Half Duplex" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "半双工"
+          }
+        }
+      }
+    },
+    "HDD" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "机械硬盘"
+          }
+        }
+      }
+    },
+    "Interface %@" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "接口 %@"
+          }
+        }
+      }
+    },
+    "Interface CRC Errors (C7)" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "接口 CRC 错误（C7）"
+          }
+        }
+      }
+    },
+    "IPv4" : {
+      "shouldTranslate" : false
+    },
+    "IPv6" : {
+      "shouldTranslate" : false
+    },
+    "Lifetime Host Writes" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "累计写入量"
+          }
+        }
+      }
+    },
+    "Media Errors (0E)" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "介质完整性错误"
+          }
+        }
+      }
+    },
+    "Network Details" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "网络信息"
+          }
+        }
+      }
+    },
+    "No Critical Warnings" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "无严重警告"
+          }
+        }
+      }
+    },
+    "No physical disks detected" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "未检测到物理磁盘"
+          }
+        }
+      }
+    },
+    "No physical network interfaces detected" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "未检测到物理网络接口"
+          }
+        }
+      }
+    },
+    "Pending Sectors (C5)" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "待重映射扇区（C5）"
+          }
+        }
+      }
+    },
+    "Physical Disk" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "物理磁盘"
+          }
+        }
+      }
+    },
+    "Physical Network Interface" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "物理网络接口"
+          }
+        }
+      }
+    },
+    "Power Cycles" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "通电次数"
+          }
+        }
+      }
+    },
+    "Power-On Hours" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "通电时间"
+          }
+        }
+      }
+    },
+    "Reading network details…" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "正在读取网络信息…"
+          }
+        }
+      }
+    },
+    "Reading SMART data…" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "正在读取 SMART 数据…"
+          }
+        }
+      }
+    },
+    "Reallocated Sectors (05)" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "已重映射扇区（05）"
+          }
+        }
+      }
+    },
+    "Rotation Rate" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "转速"
+          }
+        }
+      }
+    },
+    "SMART Advisory" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "SMART 提醒"
+          }
+        }
+      }
+    },
+    "SMART data unavailable" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "SMART 数据不可用"
+          }
+        }
+      }
+    },
+    "SSD Temperature" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "SSD 温度"
+          }
+        }
+      }
+    },
+    "Uncorrectable Sectors (C6)" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "不可纠正扇区（C6）"
+          }
+        }
+      }
+    },
+    "Unknown Disk Type" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "磁盘类型未知"
+          }
+        }
+      }
+    },
+    "Unrecovered media and data integrity errors reported by the NVMe drive." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "NVMe 磁盘报告的未能恢复的介质与数据完整性错误次数。"
+          }
+        }
+      }
+    },
+    "Wi-Fi Connected" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wi-Fi 已连接"
+          }
+        }
+      }
+    },
+    "Wi-Fi Link Rate" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wi-Fi 链路速率"
+          }
+        }
+      }
+    },
+    "Wi-Fi Not Connected" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wi-Fi 未连接"
+          }
+        }
+      }
+    },
+    "Wi-Fi Off" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wi-Fi 已关闭"
+          }
+        }
+      }
+    },
+    "Wi-Fi Protocol" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wi-Fi 协议"
+          }
+        }
+      }
+    },
+    "Wi-Fi Signal" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wi-Fi 信号强度"
+          }
+        }
+      }
+    },
+    "Wi-Fi Status Unavailable" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wi-Fi 状态不可用"
           }
         }
       }
@@ -174,6 +513,16 @@
         }
       }
     },
+    "%@ · %@ ago" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ · %@前"
+          }
+        }
+      }
+    },
     "%@ · %llu cycles" : {
       "localizations" : {
         "zh-Hans" : {
@@ -184,12 +533,42 @@
         }
       }
     },
+    "%@ · Latest" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ · 最新"
+          }
+        }
+      }
+    },
     "%@ · port %lld" : {
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "%@ · 端口 %lld"
+          }
+        }
+      }
+    },
+    "%@ · Refreshing…" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ · 正在刷新…"
+          }
+        }
+      }
+    },
+    "%@ · Updated %@" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ · 更新于 %2$@"
           }
         }
       }
@@ -265,6 +644,7 @@
       }
     },
     "%@ used · %@ allocated" : {
+      "extractionState" : "stale",
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
@@ -320,6 +700,34 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "%lld 核"
+          }
+        }
+      }
+    },
+    "%lld cores, %@" : {
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld core, %@"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld cores, %@"
+                }
+              }
+            }
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld核，%@"
           }
         }
       }
@@ -428,6 +836,26 @@
         }
       }
     },
+    "%lld ports" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld 个端口"
+          }
+        }
+      }
+    },
+    "%lld processes" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld 个进程"
+          }
+        }
+      }
+    },
     "%lld super cores" : {
       "localizations" : {
         "en" : {
@@ -462,6 +890,36 @@
     "1" : {
       "shouldTranslate" : false
     },
+    "1 port" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "1 个端口"
+          }
+        }
+      }
+    },
+    "1 process" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "1 个进程"
+          }
+        }
+      }
+    },
+    "1m %@ · 5m %@ · 15m %@" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "1分 %@ · 5分 %@ · 15分 %@"
+          }
+        }
+      }
+    },
     "2" : {
       "shouldTranslate" : false
     },
@@ -491,6 +949,16 @@
         }
       }
     },
+    "Activation Lock Status" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "激活锁状态"
+          }
+        }
+      }
+    },
     "Active" : {
       "localizations" : {
         "zh-Hans" : {
@@ -507,6 +975,46 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "活跃度和内存带宽取决于芯片。使用互连数据时，活跃度根据神经网络引擎互连请求高于最低电压档位的时间占比估算。均值和峰值取自近期同一来源的有效样本。"
+          }
+        }
+      }
+    },
+    "Administrator access stays available until MacTern quits." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "管理员权限在退出 MacTern 前持续有效。"
+          }
+        }
+      }
+    },
+    "All Interfaces" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "所有接口"
+          }
+        }
+      }
+    },
+    "All Scopes" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "所有范围"
+          }
+        }
+      }
+    },
+    "Antialiasing" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "抗锯齿"
           }
         }
       }
@@ -541,7 +1049,28 @@
         }
       }
     },
+    "Authorizing…" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "正在授权…"
+          }
+        }
+      }
+    },
+    "Auto Refresh Interval" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "自动刷新间隔"
+          }
+        }
+      }
+    },
     "Available Space" : {
+      "extractionState" : "stale",
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
@@ -591,6 +1120,36 @@
         }
       }
     },
+    "Binding Scope" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "绑定范围"
+          }
+        }
+      }
+    },
+    "Black Weight" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "特黑"
+          }
+        }
+      }
+    },
+    "Bold" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "粗体"
+          }
+        }
+      }
+    },
     "Cached" : {
       "localizations" : {
         "zh-Hans" : {
@@ -612,6 +1171,7 @@
       }
     },
     "Capacity" : {
+      "extractionState" : "stale",
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
@@ -721,6 +1281,16 @@
         }
       }
     },
+    "Closing will interrupt the processes running in the terminal." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "关闭后会终止终端中的进程。"
+          }
+        }
+      }
+    },
     "Command exited with status %d." : {
       "localizations" : {
         "zh-Hans" : {
@@ -747,6 +1317,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "已压缩"
+          }
+        }
+      }
+    },
+    "Confirm" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "确定"
           }
         }
       }
@@ -817,6 +1397,36 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "容器"
+          }
+        }
+      }
+    },
+    "Continue to Authorization" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "继续授权"
+          }
+        }
+      }
+    },
+    "Core %lld · %@" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "核心 %lld · %@"
+          }
+        }
+      }
+    },
+    "Cores" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "核心"
           }
         }
       }
@@ -901,12 +1511,52 @@
         }
       }
     },
+    "Couldn’t Complete Process Operation" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "无法完成进程操作"
+          }
+        }
+      }
+    },
+    "Couldn’t Read Local Ports" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "无法读取本机端口"
+          }
+        }
+      }
+    },
+    "Couldn’t Read Local Processes" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "无法读取本机进程"
+          }
+        }
+      }
+    },
     "CPU" : {
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "CPU"
+          }
+        }
+      }
+    },
+    "CPU Chart" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "CPU 图表"
           }
         }
       }
@@ -977,6 +1627,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "设备不可用"
+          }
+        }
+      }
+    },
+    "Disabled" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "已关闭"
           }
         }
       }
@@ -1061,12 +1721,42 @@
         }
       }
     },
+    "Efficiency" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "能效核"
+          }
+        }
+      }
+    },
+    "Efficiency %lld · %@" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "能效核 %lld · %@"
+          }
+        }
+      }
+    },
     "Empty Folder" : {
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "空文件夹"
+          }
+        }
+      }
+    },
+    "Enabled" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "已启用"
           }
         }
       }
@@ -1211,6 +1901,16 @@
         }
       }
     },
+    "Filter by binding scope" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "按绑定范围筛选"
+          }
+        }
+      }
+    },
     "Find" : {
       "localizations" : {
         "zh-Hans" : {
@@ -1231,7 +1931,68 @@
         }
       }
     },
+    "Font Family" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "字体"
+          }
+        }
+      }
+    },
+    "Font Size" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "字号"
+          }
+        }
+      }
+    },
+    "Font Style" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "字型"
+          }
+        }
+      }
+    },
+    "Force Quit" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "强制退出"
+          }
+        }
+      }
+    },
+    "Force Quit Process?" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "强制退出进程？"
+          }
+        }
+      }
+    },
+    "Force quitting %@ (PID %d) may lose unsaved work." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "强制退出 %@（PID %d）可能导致未保存的内容丢失。"
+          }
+        }
+      }
+    },
     "Format" : {
+      "extractionState" : "stale",
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
@@ -1321,6 +2082,16 @@
         }
       }
     },
+    "Heavy" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "重体"
+          }
+        }
+      }
+    },
     "Host" : {
       "localizations" : {
         "zh-Hans" : {
@@ -1401,6 +2172,16 @@
         }
       }
     },
+    "Inspecting sample from %@" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "正在查看 %@ 的采样"
+          }
+        }
+      }
+    },
     "Journal" : {
       "localizations" : {
         "zh-Hans" : {
@@ -1427,6 +2208,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "跳板机"
+          }
+        }
+      }
+    },
+    "Kind" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "种类"
           }
         }
       }
@@ -1467,6 +2258,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "浅色终端主题"
+          }
+        }
+      }
+    },
+    "Light Weight" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "细体"
           }
         }
       }
@@ -1521,6 +2322,16 @@
         }
       }
     },
+    "Load averages: 1 min %@, 5 min %@, 15 min %@" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "负载均值：1 分钟 %@，5 分钟 %@，15 分钟 %@"
+          }
+        }
+      }
+    },
     "Loading %@…" : {
       "localizations" : {
         "zh-Hans" : {
@@ -1537,6 +2348,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "本地"
+          }
+        }
+      }
+    },
+    "Local Address" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "本地地址"
           }
         }
       }
@@ -1572,8 +2393,68 @@
         }
       }
     },
+    "Loopback Only" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "仅回环"
+          }
+        }
+      }
+    },
+    "macOS did not provide a process list." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "macOS 未提供进程列表。"
+          }
+        }
+      }
+    },
+    "macOS returned an unreadable port list." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "macOS 返回的端口列表无法读取。"
+          }
+        }
+      }
+    },
     "MacTern" : {
       "shouldTranslate" : false
+    },
+    "MacTern will use administrator access to read and quit local processes." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "MacTern 将使用管理员权限读取和退出本机进程。"
+          }
+        }
+      }
+    },
+    "MacTern will use administrator access to read ports held by other users or protected processes." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "本次授权用于读取其他用户或受保护进程的端口信息。"
+          }
+        }
+      }
+    },
+    "Medium" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "中等"
+          }
+        }
+      }
     },
     "Memory" : {
       "localizations" : {
@@ -1661,6 +2542,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "名称"
+          }
+        }
+      }
+    },
+    "Nested Virtualization" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "嵌套虚拟化"
           }
         }
       }
@@ -1755,6 +2646,56 @@
         }
       }
     },
+    "No Listening or Bound Ports" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "没有监听或已绑定的端口"
+          }
+        }
+      }
+    },
+    "No Matching Ports" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "没有匹配的端口"
+          }
+        }
+      }
+    },
+    "No Matching Processes" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "没有匹配的进程"
+          }
+        }
+      }
+    },
+    "No Visible Ports" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "没有可读取的端口"
+          }
+        }
+      }
+    },
+    "Non-Loopback" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "非回环"
+          }
+        }
+      }
+    },
     "None" : {
       "localizations" : {
         "zh-Hans" : {
@@ -1771,6 +2712,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "正常"
+          }
+        }
+      }
+    },
+    "Not Supported" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "不支持"
           }
         }
       }
@@ -1935,6 +2886,26 @@
         }
       }
     },
+    "Performance" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "性能核"
+          }
+        }
+      }
+    },
+    "Performance %lld · %@" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "性能核 %lld · %@"
+          }
+        }
+      }
+    },
     "Physical Memory" : {
       "localizations" : {
         "zh-Hans" : {
@@ -1945,7 +2916,27 @@
         }
       }
     },
+    "PID" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "PID"
+          }
+        }
+      }
+    },
     "Port" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "端口"
+          }
+        }
+      }
+    },
+    "Ports" : {
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
@@ -1975,6 +2966,16 @@
         }
       }
     },
+    "Process" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "进程"
+          }
+        }
+      }
+    },
     "Processes" : {
       "localizations" : {
         "zh-Hans" : {
@@ -1991,6 +2992,26 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "生产服务器"
+          }
+        }
+      }
+    },
+    "Protocol" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "协议"
+          }
+        }
+      }
+    },
+    "Quit Process" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "退出"
           }
         }
       }
@@ -2015,12 +3036,52 @@
         }
       }
     },
+    "Read as Administrator" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "已以管理员身份读取"
+          }
+        }
+      }
+    },
+    "Read Ports as Administrator" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "以管理员身份读取端口"
+          }
+        }
+      }
+    },
     "Reading host details…" : {
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "正在读取主机信息…"
+          }
+        }
+      }
+    },
+    "Reading local ports…" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "正在读取本机端口…"
+          }
+        }
+      }
+    },
+    "Reading local processes…" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "正在读取本机进程…"
           }
         }
       }
@@ -2111,6 +3172,26 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "正则表达式"
+          }
+        }
+      }
+    },
+    "Regular" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "常规"
+          }
+        }
+      }
+    },
+    "Reload as Administrator" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "以管理员身份重新读取"
           }
         }
       }
@@ -2235,6 +3316,46 @@
         }
       }
     },
+    "Search by port, protocol, address, process name, or PID." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "可按端口号、协议、地址、进程名或 PID 搜索。"
+          }
+        }
+      }
+    },
+    "Search by process name, PID, or user." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "按进程名称、PID 或用户搜索。"
+          }
+        }
+      }
+    },
+    "Search ports or processes" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "搜索端口或进程"
+          }
+        }
+      }
+    },
+    "Search processes" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "搜索进程"
+          }
+        }
+      }
+    },
     "Select a device" : {
       "localizations" : {
         "zh-Hans" : {
@@ -2271,6 +3392,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "请选择 SSH 私钥文件。认证由 OpenSSH 处理。"
+          }
+        }
+      }
+    },
+    "Semibold" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "半粗体"
           }
         }
       }
@@ -2395,6 +3526,16 @@
         }
       }
     },
+    "Specific Address" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "指定地址"
+          }
+        }
+      }
+    },
     "SSH" : {
       "shouldTranslate" : false
     },
@@ -2418,7 +3559,38 @@
         }
       }
     },
+    "Super" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "超级核"
+          }
+        }
+      }
+    },
+    "Super %lld · %@" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "超级核 %lld · %@"
+          }
+        }
+      }
+    },
+    "Supported" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "支持"
+          }
+        }
+      }
+    },
     "Swap" : {
+      "extractionState" : "stale",
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
@@ -2458,6 +3630,26 @@
         }
       }
     },
+    "System Integrity Protection" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "系统完整性保护"
+          }
+        }
+      }
+    },
+    "System Monospaced" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "系统等宽字体"
+          }
+        }
+      }
+    },
     "systemctl is unavailable on this host." : {
       "localizations" : {
         "zh-Hans" : {
@@ -2478,12 +3670,42 @@
         }
       }
     },
+    "Terminal Font" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "终端字体"
+          }
+        }
+      }
+    },
     "Terminal Theme" : {
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "终端主题"
+          }
+        }
+      }
+    },
+    "Terminal processes are still running. Are you sure you want to close?" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "当前有正在运行中的终端进程，确认关闭吗？"
+          }
+        }
+      }
+    },
+    "The administrator process session is unavailable." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "管理员进程会话不可用。"
           }
         }
       }
@@ -2648,6 +3870,16 @@
         }
       }
     },
+    "Thin" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "纤细"
+          }
+        }
+      }
+    },
     "This folder exceeds the 50,000-item limit." : {
       "localizations" : {
         "zh-Hans" : {
@@ -2668,12 +3900,32 @@
         }
       }
     },
+    "This process has already exited." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "此进程已退出。"
+          }
+        }
+      }
+    },
     "This removes the saved profile and closes its open terminal sessions." : {
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "这会移除已保存的配置，并关闭该连接下打开的终端会话。"
+          }
+        }
+      }
+    },
+    "Threads" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "线程"
           }
         }
       }
@@ -2738,6 +3990,26 @@
         }
       }
     },
+    "Ultra Light" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "极细"
+          }
+        }
+      }
+    },
+    "Unknown" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "未知"
+          }
+        }
+      }
+    },
     "Upload" : {
       "localizations" : {
         "zh-Hans" : {
@@ -2798,6 +4070,16 @@
         }
       }
     },
+    "Use Ligatures" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "使用连字"
+          }
+        }
+      }
+    },
     "User" : {
       "localizations" : {
         "zh-Hans" : {
@@ -2819,6 +4101,7 @@
       }
     },
     "Volume Name" : {
+      "extractionState" : "stale",
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {

@@ -122,13 +122,15 @@ struct CommandOutput: Sendable {
 }
 
 enum CommandRunner {
-    static func run(_ executable: String, arguments: [String], timeout: TimeInterval = 20) async throws -> CommandOutput {
+    static func run(_ executable: String, arguments: [String], timeout: TimeInterval = 20,
+                    outputLimit: Int? = 1_048_576) async throws -> CommandOutput {
         let job = CommandJob()
         return try await withTaskCancellationHandler {
             try await withCheckedThrowingContinuation { continuation in
                 DispatchQueue.global(qos: .userInitiated).async {
                     do {
-                        continuation.resume(returning: try job.run(executable, arguments: arguments, timeout: timeout))
+                        continuation.resume(returning: try job.run(executable, arguments: arguments, timeout: timeout,
+                                                                  outputLimit: outputLimit))
                     } catch {
                         continuation.resume(throwing: error)
                     }
@@ -152,7 +154,7 @@ private final class CommandJob: @unchecked Sendable {
         }
     }
 
-    func run(_ executable: String, arguments: [String], timeout: TimeInterval) throws -> CommandOutput {
+    func run(_ executable: String, arguments: [String], timeout: TimeInterval, outputLimit: Int?) throws -> CommandOutput {
         let child = Process()
         let output = Pipe()
         let errors = Pipe()
@@ -168,8 +170,8 @@ private final class CommandJob: @unchecked Sendable {
         }
         defer { lock.withLock { process = nil } }
 
-        let stdout = PipeCapture(output.fileHandleForReading)
-        let stderr = PipeCapture(errors.fileHandleForReading)
+        let stdout = PipeCapture(output.fileHandleForReading, limit: outputLimit)
+        let stderr = PipeCapture(errors.fileHandleForReading, limit: outputLimit)
         let readers = DispatchGroup()
         for capture in [stdout, stderr] {
             DispatchQueue.global(qos: .userInitiated).async(group: readers) { capture.read() }
@@ -191,15 +193,23 @@ private final class CommandJob: @unchecked Sendable {
 
 private final class PipeCapture: @unchecked Sendable {
     private let handle: FileHandle
+    private let limit: Int?
     private(set) var data = Data()
 
-    init(_ handle: FileHandle) { self.handle = handle }
+    init(_ handle: FileHandle, limit: Int?) {
+        self.handle = handle
+        self.limit = limit
+    }
 
     func read() {
         defer { try? handle.close() }
         while let chunk = try? handle.read(upToCount: 16_384), !chunk.isEmpty {
-            let remaining = 1_048_576 - data.count
-            if remaining > 0 { data.append(chunk.prefix(remaining)) }
+            if let limit {
+                let remaining = limit - data.count
+                if remaining > 0 { data.append(chunk.prefix(remaining)) }
+            } else {
+                data.append(chunk)
+            }
         }
     }
 }

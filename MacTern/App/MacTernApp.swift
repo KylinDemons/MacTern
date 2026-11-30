@@ -1,6 +1,16 @@
 import SwiftUI
 
 @main
+enum MacTernEntryPoint {
+    @MainActor static func main() {
+        let arguments = CommandLine.arguments.dropFirst()
+        if arguments.first == LocalAdministratorProcessHelper.argument {
+            LocalAdministratorProcessHelper.run(arguments.dropFirst())
+        }
+        MacTernApp.main()
+    }
+}
+
 @MainActor
 struct MacTernApp: App {
     @State private var workspace = WorkspaceModel()

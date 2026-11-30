@@ -1,6 +1,7 @@
 import Darwin
 import Foundation
 import Metal
+import Virtualization
 
 struct HostDetails {
     let name: String?
@@ -18,9 +19,13 @@ struct HostDetails {
     fileprivate static func readLocal() -> Self {
         let process = ProcessInfo.processInfo
         let version = process.operatingSystemVersion
+        let release = "\(version.majorVersion).\(version.minorVersion)"
+        let system = "macOS " + (version.patchVersion == 0 ? release : "\(release).\(version.patchVersion)")
         return Self(
             name: process.hostName,
-            system: "macOS \(version.majorVersion).\(version.minorVersion).\(version.patchVersion)",
+            system: systemString("kern.osversion").map { build in
+                String(localized: "\(system) (\(build))")
+            } ?? system,
             architecture: systemString("hw.machine"),
             processor: systemString("machdep.cpu.brand_string"),
             logicalCores: process.activeProcessorCount,
@@ -100,24 +105,40 @@ struct LocalHostDetails {
     let gpuDescriptions: [String]
     let uptime: TimeInterval
     let physicalMemory: UInt64
-    let swap: xsw_usage?
+    let memoryType: String?
     let startupDisk: URLResourceValues?
+    let systemIntegrityProtection: LocalSecurityStatus
+    let activationLock: LocalSecurityStatus
+    let supportsNestedVirtualization: Bool
 
     static func read() async -> Self {
+        async let hardwareReport = LocalHardwareReport.read()
+        async let sipStatus = LocalSecurityStatus.readSystemIntegrityProtection()
         let process = ProcessInfo.processInfo
         let host = HostDetails.readLocal()
         let disk = try? URL(fileURLWithPath: "/", isDirectory: true).resourceValues(forKeys: [
-            .volumeNameKey, .volumeLocalizedFormatDescriptionKey, .volumeTotalCapacityKey, .volumeAvailableCapacityKey
+            .volumeNameKey, .volumeLocalizedFormatDescriptionKey
         ])
+        let supportsNestedVirtualization = if #available(macOS 15.0, *) {
+            VZGenericPlatformConfiguration.isNestedVirtualizationSupported
+        } else {
+            false
+        }
+        let report = await hardwareReport
         return Self(
             host: host,
             model: HostDetails.systemString("hw.model"),
             processorDescription: processorDescription(for: host),
-            gpuDescriptions: MTLCopyAllDevices().map(gpuDescription),
+            gpuDescriptions: MTLCopyAllDevices().map { device in
+                gpuDescription(device, coreCount: report?.gpuCoreCount(named: device.name))
+            },
             uptime: process.systemUptime,
             physicalMemory: process.physicalMemory,
-            swap: MacMemory.readSwapUsage(),
-            startupDisk: disk
+            memoryType: report?.memoryType,
+            startupDisk: disk,
+            systemIntegrityProtection: await sipStatus,
+            activationLock: report?.activationLock ?? .unknown,
+            supportsNestedVirtualization: supportsNestedVirtualization
         )
     }
 
@@ -157,7 +178,7 @@ struct LocalHostDetails {
         return Int(value)
     }
 
-    private static func gpuDescription(_ device: any MTLDevice) -> String {
+    private static func gpuDescription(_ device: any MTLDevice, coreCount: Int?) -> String {
         let metal: String
         if #available(macOS 26.0, *), device.supportsFamily(.metal4) {
             metal = "Metal 4"
@@ -166,6 +187,119 @@ struct LocalHostDetails {
         } else {
             metal = String(localized: "Metal 2 or earlier")
         }
-        return String(localized: "\(device.name) (\(metal))")
+        let detail = coreCount.map { String(localized: "\($0) cores, \(metal)") } ?? metal
+        return String(localized: "\(device.name) (\(detail))")
+    }
+}
+
+enum LocalSecurityStatus {
+    case enabled, disabled, unknown
+
+    var title: String {
+        switch self {
+        case .enabled: String(localized: "Enabled")
+        case .disabled: String(localized: "Disabled")
+        case .unknown: String(localized: "Unknown")
+        }
+    }
+
+    fileprivate static func readSystemIntegrityProtection() async -> Self {
+        let prefix = "System Integrity Protection status: "
+        guard let output = try? await CommandRunner.run(
+            "/usr/bin/env", arguments: ["LC_ALL=C", "LANG=C", "/usr/bin/csrutil", "status"], timeout: 3
+        ), let text = try? output.checkedText(),
+           let line = text.split(whereSeparator: \.isNewline).first(where: { $0.hasPrefix(prefix) }) else {
+            return .unknown
+        }
+        switch line.dropFirst(prefix.count).prefix(while: \.isLetter) {
+        case "enabled": return .enabled
+        case "disabled": return .disabled
+        default: return .unknown
+        }
+    }
+}
+
+private struct LocalHardwareReport: Decodable {
+    private let hardware: [Hardware]?
+    private let memory: [Memory]?
+    private let displays: [GPU]?
+
+    private enum CodingKeys: String, CodingKey {
+        case hardware = "SPHardwareDataType"
+        case memory = "SPMemoryDataType"
+        case displays = "SPDisplaysDataType"
+    }
+
+    private struct Hardware: Decodable {
+        let activationLock: String?
+
+        private enum CodingKeys: String, CodingKey {
+            case activationLock = "activation_lock_status"
+        }
+    }
+
+    private struct Memory: Decodable {
+        let type: String?
+        let items: [Memory]?
+
+        private enum CodingKeys: String, CodingKey {
+            case type = "dimm_type"
+            case items = "_items"
+        }
+
+        var installedTypes: [String] {
+            let nested = items?.flatMap(\.installedTypes) ?? []
+            guard let type = type?.trimmingCharacters(in: .whitespacesAndNewlines),
+                  !["", "empty", "unknown"].contains(type.lowercased()) else { return nested }
+            return [type] + nested
+        }
+    }
+
+    private struct GPU: Decodable {
+        let name: String?
+        let coreCount: Int?
+
+        private enum CodingKeys: String, CodingKey {
+            case model = "sppci_model"
+            case name = "_name"
+            case coreCount = "sppci_cores"
+        }
+
+        init(from decoder: any Decoder) throws {
+            let values = try decoder.container(keyedBy: CodingKeys.self)
+            name = (try? values.decode(String.self, forKey: .model))
+                ?? (try? values.decode(String.self, forKey: .name))
+            coreCount = (try? values.decode(Int.self, forKey: .coreCount))
+                ?? (try? values.decode(String.self, forKey: .coreCount)).flatMap(Int.init)
+        }
+    }
+
+    var memoryType: String? {
+        let types = Set(memory?.flatMap(\.installedTypes) ?? [])
+        return types.isEmpty ? nil : types.sorted().joined(separator: " / ")
+    }
+
+    var activationLock: LocalSecurityStatus {
+        switch hardware?.first?.activationLock {
+        case "activation_lock_enabled": .enabled
+        case "activation_lock_disabled": .disabled
+        default: .unknown
+        }
+    }
+
+    func gpuCoreCount(named name: String) -> Int? {
+        guard let matches = displays?.filter({ $0.name == name }), matches.count == 1,
+              let cores = matches.first?.coreCount, cores > 0 else { return nil }
+        return cores
+    }
+
+    static func read() async -> Self? {
+        guard let output = try? await CommandRunner.run(
+            "/usr/sbin/system_profiler",
+            arguments: ["-json", "-detailLevel", "basic", "-timeout", "4",
+                        "SPHardwareDataType", "SPMemoryDataType", "SPDisplaysDataType"],
+            timeout: 5
+        ), output.status == 0 else { return nil }
+        return try? JSONDecoder().decode(Self.self, from: output.stdout)
     }
 }

@@ -72,13 +72,55 @@ struct MetricReading {
         func rate(_ counter: UInt64?) -> Double? {
             elapsed > 0 ? counter.map { Double($0) / elapsed } : nil
         }
+        let (cpuCores, cpuClusters) = Self.cpuCoreBreakdown(current: current.cpuCoreTicks, previous: previous?.cpuCoreTicks)
         var sensors = current
+        sensors.cpuCoreTicks = []
         sensors.traffic = MacTrafficCounters()
         return MacMetricsSample(reading: sensors,
                                 cpuUser: Self.percentage(Self.delta(current.cpuUser, previous?.cpuUser), of: cpuTicks),
                                 cpuSystem: Self.percentage(Self.delta(current.cpuSystem, previous?.cpuSystem), of: cpuTicks),
+                                cpuCores: cpuCores, cpuClusters: cpuClusters,
                                 diskRead: rate(disk?.input), diskWrite: rate(disk?.output),
                                 download: rate(network?.input), upload: rate(network?.output))
+    }
+
+    private static func cpuCoreBreakdown(
+        current: [MacCPUTick],
+        previous: [MacCPUTick]?
+    ) -> ([MacCPUCoreSample], [MacCPUClusterSample]) {
+        guard let previous, !current.isEmpty, current.count == previous.count else { return ([], []) }
+        let tiers = MacMetricsCollector.cpuCoreTiers(count: current.count)
+        guard tiers.count == current.count else { return ([], []) }
+
+        var perTier: [MacCPUCoreTier: [(usage: Double, active: UInt64, total: UInt64)]] = [:]
+        for index in current.indices {
+            let curr = current[index]
+            let prev = previous[index]
+            let user = UInt64(curr.user &- prev.user)
+            let system = UInt64(curr.system &- prev.system)
+            let idle = UInt64(curr.idle &- prev.idle)
+            let active = user + system
+            let total = active + idle
+            let usage = total > 0 ? min(100, Double(active) * 100 / Double(total)) : 0
+            perTier[tiers[index], default: []].append((usage, active, total))
+        }
+
+        var cores: [MacCPUCoreSample] = []
+        var clusters: [MacCPUClusterSample] = []
+        cores.reserveCapacity(current.count)
+        for tier in MacCPUCoreTier.allCases {
+            guard let group = perTier[tier], !group.isEmpty else { continue }
+            var clusterActive: UInt64 = 0
+            var clusterTotal: UInt64 = 0
+            for (offset, item) in group.enumerated() {
+                cores.append(MacCPUCoreSample(tier: tier, indexInTier: offset + 1, usage: item.usage))
+                clusterActive += item.active
+                clusterTotal += item.total
+            }
+            let clusterUsage = clusterTotal > 0 ? min(100, Double(clusterActive) * 100 / Double(clusterTotal)) : 0
+            clusters.append(MacCPUClusterSample(tier: tier, coreCount: group.count, usage: clusterUsage))
+        }
+        return (cores, clusters)
     }
 
     private static func delta(_ a: UInt64?, _ b: UInt64?) -> UInt64? {

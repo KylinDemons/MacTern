@@ -3,6 +3,7 @@ import SwiftUI
 struct TerminalWorkspace: View {
     let workspace: WorkspaceModel
     let host: HostProfile
+    let close: (TerminalSession) -> Void
 
     var body: some View {
         VStack(spacing: 0) {
@@ -104,7 +105,7 @@ struct TerminalWorkspace: View {
             .buttonStyle(.plain)
             .help(session.title)
             Button {
-                workspace.close(session)
+                close(session)
             } label: {
                 Image(systemName: "xmark")
                     .font(.system(size: 8, weight: .semibold))

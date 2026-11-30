@@ -5,30 +5,44 @@ struct LocalOverview: View {
 
     var body: some View {
         Form {
-            if let details {
-                Section("Host Details") {
-                    row("Host Name", details.host.name)
-                    row("Model Identifier", details.model)
-                    row("Operating System", details.host.system)
-                    row("Architecture", details.host.architecture)
-                    row("CPU", details.processorDescription)
-                    row("GPU", details.gpuDescriptions.isEmpty ? nil : details.gpuDescriptions.formatted(.list(type: .and)))
-                    row("Uptime", MetricDisplay.uptime(details.uptime))
+            Section {
+                row("Host Name", placeholderWidth: 110) { $0.host.name }
+                row("Model Identifier", placeholderWidth: 64) { $0.model }
+                row("Operating System", placeholderWidth: 134) { $0.host.system }
+                row("Architecture", placeholderWidth: 48) { $0.host.architecture }
+                row("CPU", placeholderWidth: 150) { $0.processorDescription }
+                row("GPU", placeholderWidth: 132) {
+                    $0.gpuDescriptions.isEmpty ? nil : $0.gpuDescriptions.formatted(.list(type: .and))
                 }
-                Section("Memory") {
-                    row("Physical Memory", memorySize(details.physicalMemory))
-                    row("Swap", details.swap.map { swap in
-                        String(localized: "\(memorySize(swap.xsu_used)) used · \(memorySize(swap.xsu_total)) allocated")
-                    })
+                row("Physical Memory", placeholderWidth: 98) {
+                    qualified(Int64(clamping: $0.physicalMemory).formatted(.byteCount(style: .memory)),
+                              with: $0.memoryType)
                 }
-                Section("Startup Disk") {
-                    row("Volume Name", details.startupDisk?.volumeName)
-                    row("Format", details.startupDisk?.volumeLocalizedFormatDescription)
-                    row("Capacity", diskCapacity(details.startupDisk?.volumeTotalCapacity))
-                    row("Available Space", diskCapacity(details.startupDisk?.volumeAvailableCapacity))
+                row("Startup Disk", placeholderWidth: 124) {
+                    qualified($0.startupDisk?.volumeName, with: $0.startupDisk?.volumeLocalizedFormatDescription)
                 }
-            } else {
-                ProgressView("Reading host details…").controlSize(.small)
+                row("System Integrity Protection", placeholderWidth: 52) { $0.systemIntegrityProtection.title }
+                row("Activation Lock Status", placeholderWidth: 52) { $0.activationLock.title }
+                row("Nested Virtualization", placeholderWidth: 52) {
+                    $0.supportsNestedVirtualization ? String(localized: "Supported") : String(localized: "Not Supported")
+                }
+                row("Uptime", placeholderWidth: 76) { MetricDisplay.uptime($0.uptime) }
+            } header: {
+                HStack {
+                    Text("Host Details")
+                    Spacer(minLength: 8)
+                    if details == nil {
+                        HStack(spacing: 6) {
+                            ProgressView()
+                                .controlSize(.small)
+                                .accessibilityLabel("Reading host details…")
+                            Text("Reading host details…")
+                                .accessibilityHidden(true)
+                        }
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                    }
+                }
             }
         }
         .formStyle(.grouped)
@@ -39,20 +53,25 @@ struct LocalOverview: View {
         }
     }
 
-    private func row(_ title: LocalizedStringResource, _ value: String?) -> some View {
+    private func row(_ title: LocalizedStringResource, placeholderWidth: CGFloat,
+                     value: (LocalHostDetails) -> String?) -> some View {
         LabeledContent {
-            Text(value ?? "—").textSelection(.enabled)
+            if let details {
+                Text(value(details) ?? "—").textSelection(.enabled)
+            } else {
+                Capsule()
+                    .fill(.quaternary)
+                    .frame(width: placeholderWidth, height: 8)
+                    .accessibilityHidden(true)
+            }
         } label: {
             Text(title)
         }
     }
 
-    private func memorySize(_ bytes: UInt64) -> String {
-        Int64(clamping: bytes).formatted(.byteCount(style: .memory))
-    }
-
-    private func diskCapacity(_ bytes: Int?) -> String? {
-        guard let bytes, bytes >= 0 else { return nil }
-        return MetricDisplay.bytes(UInt64(bytes))
+    private func qualified(_ value: String?, with detail: String?) -> String? {
+        guard let value else { return detail }
+        guard let detail else { return value }
+        return String(localized: "\(value) (\(detail))")
     }
 }

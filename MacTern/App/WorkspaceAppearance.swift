@@ -75,6 +75,10 @@ struct WorkspaceControlGroup<Content: View>: View {
 }
 
 extension View {
+    func workspaceBottomBar<Bar: View>(@ViewBuilder content: () -> Bar) -> some View {
+        modifier(WorkspaceBottomBar(bar: content()))
+    }
+
     func workspaceControlSurface(tint: Color? = nil, interactive: Bool = false) -> some View {
         modifier(WorkspaceControlSurface(tint: tint, interactive: interactive))
     }
@@ -85,6 +89,23 @@ extension View {
 
     func workspaceCard() -> some View {
         modifier(WorkspaceCardStyle())
+    }
+}
+
+private struct WorkspaceBottomBar<Bar: View>: ViewModifier {
+    @Environment(\.usesWorkspaceLiquidGlass) private var usesLiquidGlass
+    let bar: Bar
+
+    func body(content: Content) -> some View {
+        #if compiler(>=6.2)
+        if #available(macOS 26.0, *), usesLiquidGlass {
+            content.safeAreaBar(edge: .bottom, spacing: 0) { bar }
+        } else {
+            content.safeAreaInset(edge: .bottom, spacing: 0) { bar }
+        }
+        #else
+        content.safeAreaInset(edge: .bottom, spacing: 0) { bar }
+        #endif
     }
 }
 

@@ -1,3 +1,4 @@
+import AppKit
 import SwiftUI
 
 struct WorkspaceView: View {
@@ -7,6 +8,7 @@ struct WorkspaceView: View {
     @Environment(\.colorScheme) private var colorScheme
     @AppStorage("localMonitorRefreshInterval") private var localMonitorRefreshInterval = LocalMonitorRefreshInterval.fiveSeconds
     @State private var pendingDeletion: HostProfile?
+    @State private var pendingClose: (() -> Void)?
 
     private var host: HostProfile { workspace.host }
     private var showsLocalOverview: Bool { host.kind == .local && workspace.section == .overview }
@@ -26,6 +28,8 @@ struct WorkspaceView: View {
                 header
                 activeWorkspace
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
+            }
+            .workspaceBottomBar {
                 WorkspaceBar(
                     sections: WorkspaceSection.available(for: host.kind),
                     selection: workspace.section,
@@ -34,6 +38,9 @@ struct WorkspaceView: View {
             }
             .background { WorkspaceBackdrop() }
             .navigationTitle(host.name)
+        }
+        .background {
+            WindowCloseHandler(shouldClose: shouldCloseWindow, didClose: workspace.closeAllTerminals)
         }
         .onAppear { workspace.start() }
         .onChange(of: terminalTheme, initial: true) { _, theme in workspace.applyTerminalTheme(theme) }
@@ -49,6 +56,15 @@ struct WorkspaceView: View {
             Button("OK", role: .cancel) {}
         } message: {
             Text(workspace.problem ?? "")
+        }
+        .alert("Terminal processes are still running. Are you sure you want to close?", isPresented: Binding(
+            get: { pendingClose != nil },
+            set: { if !$0 { pendingClose = nil } }
+        ), presenting: pendingClose) { close in
+            Button("Cancel", role: .cancel) {}
+            Button("Confirm", role: .destructive, action: close)
+        } message: { _ in
+            Text("Closing will interrupt the processes running in the terminal.")
         }
         .confirmationDialog(
             pendingDeletion.map { String(localized: "Remove \($0.name)?") }
@@ -73,7 +89,7 @@ struct WorkspaceView: View {
             }
         }
         .listStyle(.sidebar)
-        .safeAreaInset(edge: .bottom) {
+        .workspaceBottomBar {
             HStack {
                 Button("New Connection…", systemImage: "plus", action: workspace.addConnection)
                     .labelStyle(.titleAndIcon)
@@ -107,35 +123,7 @@ struct WorkspaceView: View {
         }
     }
 
-    @ViewBuilder private var header: some View {
-        if showsLocalOverview {
-            localOverviewHeader
-        } else {
-            connectionHeader
-        }
-    }
-
-    private var localOverviewHeader: some View {
-        HStack(spacing: 12) {
-            Label {
-                hostIdentity
-            } icon: {
-                Image(systemName: host.kind.icon)
-                    .font(.title2)
-                    .foregroundStyle(.tint)
-            }
-            Spacer(minLength: 8)
-            Label("\(host.kind.title) · \(NSUserName())", systemImage: "person.crop.circle")
-                .font(.callout)
-                .foregroundStyle(.secondary)
-                .lineLimit(1)
-                .help("Connection")
-        }
-        .padding(.horizontal, 21)
-        .padding(.vertical, 13)
-    }
-
-    private var connectionHeader: some View {
+    private var header: some View {
         HStack(spacing: 12) {
             Image(systemName: host.kind.icon)
                 .font(.system(size: 20, weight: .medium))
@@ -147,7 +135,13 @@ struct WorkspaceView: View {
             hostIdentity
             Spacer(minLength: 14)
 
-            if host.kind != .local {
+            if showsLocalOverview {
+                Label("\(host.kind.title) · \(NSUserName())", systemImage: "person.crop.circle")
+                    .font(.callout)
+                    .foregroundStyle(.secondary)
+                    .lineLimit(1)
+                    .help("Connection")
+            } else if host.kind != .local {
                 Button {
                     workspace.edit(host)
                 } label: {
@@ -186,7 +180,7 @@ struct WorkspaceView: View {
                     .id(host)
             }
         case .terminal:
-            TerminalWorkspace(workspace: workspace, host: host)
+            TerminalWorkspace(workspace: workspace, host: host, close: requestTerminalClose)
         case .files:
             if host.kind == .ssh {
                 FileWorkspace(client: SFTPClient(host: host, ssh: workspace.ssh))
@@ -204,12 +198,91 @@ struct WorkspaceView: View {
                 MonitorWorkspace(host: host, ssh: workspace.ssh, history: workspace.history(for: host))
                     .id(host)
             }
+        case .ports:
+            LocalPortWorkspace()
+        case .processes:
+            LocalProcessWorkspace(model: workspace.localProcesses)
         case .system(let tool):
             if host.kind == .ssh {
                 SystemWorkspace(host: host, ssh: workspace.ssh, tool: tool)
                     .id(tool)
                     .id(host)
             }
+        }
+    }
+
+    private func shouldCloseWindow(_ window: NSWindow) -> Bool {
+        guard pendingClose == nil, window.attachedSheet == nil else { return false }
+        guard workspace.sessions.contains(where: { $0.state == .running }) else { return true }
+        pendingClose = { [weak window] in window?.close() }
+        return false
+    }
+
+    private func requestTerminalClose(_ session: TerminalSession) {
+        guard pendingClose == nil else { return }
+        if session.state == .running {
+            pendingClose = { workspace.close(session) }
+        } else {
+            workspace.close(session)
+        }
+    }
+}
+
+private struct WindowCloseHandler: NSViewRepresentable {
+    let shouldClose: (NSWindow) -> Bool
+    let didClose: () -> Void
+
+    func makeNSView(context: Context) -> WindowHost {
+        WindowHost()
+    }
+
+    func updateNSView(_ view: WindowHost, context: Context) {
+        view.shouldClose = shouldClose
+        view.didClose = didClose
+        view.installDelegate()
+    }
+
+    final class WindowHost: NSView, NSWindowDelegate {
+        private weak var delegatedWindow: NSWindow?
+        private weak var originalDelegate: (any NSWindowDelegate)?
+        var shouldClose: ((NSWindow) -> Bool)?
+        var didClose: (() -> Void)?
+
+        override func viewDidMoveToWindow() {
+            super.viewDidMoveToWindow()
+            if let delegatedWindow, delegatedWindow.delegate === self {
+                delegatedWindow.delegate = originalDelegate
+            }
+            delegatedWindow = nil
+            originalDelegate = nil
+            // SwiftUI can install its delegate while attaching the root view.
+            DispatchQueue.main.async { [weak self] in self?.installDelegate() }
+        }
+
+        func installDelegate() {
+            guard let window, window.delegate !== self else { return }
+            delegatedWindow = window
+            originalDelegate = window.delegate
+            window.delegate = self
+        }
+
+        override func responds(to selector: Selector!) -> Bool {
+            super.responds(to: selector) || originalDelegate?.responds(to: selector) == true
+        }
+
+        override func forwardingTarget(for selector: Selector!) -> Any? {
+            if originalDelegate?.responds(to: selector) == true { return originalDelegate }
+            return super.forwardingTarget(for: selector)
+        }
+
+        func windowShouldClose(_ sender: NSWindow) -> Bool {
+            guard originalDelegate?.windowShouldClose?(sender) != false else { return false }
+            return shouldClose?(sender) ?? true
+        }
+
+        func windowWillClose(_ notification: Notification) {
+            didClose?()
+            originalDelegate?.windowWillClose?(notification)
         }
     }
 }
