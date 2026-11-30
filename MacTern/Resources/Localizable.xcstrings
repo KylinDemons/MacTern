@@ -294,6 +294,16 @@
         }
       }
     },
+    "%lld errors" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld 个错误"
+          }
+        }
+      }
+    },
     "%lld items" : {
       "localizations" : {
         "en" : {
@@ -529,6 +539,26 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "管理员权限在退出 MacTern 前持续有效。"
+          }
+        }
+      }
+    },
+    "Algorithm" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "算法"
+          }
+        }
+      }
+    },
+    "All Algorithms" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "所有算法"
           }
         }
       }
@@ -784,6 +814,46 @@
         }
       }
     },
+    "Calculate Checksums" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "开始校验"
+          }
+        }
+      }
+    },
+    "Calculate checksums for a file or for every file in a folder and its subfolders to verify file integrity." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "计算单个文件或文件夹及其子文件夹中每个文件的校验值，用于核对文件完整性。"
+          }
+        }
+      }
+    },
+    "Calculating Checksums" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "正在计算校验值"
+          }
+        }
+      }
+    },
+    "Calculation Stopped" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "校验已停止"
+          }
+        }
+      }
+    },
     "Cancel" : {
       "localizations" : {
         "zh-Hans" : {
@@ -841,6 +911,86 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "正在检查…"
+          }
+        }
+      }
+    },
+    "Checksum" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "校验值"
+          }
+        }
+      }
+    },
+    "Checksum Does Not Match" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "校验值不匹配"
+          }
+        }
+      }
+    },
+    "Checksum Manifest" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "校验清单"
+          }
+        }
+      }
+    },
+    "Checksum Manifest (Optional)" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "校验清单（可选）"
+          }
+        }
+      }
+    },
+    "Checksum Matches" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "校验值匹配"
+          }
+        }
+      }
+    },
+    "Checksum Matches (%@)" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "校验值匹配（%@）"
+          }
+        }
+      }
+    },
+    "Checksummed %lld files" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "已校验 %lld 个文件"
+          }
+        }
+      }
+    },
+    "Choose a different location. The manifest would replace a file that was checksummed." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "请选择其他保存位置。导出清单会覆盖已校验的文件。"
           }
         }
       }
@@ -961,6 +1111,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "常见服务"
+          }
+        }
+      }
+    },
+    "Compared %lld entries" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "已对比 %lld 项"
           }
         }
       }
@@ -1095,6 +1255,16 @@
         }
       }
     },
+    "Copy Checksum" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "复制校验值"
+          }
+        }
+      }
+    },
     "Core %lld · %@" : {
       "localizations" : {
         "zh-Hans" : {
@@ -1165,6 +1335,16 @@
         }
       }
     },
+    "Could Not Read File" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "无法读取文件"
+          }
+        }
+      }
+    },
     "Could not read serial settings" : {
       "localizations" : {
         "zh-Hans" : {
@@ -1221,6 +1401,26 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "无法完成进程操作"
+          }
+        }
+      }
+    },
+    "Couldn’t Export Checksum Manifest" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "无法导出校验清单"
+          }
+        }
+      }
+    },
+    "Couldn’t Import Checksum File" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "无法导入校验文件"
           }
         }
       }
@@ -1765,6 +1965,56 @@
         }
       }
     },
+    "Expected Checksum (Optional)" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "预期校验值（可选）"
+          }
+        }
+      }
+    },
+    "Expected checksum %@" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "预期校验值 %@"
+          }
+        }
+      }
+    },
+    "Export" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "导出"
+          }
+        }
+      }
+    },
+    "Export Manifest" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "导出清单"
+          }
+        }
+      }
+    },
+    "Export Manifest…" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "导出清单…"
+          }
+        }
+      }
+    },
     "Fanless" : {
       "localizations" : {
         "zh-Hans" : {
@@ -1781,6 +2031,46 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "风扇"
+          }
+        }
+      }
+    },
+    "File Checksum" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "文件校验"
+          }
+        }
+      }
+    },
+    "File Missing" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "文件缺失"
+          }
+        }
+      }
+    },
+    "File or Folder" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "文件或文件夹"
+          }
+        }
+      }
+    },
+    "File Path" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "文件路径"
           }
         }
       }
@@ -2116,6 +2406,46 @@
         }
       }
     },
+    "Import" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "导入"
+          }
+        }
+      }
+    },
+    "Import a Checksum File" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "导入校验文件"
+          }
+        }
+      }
+    },
+    "Importing Checksum File" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "正在导入校验文件"
+          }
+        }
+      }
+    },
+    "Import…" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "导入…"
+          }
+        }
+      }
+    },
     "In Use" : {
       "localizations" : {
         "zh-Hans" : {
@@ -2278,6 +2608,36 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "细体"
+          }
+        }
+      }
+    },
+    "Line %lld has an invalid or unsupported checksum entry." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "第 %lld 行的校验条目无效或不受支持。"
+          }
+        }
+      }
+    },
+    "Line %lld must include a file path for batch verification." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "第 %lld 行缺少批量对比所需的文件路径。"
+          }
+        }
+      }
+    },
+    "Line %lld must use a relative path within the selected folder." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "第 %lld 行必须使用所选文件夹内的相对路径。"
           }
         }
       }
@@ -2476,6 +2836,16 @@
         }
       }
     },
+    "Match" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "匹配"
+          }
+        }
+      }
+    },
     "Media Errors (0E)" : {
       "localizations" : {
         "zh-Hans" : {
@@ -2542,6 +2912,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "指标采集失败"
+          }
+        }
+      }
+    },
+    "Mismatch" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "不匹配"
           }
         }
       }
@@ -2712,6 +3092,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "无严重警告"
+          }
+        }
+      }
+    },
+    "No Files Found" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "未找到文件"
           }
         }
       }
@@ -2906,6 +3296,16 @@
         }
       }
     },
+    "Only regular files can be checksummed." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "只能计算普通文件的校验值。"
+          }
+        }
+      }
+    },
     "Open a terminal session for %@." : {
       "localizations" : {
         "zh-Hans" : {
@@ -3022,6 +3422,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "先密码，再交互认证"
+          }
+        }
+      }
+    },
+    "Paste a checksum" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "粘贴校验值"
           }
         }
       }
@@ -3969,6 +4379,26 @@
         }
       }
     },
+    "Status" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "状态"
+          }
+        }
+      }
+    },
+    "Stop" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "停止"
+          }
+        }
+      }
+    },
     "Stop bits" : {
       "localizations" : {
         "zh-Hans" : {
@@ -4143,6 +4573,66 @@
         }
       }
     },
+    "The checksum file contains no checksums." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "校验文件中没有校验值。"
+          }
+        }
+      }
+    },
+    "The checksum file has more than one path for %@." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "校验文件中有多条路径与 %@ 同名。"
+          }
+        }
+      }
+    },
+    "The checksum file has no entry for %@." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "校验文件中没有与 %@ 对应的条目。"
+          }
+        }
+      }
+    },
+    "The checksum file lists conflicting checksums for %@." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "校验文件中 %@ 的校验值互相冲突。"
+          }
+        }
+      }
+    },
+    "The checksum file must be UTF-8 or UTF-16 text." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "校验文件必须是 UTF-8 或 UTF-16 文本。"
+          }
+        }
+      }
+    },
+    "The checksum for %@ could not be exported as a relative path." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "无法使用相对路径导出 %@ 的校验值。"
+          }
+        }
+      }
+    },
     "The command did not finish closing its output." : {
       "localizations" : {
         "zh-Hans" : {
@@ -4179,6 +4669,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "主机返回的 Linux 指标不完整。"
+          }
+        }
+      }
+    },
+    "The manifest includes only files with calculated checksums." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "清单只包含成功计算出校验值的文件。"
           }
         }
       }
@@ -4599,6 +5099,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "小工具"
+          }
+        }
+      }
+    },
+    "Verify Files" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "批量对比"
           }
         }
       }
