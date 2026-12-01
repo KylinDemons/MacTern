@@ -4120,6 +4120,9 @@ open class Terminal {
         setCursor(col: 0, row: 0)
     }
 
+    // Set by hosts that provide a preferred cursor style for DECSCUSR reset.
+    var preferredCursorStyle: CursorStyle?
+
     public func setCursorStyle (_ style: CursorStyle)
     {
         if options.cursorStyle != style {
@@ -4143,9 +4146,11 @@ open class Terminal {
         if collect.count == 0 || collect != [32] { /* space */
             return
         }
-        let p = max (pars.count == 0 ? 1 : pars [0], 1)
+        let p = pars.first ?? 0
         switch (p) {
-        case 1, 0:
+        case 0:
+            setCursorStyle (preferredCursorStyle ?? .blinkBlock)
+        case 1:
             setCursorStyle (.blinkBlock)
         case 2:
             setCursorStyle (.steadyBlock)
@@ -6392,6 +6397,7 @@ open class Terminal {
         options.cols = cols
         let savedCursorHidden = cursorHidden
         setup (isReset: true)
+        if let preferredCursorStyle { setCursorStyle(preferredCursorStyle) }
         clearAllKittyImages()
         cursorHidden = savedCursorHidden
         refresh (startRow: 0, endRow: rows-1)

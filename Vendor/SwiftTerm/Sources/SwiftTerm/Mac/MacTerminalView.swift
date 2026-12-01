@@ -826,6 +826,7 @@ open class TerminalView: NSView, NSTextInputClient, NSUserInterfaceValidations, 
         super.viewDidMoveToWindow()
         startWindowMouseMovedFallback()
         updateTextBlinkLifecycle()
+        caretView?.updateCursorStyle()
 #if canImport(MetalKit)
         updateMetalWindowRecoveryObservers()
         guard useMetalRenderer, let currentWindow = window else { return }
@@ -1797,6 +1798,7 @@ open class TerminalView: NSView, NSTextInputClient, NSUserInterfaceValidations, 
     }
     
     public override func doCommand(by selector: Selector) {
+        if selector == #selector(deleteBackward(_:)) { caretView.noteTyping() }
         if !terminal.keyboardEnhancementFlags.isEmpty || !kittyIsComposing {
             let mods: KittyKeyboardModifiers
             if let pending = pendingKittyKeyEvent {
@@ -1922,6 +1924,7 @@ open class TerminalView: NSView, NSTextInputClient, NSUserInterfaceValidations, 
         markedSelectedRange = NSRange(location: NSNotFound, length: 0)
         updateMarkedTextOverlay()
         if let str = string as? NSString {
+            if !isPaste, str.length > 0 { caretView.noteTyping() }
             if !terminal.keyboardEnhancementFlags.isEmpty {
                 if isPaste, terminal.bracketedPasteMode {
                     pendingKittyKeyEvent = nil
@@ -3376,9 +3379,9 @@ open class TerminalView: NSView, NSTextInputClient, NSUserInterfaceValidations, 
             queueMetalDisplay()
             return
         }
-        if caretView.superview == nil {
-            addSubview(caretView)
-        }
+        // Apply DEC cursor visibility at redraw so a hide/show pair in one
+        // update does not detach the caret and interrupt typing motion.
+        queuePendingDisplay()
     }
 
     open func hideCursor(source: Terminal) {
@@ -3386,7 +3389,17 @@ open class TerminalView: NSView, NSTextInputClient, NSUserInterfaceValidations, 
             queueMetalDisplay()
             return
         }
-        caretView.removeFromSuperview()
+        queuePendingDisplay()
+    }
+
+    /// Changes the host's default style and the view's presentation effects.
+    /// Applications can still temporarily set their own cursor style with DECSCUSR.
+    public func configureCursor(defaultStyle: CursorStyle, effects: CursorEffects) {
+        if terminal.preferredCursorStyle != defaultStyle {
+            terminal.preferredCursorStyle = defaultStyle
+            terminal.setCursorStyle(defaultStyle)
+        }
+        caretView.effects = effects
     }
     
     open func cursorStyleChanged (source: Terminal, newStyle: CursorStyle) {

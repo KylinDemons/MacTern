@@ -74,6 +74,13 @@ struct ConnectionEditor: View {
         return preparedProfile.resolvingJumpProfiles(in: profiles).validationMessage
     }
 
+    private var validationHint: String? {
+        guard !preparedProfile.name.isEmpty, let validation, validation != HostProfile.invalidSSHAddressMessage else {
+            return nil
+        }
+        return validation
+    }
+
     private var height: CGFloat {
         switch profile.kind {
         case .local: 463
@@ -161,7 +168,7 @@ struct ConnectionEditor: View {
             .scrollContentBackground(.hidden)
             Divider()
             HStack {
-                if let message = error ?? (preparedProfile.name.isEmpty ? nil : validation) {
+                if let message = error ?? validationHint {
                     Text(message).font(.caption).foregroundStyle(error == nil ? Color.secondary : .red)
                 }
                 Spacer()

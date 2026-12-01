@@ -5,16 +5,19 @@ import Foundation
 final class SSHPasswordPrompt: @unchecked Sendable {
     static let socketVariable = "MACTERN_SSH_ASKPASS_SOCKET"
     private static let terminalVariable = "MACTERN_SSH_ASKPASS_TERMINAL"
+    private static let diagnosticVariable = "MACTERN_SSH_ASKPASS_DIAGNOSTIC"
     static let environmentKeys = ["SSH_ASKPASS", "SSH_ASKPASS_REQUIRE", "SSH_ASKPASS_PROMPT",
-                                  socketVariable, terminalVariable]
+                                  socketVariable, terminalVariable, diagnosticVariable]
     private let path: String
     private let listener: Int32
     private let terminal: Bool
     private let proxyDepth: Int
+    private let diagnostic: SSHDiagnosticAttempt?
     private var password: Data?
     private var source: (any DispatchSourceRead)?
 
-    init?(password: Data, directory: URL, terminal: Bool, proxyDepth: Int = 0) {
+    init?(password: Data?, directory: URL, terminal: Bool, proxyDepth: Int = 0,
+          diagnostic: SSHDiagnosticAttempt? = nil) {
         let path = directory.appendingPathComponent("p-\(UUID().uuidString.prefix(16))").path
         guard let fd = Self.socket() else { return nil }
         guard Self.withAddress(path, { bind(fd, $0, $1) }) == 0 else {
@@ -31,6 +34,7 @@ final class SSHPasswordPrompt: @unchecked Sendable {
         self.password = password
         self.terminal = terminal
         self.proxyDepth = proxyDepth
+        self.diagnostic = diagnostic
     }
 
     deinit {
@@ -49,6 +53,7 @@ final class SSHPasswordPrompt: @unchecked Sendable {
         environment["SSH_ASKPASS_PROMPT"] = nil
         environment[Self.socketVariable] = path
         environment[Self.terminalVariable] = terminal ? "1" : nil
+        environment[Self.diagnosticVariable] = diagnostic != nil ? "1" : nil
         return environment
     }
 
@@ -67,10 +72,9 @@ final class SSHPasswordPrompt: @unchecked Sendable {
         let peer = accept(listener, nil, nil)
         guard peer >= 0 else { return }
         let stream = FileHandle(fileDescriptor: peer, closeOnDealloc: true)
-        defer { try? stream.close() }
         var pid: pid_t = 0
         var length = socklen_t(MemoryLayout<pid_t>.size)
-        guard let password, getsockopt(peer, SOL_LOCAL, LOCAL_PEERPID, &pid, &length) == 0, pid > 0 else { return }
+        guard getsockopt(peer, SOL_LOCAL, LOCAL_PEERPID, &pid, &length) == 0, pid > 0 else { return }
         // Each managed ProxyCommand execs its own ssh with a different askpass socket.
         for _ in 0...proxyDepth {
             var info = proc_bsdinfo()
@@ -80,9 +84,25 @@ final class SSHPasswordPrompt: @unchecked Sendable {
             pid = pid_t(info.pbi_ppid)
         }
         guard pid == sshPID else { return }
-        self.password = nil
         _ = fcntl(peer, F_SETNOSIGPIPE, 1)
-        try? stream.write(contentsOf: password)
+        if let diagnostic {
+            var timeout = timeval(tv_sec: 5, tv_usec: 0)
+            _ = setsockopt(peer, SOL_SOCKET, SO_RCVTIMEO, &timeout, socklen_t(MemoryLayout<timeval>.size))
+            guard let request = try? stream.read(upToCount: 8193), (2...8192).contains(request.count) else { return }
+            let prompt = String(decoding: request.dropFirst(), as: UTF8.self)
+            if request.first == 0, prompt.contains("@"), prompt.hasSuffix("'s password: "), let password {
+                self.password = nil
+                try? stream.write(contentsOf: password)
+                return
+            }
+            diagnostic.credential(SSHCredentialRequest(prompt: prompt, visible: request.first == 1) { response in
+                defer { try? stream.close() }
+                if let response { try? stream.write(contentsOf: response.isEmpty ? Data([0]) : response) }
+            })
+        } else if let password {
+            self.password = nil
+            try? stream.write(contentsOf: password)
+        }
     }
 
     // The same signed executable can act as ssh's askpass program without starting SwiftUI.
@@ -90,12 +110,17 @@ final class SSHPasswordPrompt: @unchecked Sendable {
         let environment = ProcessInfo.processInfo.environment
         guard let path = environment[socketVariable], let prompt = arguments.first, arguments.count == 1,
               environment["SSH_ASKPASS"] == Bundle.main.executablePath else { return }
-        var parent = [CChar](repeating: 0, count: 4 * Int(MAXPATHLEN))
-        guard proc_pidpath(getppid(), &parent, UInt32(parent.count)) > 0,
-              String(validatingUTF8: parent) == OpenSSH.executable else { exit(EXIT_FAILURE) }
+        guard isChildOfOpenSSH else { exit(EXIT_FAILURE) }
 
         let hint = environment["SSH_ASKPASS_PROMPT"]
         if hint == "none" { exit(EXIT_SUCCESS) }
+        if environment[diagnosticVariable] == "1" {
+            guard hint != "confirm", !prompt.contains("Are you sure you want to continue connecting"),
+                  prompt.utf8.count < 8192 else { exit(EXIT_FAILURE) }
+            let response = receivePassword(path, prompt: Data([hint == "noecho" || hint == nil ? 0 : 1]) + Data(prompt.utf8))
+            guard let response, !response.isEmpty else { exit(EXIT_FAILURE) }
+            respond(response == Data([0]) ? Data() : response)
+        }
         if hint == nil, prompt.contains("@"), prompt.hasSuffix("'s password: "),
            let password = receivePassword(path), !password.isEmpty {
             respond(password)
@@ -110,6 +135,12 @@ final class SSHPasswordPrompt: @unchecked Sendable {
         respond(buffer.withUnsafeBytes { Data($0.prefix(length)) })
     }
 
+    static var isChildOfOpenSSH: Bool {
+        var parent = [CChar](repeating: 0, count: 4 * Int(MAXPATHLEN))
+        return proc_pidpath(getppid(), &parent, UInt32(parent.count)) > 0
+            && String(validatingUTF8: parent) == OpenSSH.executable
+    }
+
     private static func respond(_ response: Data) -> Never {
         do {
             try FileHandle.standardOutput.write(contentsOf: response)
@@ -120,13 +151,18 @@ final class SSHPasswordPrompt: @unchecked Sendable {
         }
     }
 
-    private static func receivePassword(_ path: String) -> Data? {
+    private static func receivePassword(_ path: String, prompt: Data? = nil) -> Data? {
         guard let fd = socket() else { return nil }
         let stream = FileHandle(fileDescriptor: fd, closeOnDealloc: true)
         defer { try? stream.close() }
-        var timeout = timeval(tv_sec: 5, tv_usec: 0)
+        var timeout = timeval(tv_sec: prompt == nil ? 5 : 180, tv_usec: 0)
         _ = setsockopt(fd, SOL_SOCKET, SO_RCVTIMEO, &timeout, socklen_t(MemoryLayout<timeval>.size))
         guard withAddress(path, { connect(fd, $0, $1) }) == 0 else { return nil }
+        if let prompt {
+            _ = fcntl(fd, F_SETNOSIGPIPE, 1)
+            guard (try? stream.write(contentsOf: prompt)) != nil else { return nil }
+            shutdown(fd, SHUT_WR)
+        }
         return try? stream.readToEnd()
     }
 

@@ -3,17 +3,20 @@ import Foundation
 import Metal
 import Virtualization
 
-struct HostDetails {
+struct HostDetails: Codable {
     let name: String?
     let system: String?
     let architecture: String?
     let processor: String?
     let logicalCores: Int?
-    let supportsMetrics: Bool
+    var remoteKernel: String? = nil
+    var linux: LinuxHostDetails? = nil
+    var uptime: TimeInterval? = nil
+    var swapUsed: UInt64? = nil
 
-    static func read(_ host: HostProfile, using ssh: OpenSSH) async throws -> Self {
-        if host.kind == .local { return readLocal() }
-        return try decode(await ssh.run(remoteCommand, on: host))
+    // Uptime and swap usage describe one probe and are excluded from the snapshot.
+    private enum CodingKeys: String, CodingKey {
+        case name, system, architecture, processor, logicalCores, remoteKernel, linux
     }
 
     fileprivate static func readLocal() -> Self {
@@ -29,15 +32,19 @@ struct HostDetails {
             architecture: systemString("hw.machine"),
             processor: systemString("machdep.cpu.brand_string"),
             logicalCores: process.activeProcessorCount,
-            supportsMetrics: true
+            uptime: process.systemUptime
         )
     }
 
-    static let remoteCommand = #"""
+    static let remoteCommand = "sh -c '" + remoteScript.replacingOccurrences(of: "'", with: "'\\''") + "'"
+
+    private static let remoteScript = #"""
     export LC_ALL=C
     kernel=$(uname -s) || exit 1
-    printf 'kernel=%s\nname=%s\narchitecture=%s\n' "$kernel" "$(uname -n)" "$(uname -m)"
-    printf 'system=%s %s\n' "$kernel" "$(uname -r)"
+    release_version=$(uname -r)
+    architecture=$(uname -m)
+    printf 'kernel=%s\nname=%s\narchitecture=%s\n' "$kernel" "$(uname -n)" "$architecture"
+    printf 'system=%s %s\n' "$kernel" "$release_version"
     if [ "$kernel" = Linux ]; then
         for release in /etc/os-release /usr/lib/os-release; do
             if [ -r "$release" ]; then
@@ -50,21 +57,30 @@ struct HostDetails {
                 sub(/^[[:space:]]+/, "", $2); if (length($2)) { print "processor=" $2; exit }
             }' /proc/cpuinfo
         fi
+        if [ -r /proc/uptime ]; then
+            awk 'NR == 1 { print "uptime=" $1 }' /proc/uptime
+        fi
+        \#(LinuxHostDetails.remoteProbe)
     elif [ "$kernel" = Darwin ]; then
         printf 'distribution=%s %s\n' "$(sw_vers -productName)" "$(sw_vers -productVersion)"
         printf 'processor=%s\n' "$(sysctl -n machdep.cpu.brand_string 2>/dev/null)"
+        boot=$(sysctl -n kern.boottime 2>/dev/null | sed -n 's/.*sec = \([0-9][0-9]*\),.*/\1/p')
+        if [ -n "$boot" ]; then printf 'uptime=%s\n' "$(($(date +%s) - boot))"; fi
     fi
     cores=$(getconf _NPROCESSORS_ONLN 2>/dev/null) || cores=$(grep -c '^cpu[0-9]' /proc/stat 2>/dev/null)
     printf 'cores=%s\n' "$cores"
     """#
 
     static func decode(_ output: String) throws -> Self {
-        var fields: [String: String] = [:]
+        var records: [String: [String]] = [:]
         for line in output.split(whereSeparator: \.isNewline) {
-            let pair = line.split(separator: "=", maxSplits: 1)
+            let pair = line.split(separator: "=", maxSplits: 1, omittingEmptySubsequences: false)
             guard pair.count == 2 else { continue }
-            let value = pair[1].trimmingCharacters(in: .whitespacesAndNewlines)
-            if !value.isEmpty { fields[String(pair[0])] = value }
+            records[String(pair[0]), default: []].append(String(pair[1]))
+        }
+        let fields = records.compactMapValues { values in
+            values.last { !$0.trimmingCharacters(in: .whitespaces).isEmpty }?
+                .trimmingCharacters(in: .whitespaces)
         }
         guard let kernel = fields["kernel"] else {
             throw MacTernError(message: String(localized: "The host did not return system information."))
@@ -83,7 +99,10 @@ struct HostDetails {
             architecture: fields["architecture"],
             processor: fields["processor"],
             logicalCores: cores,
-            supportsMetrics: kernel == "Linux"
+            remoteKernel: kernel,
+            linux: kernel == "Linux" ? LinuxHostDetails(fields: fields, records: records) : nil,
+            uptime: fields["uptime"].flatMap(Double.init).flatMap { $0.isFinite && $0 >= 0 ? $0 : nil },
+            swapUsed: fields["swapUsed"].flatMap(UInt64.init)
         )
     }
 

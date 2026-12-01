@@ -629,6 +629,7 @@ extension TerminalView {
             forName: NSWorkspace.accessibilityDisplayOptionsDidChangeNotification,
             object: nil, queue: .main) { [weak self] _ in
                 self?.updateTextBlinkLifecycle()
+                self?.caretView?.updateCursorStyle()
             }
         textBlinkObservers.append((workspaceCenter, accessibilityChanged))
 #else
@@ -2256,13 +2257,13 @@ extension TerminalView {
     }
     
     /// Update visible area
-    func updateDisplay (notifyAccessibility: Bool)
+    func updateDisplay (notifyAccessibility: Bool, animateCursor: Bool = true)
     {
         defer { pendingDisplay = false }
         if terminal.synchronizedOutputActive {
             return
         }
-        updateCursorPosition()
+        updateCursorPosition(animate: animateCursor)
         guard let (rowStart, rowEnd) = terminal.getUpdateRange () else {
             if notifyUpdateChanges {
                 let buffer = terminal.displayBuffer
@@ -2418,7 +2419,7 @@ extension TerminalView {
         }
     }
     
-    func updateCursorPosition()
+    func updateCursorPosition(animate: Bool = false)
     {
         guard let caretView else { return }
         //let lineOrigin = CGPoint(x: 0, y: frame.height - (cellDimension.height * (CGFloat(terminal.buffer.y - terminal.buffer.yDisp + 1))))
@@ -2426,10 +2427,11 @@ extension TerminalView {
         let buffer = terminal.displayBuffer
         let vy = buffer.yBase + buffer.y
         
-        if vy >= buffer.yDisp + buffer.rows {
+        let wasAttached = caretView.superview == self
+        if vy < buffer.yDisp || vy >= buffer.yDisp + buffer.rows {
             caretView.removeFromSuperview()
             return
-        } else if terminal.cursorHidden == false && caretView.superview != self {
+        } else if terminal.cursorHidden == false && !wasAttached {
             addSubview(caretView)
         } else if terminal.cursorHidden == true && caretView.superview == self {
             caretView.removeFromSuperview()
@@ -2457,8 +2459,15 @@ extension TerminalView {
            caretCol >= 0, caretCol < bidiLayout.logicalToVisualCol.count {
             caretCol = bidiLayout.logicalToVisualCol[caretCol]
         }
-        caretView.frame.origin = CGPoint(x: lineOrigin.x + (cellDimension.width * doublePosition * CGFloat(caretCol)), y: lineOrigin.y)
-        caretView.frame.size.width = cellDimension.width * doublePosition * CGFloat(cursorColumnWidth)
+        let cursorOrigin = CGPoint(x: lineOrigin.x + cellDimension.width * doublePosition * CGFloat(caretCol), y: lineOrigin.y)
+        let cursorWidth = cellDimension.width * doublePosition * CGFloat(cursorColumnWidth)
+        #if os(macOS)
+        let cursorFrame = CGRect(origin: cursorOrigin, size: CGSize(width: cursorWidth, height: cellDimension.height))
+        caretView.move(to: cursorFrame, cellSize: cellDimension, animated: animate && wasAttached && !terminal.cursorHidden)
+        #else
+        caretView.frame.origin = cursorOrigin
+        caretView.frame.size.width = cursorWidth
+        #endif
         caretView.setText (ch: charUnderCursor)
     }
     
@@ -2649,7 +2658,7 @@ extension TerminalView {
             terminal.refresh (startRow: 0, endRow: terminal.rows)
 
             // do the display update
-            updateDisplay (notifyAccessibility: notifyAccessibility)
+            updateDisplay (notifyAccessibility: notifyAccessibility, animateCursor: false)
             //selectionView.notifyScrolled(source: terminal)
             terminalDelegate?.scrolled (source: self, position: scrollPosition)
             updateScroller()
@@ -2813,6 +2822,23 @@ extension TerminalView {
         updateScroller()
         terminalDelegate?.scrolled(source: self, position: scrollPosition)
         queuePendingDisplay()
+    }
+
+    /// Erases the current screen locally, returning the normal buffer to an
+    /// empty viewport. An alternate screen has no scrollback of its own.
+    public func clearTerminal() {
+        selectNone()
+        search.invalidate()
+        let buffer = terminal.displayBuffer
+        updateUserScrollingState(for: buffer.yBase, in: buffer)
+        terminal.cmdEraseInDisplay([2], [])
+        if terminal.isCurrentBufferAlternate {
+            queuePendingDisplay()
+        } else {
+            terminal.setCursor(col: 0, row: 0)
+            clearScrollback()
+            updateCursorPosition()
+        }
     }
     
     /**

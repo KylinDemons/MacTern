@@ -38,6 +38,7 @@ struct WorkspaceView: View {
             VStack(spacing: 0) {
                 if !showsUtility { header }
                 activeWorkspace
+                    .id(host.kind == .ssh && workspace.section != .terminal && workspace.connectionSecurity.isRequired)
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
             }
             .background {
@@ -53,9 +54,13 @@ struct WorkspaceView: View {
         .onAppear { workspace.start() }
         .onChange(of: terminalTheme, initial: true) { _, theme in workspace.applyTerminalTheme(theme) }
         .onChange(of: preferences.terminalFont, initial: true) { _, font in workspace.applyTerminalFont(font) }
+        .onChange(of: preferences.terminalCursor, initial: true) { _, cursor in workspace.applyTerminalCursor(cursor) }
         .task { await workspace.localTraffic.poll() }
         .sheet(item: $workspace.editor) { draft in
             ConnectionEditor(draft: draft, profiles: workspace.store.profiles, save: workspace.save)
+        }
+        .sheet(item: $workspace.sshDiagnostics) { presentation in
+            SSHConnectionDetails(connection: presentation.connection, dismissOnSuccess: presentation.dismissOnSuccess)
         }
         .alert("MacTern", isPresented: Binding(
             get: { workspace.problem != nil },
@@ -198,25 +203,71 @@ struct WorkspaceView: View {
         .padding(.bottom, 9)
     }
 
-    private var hostIdentity: some View {
-        VStack(alignment: .leading, spacing: 3) {
-            Text(host.name)
-                .font(.title3.weight(.semibold))
-                .lineLimit(1)
-            Text(host.endpoint)
-                .font(.caption)
-                .foregroundStyle(.secondary)
-                .lineLimit(1)
-                .textSelection(.enabled)
+    private var isRemoteToolSection: Bool {
+        switch workspace.section {
+        case .files, .monitor, .system: true
+        default: false
         }
     }
 
+    private var hostIdentity: some View {
+        let summary = hostSummary
+        return VStack(alignment: .leading, spacing: 3) {
+            Text(host.name)
+                .font(.title3.weight(.semibold))
+                .lineLimit(1)
+            Text(summary)
+                .font(.caption)
+                .foregroundStyle(.secondary)
+                .lineLimit(host.kind == .local ? 1 : 2)
+                .fixedSize(horizontal: false, vertical: true)
+                .textSelection(.enabled)
+                .help(String(summary.characters))
+        }
+    }
+
+    private var hostSummary: AttributedString {
+        let fields = host.connectionSummaryFields
+        guard !fields.isEmpty else { return AttributedString(host.endpoint) }
+
+        var summary = AttributedString()
+        for (index, field) in fields.enumerated() {
+            if index > 0 { summary += AttributedString(" · ") }
+            var label = AttributedString(String(localized: "\(field.label): ",
+                                                comment: "A connection summary label before its value."))
+            label.font = .caption.bold()
+            label.foregroundColor = .primary
+            summary += label
+            summary += AttributedString(field.value)
+        }
+        return summary
+    }
+
     @ViewBuilder private var activeWorkspace: some View {
+        if host.kind == .ssh, isRemoteToolSection, !workspace.sshConnection(for: host).isConnected {
+            ContentUnavailableView {
+                Label(workspace.section.title, systemImage: workspace.section.icon)
+            } description: {
+                Text("Connect to the host to use its SSH tools.")
+            } actions: {
+                Button("Connect") { workspace.connectSSH(for: host) }
+                    .workspaceButtonStyle(prominent: true)
+            }
+        } else {
+            selectedWorkspace
+        }
+    }
+
+    @ViewBuilder private var selectedWorkspace: some View {
         switch workspace.section {
         case .overview:
-            if host.kind == .local {
+            switch host.kind {
+            case .local:
                 LocalOverview()
-            } else {
+            case .ssh:
+                SSHOverview(workspace: workspace, connection: workspace.sshConnection(for: host))
+                    .id(host)
+            case .serial, .telnet:
                 ConnectionOverview(workspace: workspace, host: host)
                     .id(host)
             }

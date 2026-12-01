@@ -55,10 +55,17 @@ struct ConnectionDraft: Identifiable {
     var id: UUID { profile.id }
 }
 
+struct SSHDiagnosticsPresentation: Identifiable {
+    let id = UUID()
+    let connection: SSHWorkspaceConnection
+    let dismissOnSuccess: Bool
+}
+
 @MainActor @Observable
 final class WorkspaceModel {
     let store = HostStore()
-    let ssh = OpenSSH()
+    let connectionSecurity = ConnectionSecurity()
+    let ssh: OpenSSH
     let localTraffic = MacTrafficHistory()
     let localMonitor = MonitorHistory()
     let localProcesses = LocalProcessModel()
@@ -66,15 +73,21 @@ final class WorkspaceModel {
     private var selectedHostID = HostProfile.local.id
     private(set) var section = WorkspaceSection.overview
     var editor: ConnectionDraft?
+    var sshDiagnostics: SSHDiagnosticsPresentation?
     var problem: String?
     private(set) var sessions: [TerminalSession] = []
     private(set) var terminalTheme = TerminalTheme.defaultDark
     private var terminalFont = TerminalFontPreferences()
+    private var terminalCursor = TerminalCursorPreferences()
     private var currentSessions: [UUID: UUID] = [:]
     private var secondPanes: [UUID: UUID] = [:]
     private var started = false
     @ObservationIgnored private var monitorHistories: [HostProfile: MonitorHistory] = [:]
-    private var knownSSHProfiles: [HostProfile] = []
+    @ObservationIgnored private var sshConnections: [String: SSHWorkspaceConnection] = [:]
+
+    init() {
+        ssh = OpenSSH(requiresVerification: connectionSecurity.isRequired)
+    }
 
     var host: HostProfile {
         store.profiles.first(where: { $0.id == selectedHostID })?.resolvingJumpProfiles(in: store.profiles) ?? .local
@@ -93,8 +106,11 @@ final class WorkspaceModel {
         guard WorkspaceSection.available(for: host.kind).contains(section) else { return }
         selectedHostID = id
         self.section = section
-        if section == .terminal, host.kind == .local, primary(for: host) == nil {
-            openTerminal(for: host)
+        if section == .terminal, primary(for: host) == nil {
+            let selected = self.host
+            if selected.kind == .local || (selected.kind == .ssh && sshConnection(for: selected).isConnected) {
+                openTerminal(for: selected)
+            }
         }
     }
 
@@ -114,7 +130,7 @@ final class WorkspaceModel {
 
     func save(_ host: HostProfile, password: String?) throws {
         let host = try store.save(host, password: password)
-        rememberSSHConfiguration(host.resolvingJumpProfiles(in: store.profiles))
+        reconcileSSHConnections()
         showHost(host.id)
         editor = nil
     }
@@ -124,6 +140,9 @@ final class WorkspaceModel {
             try store.remove(host)
             for session in terminals(for: host) { close(session) }
             monitorHistories = monitorHistories.filter { $0.key.id != host.id }
+            reconcileSSHConnections()
+            UserDefaults.standard.removeObject(forKey: SSHWorkspaceConnection.trustPreference(for: host.id))
+            UserDefaults.standard.removeObject(forKey: SSHWorkspaceConnection.detailsPreference(for: host.id))
             if selectedHostID == host.id {
                 showHost(HostProfile.local.id)
             }
@@ -156,6 +175,12 @@ final class WorkspaceModel {
         for session in sessions { font.apply(to: session.view) }
     }
 
+    func applyTerminalCursor(_ cursor: TerminalCursorPreferences) {
+        guard terminalCursor != cursor else { return }
+        terminalCursor = cursor
+        for session in sessions { cursor.apply(to: session.view) }
+    }
+
     func openCurrentTerminal() {
         section = .terminal
         openTerminal(for: host)
@@ -167,14 +192,19 @@ final class WorkspaceModel {
         toggleSplit(for: host)
     }
 
-    @discardableResult
-    func openTerminal(for host: HostProfile, asPrimary: Bool = true) -> TerminalSession {
+    func openTerminal(for host: HostProfile) {
+        authorizeConnection(for: host) { [weak self] in
+            _ = self?.startTerminal(for: host)
+        }
+    }
+
+    private func startTerminal(for host: HostProfile, asPrimary: Bool = true) -> TerminalSession {
         if host.kind == .serial, let existing = terminals(for: host).first(where: { $0.state == .running }) {
             select(existing)
             return existing
         }
-        rememberSSHConfiguration(host)
-        let session = TerminalSession(host: host, ssh: ssh, theme: terminalTheme, font: terminalFont)
+        let session = TerminalSession(host: host, ssh: ssh, theme: terminalTheme, font: terminalFont,
+                                      cursor: terminalCursor)
         sessions.append(session)
         if asPrimary { currentSessions[host.id] = session.id }
         session.start()
@@ -204,17 +234,141 @@ final class WorkspaceModel {
     }
 
     func reconnect(_ session: TerminalSession, to host: HostProfile) {
-        rememberSSHConfiguration(host)
-        session.reconnect(to: host, theme: terminalTheme, font: terminalFont)
+        authorizeConnection(for: host) { [weak self, weak session] in
+            guard let self, let session, sessions.contains(where: { $0.id == session.id }) else { return }
+            session.reconnect(to: host, theme: terminalTheme, font: terminalFont, cursor: terminalCursor)
+        }
     }
 
     func toggleSplit(for host: HostProfile) {
         guard host.kind != .serial else { return }
         if secondPanes.removeValue(forKey: host.id) != nil { return }
-        let first = primary(for: host) ?? openTerminal(for: host)
-        let companion = terminals(for: host).last { $0.id != first.id && $0.state.isOpen }
-            ?? openTerminal(for: host, asPrimary: false)
-        secondPanes[host.id] = companion.id
+        if let first = primary(for: host) {
+            openSplitCompanion(for: host, first: first)
+        } else {
+            authorizeConnection(for: host) { [weak self] in
+                guard let self else { return }
+                let first = startTerminal(for: host)
+                openSplitCompanion(for: host, first: first)
+            }
+        }
+    }
+
+    private func openSplitCompanion(for host: HostProfile, first: TerminalSession) {
+        if let companion = terminals(for: host).last(where: { $0.id != first.id && $0.state.isOpen }) {
+            secondPanes[host.id] = companion.id
+            return
+        }
+        authorizeConnection(for: host) { [weak self, weak first] in
+            guard let self, let first, primary(for: host)?.id == first.id else { return }
+            secondPanes[host.id] = startTerminal(for: host, asPrimary: false).id
+        }
+    }
+
+    func setConnectionVerification(_ required: Bool) async throws {
+        let wasRequired = connectionSecurity.isRequired
+        try await connectionSecurity.setRequired(required)
+        guard wasRequired != connectionSecurity.isRequired else { return }
+        closeSSHConnections()
+        ssh.setVerificationRequired(connectionSecurity.isRequired)
+    }
+
+    func clearSavedSSHPasswords() async throws {
+        try await store.clearPasswords()
+        reconcileSSHConnections()
+    }
+
+    private func authorizeConnection(for host: HostProfile, then action: @escaping () -> Void) {
+        if host.kind == .ssh {
+            if sshConnection(for: host).isConnected {
+                action()
+            } else {
+                connectSSH(for: host, onConnected: action)
+            }
+            return
+        }
+        if host.kind != .telnet {
+            action()
+            return
+        }
+        guard !store.isClearingPasswords else {
+            problem = String(localized: "Wait for MacTern to finish clearing its Keychain items.")
+            return
+        }
+        guard let approval = ssh.verificationGeneration else {
+            action()
+            return
+        }
+        guard !connectionSecurity.isAuthenticating else { return }
+        Task {
+            do {
+                try await verifyConnection(to: host, approval: approval)
+                action()
+            } catch is CancellationError {
+                return
+            } catch {
+                problem = error.localizedDescription
+            }
+        }
+    }
+
+    func authorizeSSH(for host: HostProfile) async throws -> UUID? {
+        guard !store.isClearingPasswords else {
+            throw MacTernError(message: String(localized: "Wait for MacTern to finish clearing its Keychain items."))
+        }
+        guard let approval = ssh.verificationGeneration else { return nil }
+        try await verifyConnection(to: host, approval: approval)
+        return approval
+    }
+
+    private func verifyConnection(to host: HostProfile, approval: UUID) async throws {
+        try await connectionSecurity.verify(reason: String(localized: "connect to “\(host.name)”",
+                                                            comment: "Fragment without final punctuation for the macOS authentication dialog title."))
+        guard !store.isClearingPasswords, ssh.verificationGeneration == approval,
+              store.profiles.first(where: { $0.id == host.id })?.resolvingJumpProfiles(in: store.profiles) == host else {
+            throw MacTernError(message: String(localized: "The connection changed while you were verifying your identity. Try again."))
+        }
+    }
+
+    func connectSSH(for host: HostProfile, refresh: Bool = false, onConnected: (() -> Void)? = nil) {
+        let connection = sshConnection(for: host)
+        guard connection.status != .running else { return }
+        sshDiagnostics = SSHDiagnosticsPresentation(connection: connection, dismissOnSuccess: true)
+        connection.connect(using: self, refresh: refresh, onConnected: onConnected)
+    }
+
+    func showSSHDiagnostics(for host: HostProfile) {
+        sshDiagnostics = SSHDiagnosticsPresentation(connection: sshConnection(for: host), dismissOnSuccess: false)
+    }
+
+    func sshConnection(for host: HostProfile) -> SSHWorkspaceConnection {
+        let identity = OpenSSH.profileIdentity(host)
+        if let connection = sshConnections[identity] { return connection }
+        let connection = SSHWorkspaceConnection(host: host)
+        sshConnections[identity] = connection
+        return connection
+    }
+
+    private func reconcileSSHConnections() {
+        for (identity, connection) in sshConnections {
+            if let profile = store.profiles.first(where: { $0.id == connection.host.id })?
+                .resolvingJumpProfiles(in: store.profiles), OpenSSH.profileIdentity(profile) == identity {
+                connection.updateProfile(profile)
+            } else {
+                connection.cancel()
+                connection.resetConnection()
+                ssh.disconnect(connection.host)
+                sshConnections.removeValue(forKey: identity)
+            }
+        }
+    }
+
+    private func closeSSHConnections() {
+        for connection in sshConnections.values {
+            connection.cancel()
+            connection.resetConnection()
+        }
+        ssh.disconnectAll()
     }
 
     func history(for host: HostProfile) -> MonitorHistory {
@@ -225,6 +379,8 @@ final class WorkspaceModel {
     }
 
     func closeAllTerminals() {
+        connectionSecurity.cancelVerification()
+        closeSSHConnections()
         for session in sessions { session.stop() }
         sessions.removeAll()
         currentSessions.removeAll()
@@ -233,10 +389,6 @@ final class WorkspaceModel {
 
     func shutdown() {
         closeAllTerminals()
-        ssh.shutdown(knownSSHProfiles)
-    }
-
-    private func rememberSSHConfiguration(_ host: HostProfile) {
-        if host.kind == .ssh, !knownSSHProfiles.contains(host) { knownSSHProfiles.append(host) }
+        ssh.shutdown()
     }
 }

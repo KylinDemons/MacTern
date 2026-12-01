@@ -91,6 +91,7 @@ final class AppPreferences {
     private static let appearanceKey = "appAppearance.v1"
     private static let terminalThemeKey = "terminalTheme.v1"
     private static let terminalFontKey = "terminalFont.v1"
+    private static let terminalCursorKey = "terminalCursor.v1"
 
     private let defaults: UserDefaults
     private let launchLanguage: AppLanguage
@@ -128,6 +129,13 @@ final class AppPreferences {
         }
     }
 
+    var terminalCursor: TerminalCursorPreferences {
+        didSet {
+            guard terminalCursor != oldValue, let data = try? JSONEncoder().encode(terminalCursor) else { return }
+            defaults.set(data, forKey: Self.terminalCursorKey)
+        }
+    }
+
     var languageChangePending: Bool { language != launchLanguage }
 
     init(defaults: UserDefaults = .standard) {
@@ -146,6 +154,9 @@ final class AppPreferences {
         terminalFont = defaults.data(forKey: Self.terminalFontKey)
             .flatMap { try? JSONDecoder().decode(TerminalFontPreferences.self, from: $0) }
             ?? TerminalFontPreferences()
+        terminalCursor = defaults.data(forKey: Self.terminalCursorKey)
+            .flatMap { try? JSONDecoder().decode(TerminalCursorPreferences.self, from: $0) }
+            ?? TerminalCursorPreferences()
     }
 
     func applyAppearance() {

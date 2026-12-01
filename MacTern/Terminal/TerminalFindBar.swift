@@ -2,6 +2,10 @@ import AppKit
 import SwiftTerm
 
 final class ConsoleTerminalView: TerminalView {
+    override func menu(for event: NSEvent) -> NSMenu? {
+        terminalContextMenu()
+    }
+
     override func didAddSubview(_ subview: NSView) {
         super.didAddSubview(subview)
         localizeFindBar(in: subview)
@@ -9,6 +13,10 @@ final class ConsoleTerminalView: TerminalView {
 }
 
 final class ProcessTerminalView: LocalProcessTerminalView {
+    override func menu(for event: NSEvent) -> NSMenu? {
+        terminalContextMenu()
+    }
+
     override func didAddSubview(_ subview: NSView) {
         super.didAddSubview(subview)
         localizeFindBar(in: subview)

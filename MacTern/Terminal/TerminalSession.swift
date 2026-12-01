@@ -31,17 +31,15 @@ final class TerminalSession: Identifiable {
     @ObservationIgnored private var callbacks: TerminalCallbacks?
     @ObservationIgnored private var serial: SerialPort?
     @ObservationIgnored private var telnet: TelnetConnection?
-    @ObservationIgnored private var sshInvocation: SSHInvocation?
-    @ObservationIgnored private var x11Preparation: Task<Void, Never>?
-    @ObservationIgnored private var x11Display: X11Display?
     @ObservationIgnored private var generation = UUID()
     @ObservationIgnored private let ssh: OpenSSH
 
-    init(host: HostProfile, ssh: OpenSSH, theme: TerminalTheme, font: TerminalFontPreferences) {
+    init(host: HostProfile, ssh: OpenSSH, theme: TerminalTheme, font: TerminalFontPreferences,
+         cursor: TerminalCursorPreferences) {
         self.host = host
         self.ssh = ssh
         title = host.kind == .local ? String(localized: "Shell") : host.name
-        view = Self.makeView(for: host, theme: theme, font: font)
+        view = Self.makeView(for: host, theme: theme, font: font, cursor: cursor)
     }
 
     func start() {
@@ -103,27 +101,6 @@ final class TerminalSession: Identifiable {
                 terminal.startProcess(executable: path, args: ["-l"], environment: Self.childEnvironment.environmentEntries,
                                       currentDirectory: FileManager.default.homeDirectoryForCurrentUser.path)
                 if !terminal.process.running { finish(String(localized: "Could not start the terminal process.")) }
-            } else if host.sshX11Mode != nil {
-                state = .connecting
-                let display: X11Display
-                do { display = try X11Display(hostName: host.name) }
-                catch { finish(error.localizedDescription); return }
-                x11Display = display
-                display.onFailure = { [weak self] issue in
-                    guard let self, self.generation == token else { return }
-                    self.message = issue
-                }
-                x11Preparation = Task { [weak self] in
-                    let result: Result<X11DisplayConfiguration, Error>
-                    do { result = .success(try await display.start()) }
-                    catch { result = .failure(error) }
-                    guard let self, self.generation == token else { return }
-                    self.x11Preparation = nil
-                    switch result {
-                    case .success(let display): self.startSSH(terminal, x11Display: display)
-                    case .failure(let error): self.finish(error.localizedDescription)
-                    }
-                }
             } else {
                 startSSH(terminal)
             }
@@ -151,15 +128,13 @@ final class TerminalSession: Identifiable {
         }
     }
 
-    private func startSSH(_ terminal: LocalProcessTerminalView, x11Display: X11DisplayConfiguration? = nil) {
+    private func startSSH(_ terminal: LocalProcessTerminalView) {
         do {
-            let invocation = try ssh.terminalInvocation(for: host, x11Display: x11Display)
-            sshInvocation = invocation
+            let invocation = try ssh.terminalInvocation(for: host)
             let environment = invocation.environment(Self.childEnvironment)
             terminal.startProcess(executable: OpenSSH.executable, args: invocation.arguments,
                                   environment: environment.environmentEntries)
             if terminal.process.running {
-                invocation.startPasswordPrompts(for: terminal.process.shellPid)
                 state = .running
             } else {
                 finish(String(localized: "Could not start the terminal process."))
@@ -169,11 +144,12 @@ final class TerminalSession: Identifiable {
         }
     }
 
-    func reconnect(to profile: HostProfile, theme: TerminalTheme, font: TerminalFontPreferences) {
+    func reconnect(to profile: HostProfile, theme: TerminalTheme, font: TerminalFontPreferences,
+                   cursor: TerminalCursorPreferences) {
         stop()
         host = profile
         title = host.kind == .local ? String(localized: "Shell") : host.name
-        view = Self.makeView(for: host, theme: theme, font: font)
+        view = Self.makeView(for: host, theme: theme, font: font, cursor: cursor)
         message = nil
         state = .ready
         start()
@@ -181,12 +157,7 @@ final class TerminalSession: Identifiable {
 
     func stop() {
         generation = UUID()
-        x11Preparation?.cancel()
-        x11Preparation = nil
-        x11Display?.stop()
-        x11Display = nil
         if let terminal = view as? LocalProcessTerminalView { terminal.terminate() }
-        sshInvocation = nil
         serial?.close()
         serial = nil
         telnet?.close()
@@ -196,9 +167,6 @@ final class TerminalSession: Identifiable {
     }
 
     private func finish(_ detail: String?) {
-        sshInvocation = nil
-        x11Display?.stop()
-        x11Display = nil
         serial?.close()
         serial = nil
         telnet?.close()
@@ -216,7 +184,8 @@ final class TerminalSession: Identifiable {
         return variables
     }
 
-    private static func makeView(for host: HostProfile, theme: TerminalTheme, font: TerminalFontPreferences) -> TerminalView {
+    private static func makeView(for host: HostProfile, theme: TerminalTheme, font: TerminalFontPreferences,
+                                 cursor: TerminalCursorPreferences) -> TerminalView {
         let frame = NSRect(x: 0, y: 0, width: 800, height: 500)
         let view: TerminalView
         switch host.kind {
@@ -226,6 +195,7 @@ final class TerminalSession: Identifiable {
         view.scrollerStyle = .legacy
         font.apply(to: view)
         theme.apply(to: view)
+        cursor.apply(to: view)
         return view
     }
 }

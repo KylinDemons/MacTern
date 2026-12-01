@@ -7,6 +7,44 @@
     "—" : {
       "shouldTranslate" : false
     },
+    "%lld device groups" : {
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld device group"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld device groups"
+                }
+              }
+            }
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld 个设备组"
+          }
+        }
+      }
+    },
+    "/24 or 255.255.255.0" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "/24 或 255.255.255.0"
+          }
+        }
+      }
+    },
     "%@ · %@" : {
       "localizations" : {
         "zh-Hans" : {
@@ -43,6 +81,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "%@ · 最新"
+          }
+        }
+      }
+    },
+    "%@ · port %@" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ · 端口 %@"
           }
         }
       }
@@ -128,6 +176,7 @@
       }
     },
     "%@ of %@" : {
+      "extractionState" : "stale",
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
@@ -178,12 +227,33 @@
         }
       }
     },
+    "%@ used of %@" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "已用 %1$@ / 共 %2$@"
+          }
+        }
+      }
+    },
     "%@ W" : {
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "%@ 瓦"
+          }
+        }
+      }
+    },
+    "%@: " : {
+      "comment" : "A connection summary label before its value.",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@："
           }
         }
       }
@@ -342,6 +412,16 @@
         }
       }
     },
+    "%lld ms" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld 毫秒"
+          }
+        }
+      }
+    },
     "%lld open" : {
       "localizations" : {
         "zh-Hans" : {
@@ -473,16 +553,6 @@
     "8" : {
       "shouldTranslate" : false
     },
-    "/24 or 255.255.255.0" : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "/24 或 255.255.255.0"
-          }
-        }
-      }
-    },
     "192.168.1.42 or 192.168.1.42/24" : {
       "localizations" : {
         "zh-Hans" : {
@@ -509,6 +579,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "电源供电"
+          }
+        }
+      }
+    },
+    "Accept and Update" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "接受并更新"
           }
         }
       }
@@ -613,6 +693,16 @@
         }
       }
     },
+    "Animate Large Cursor Movements" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "大幅移动时使用动画"
+          }
+        }
+      }
+    },
     "Antialiasing" : {
       "localizations" : {
         "zh-Hans" : {
@@ -669,6 +759,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "每次询问"
+          }
+        }
+      }
+    },
+    "Authenticate" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "身份验证"
           }
         }
       }
@@ -834,6 +934,36 @@
         }
       }
     },
+    "Blink Cursor" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "光标闪烁"
+          }
+        }
+      }
+    },
+    "Blink Timing" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "闪烁时序"
+          }
+        }
+      }
+    },
+    "Block Cursor" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "方块"
+          }
+        }
+      }
+    },
     "Bold" : {
       "localizations" : {
         "zh-Hans" : {
@@ -920,6 +1050,26 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "取消"
+          }
+        }
+      }
+    },
+    "Cancel Connection" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "取消连接"
+          }
+        }
+      }
+    },
+    "Cancelled" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "已取消"
           }
         }
       }
@@ -1125,6 +1275,16 @@
         }
       }
     },
+    "Clear Terminal" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "清空终端"
+          }
+        }
+      }
+    },
     "Close" : {
       "localizations" : {
         "zh-Hans" : {
@@ -1205,6 +1365,16 @@
         }
       }
     },
+    "Completed" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "已完成"
+          }
+        }
+      }
+    },
     "Composition" : {
       "localizations" : {
         "zh-Hans" : {
@@ -1225,6 +1395,16 @@
         }
       }
     },
+    "Configure Blink…" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "配置闪烁…"
+          }
+        }
+      }
+    },
     "Confirm" : {
       "localizations" : {
         "zh-Hans" : {
@@ -1241,6 +1421,91 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "连接"
+          }
+        }
+      }
+    },
+    "Connect in Terminal" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "在终端中连接"
+          }
+        }
+      }
+    },
+    "Connect in Terminal and verify your identity before using this SSH connection." : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "请先在终端中连接并验证身份，然后再使用此 SSH 连接。"
+          }
+        }
+      }
+    },
+    "connect to “%@”" : {
+      "comment" : "Fragment without final punctuation for the macOS authentication dialog title.",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "连接到「%@」"
+          }
+        }
+      }
+    },
+    "Connect to Host" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "连接主机"
+          }
+        }
+      }
+    },
+    "Connect to Host to Refresh" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "连接主机以刷新"
+          }
+        }
+      }
+    },
+    "Connect to server" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "连接服务器"
+          }
+        }
+      }
+    },
+    "Connect to the host to read its system information." : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "连接主机后显示系统信息。"
+          }
+        }
+      }
+    },
+    "Connect to the host to use its SSH tools." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "连接主机后即可使用其 SSH 工具。"
           }
         }
       }
@@ -1275,12 +1540,55 @@
         }
       }
     },
+    "Connection cancelled" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "连接已取消"
+          }
+        }
+      }
+    },
+    "Connection cancelled." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "连接已取消。"
+          }
+        }
+      }
+    },
     "Connection check failed" : {
+      "extractionState" : "stale",
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "连接检查失败"
+          }
+        }
+      }
+    },
+    "Connection Details" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "连接详情"
+          }
+        }
+      }
+    },
+    "Connection failed" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "连接失败"
           }
         }
       }
@@ -1315,12 +1623,42 @@
         }
       }
     },
+    "Container" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "容器"
+          }
+        }
+      }
+    },
     "Containers" : {
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "容器"
+          }
+        }
+      }
+    },
+    "Continue" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "继续"
+          }
+        }
+      }
+    },
+    "Continue Once" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "仅本次继续"
           }
         }
       }
@@ -1335,12 +1673,52 @@
         }
       }
     },
+    "Copy" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "复制"
+          }
+        }
+      }
+    },
     "Copy Checksum" : {
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "复制校验值"
+          }
+        }
+      }
+    },
+    "Copy Log" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "复制日志"
+          }
+        }
+      }
+    },
+    "Copy MD5" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "复制 MD5"
+          }
+        }
+      }
+    },
+    "Copy SHA256" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "复制 SHA256"
           }
         }
       }
@@ -1415,6 +1793,26 @@
         }
       }
     },
+    "Could not prepare SSH authentication." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "无法准备 SSH 身份验证。"
+          }
+        }
+      }
+    },
+    "Could not prepare the shared SSH connection." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "无法准备共享 SSH 连接。"
+          }
+        }
+      }
+    },
     "Could not prepare the SSH jump host chain." : {
       "localizations" : {
         "zh-Hans" : {
@@ -1441,6 +1839,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "无法读取串口设置"
+          }
+        }
+      }
+    },
+    "Could not record the change to the saved SSH password." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "无法记录对已保存 SSH 密码的更改。"
           }
         }
       }
@@ -1535,6 +1943,16 @@
         }
       }
     },
+    "Couldn’t resolve the hostname." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "无法解析主机名。"
+          }
+        }
+      }
+    },
     "CPU" : {
       "localizations" : {
         "zh-Hans" : {
@@ -1555,12 +1973,12 @@
         }
       }
     },
-    "Couldn’t resolve the hostname." : {
+    "CPU Virtualization" : {
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "无法解析主机名。"
+            "value" : "CPU 虚拟化"
           }
         }
       }
@@ -1595,12 +2013,42 @@
         }
       }
     },
+    "Current Fingerprint" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "当前指纹"
+          }
+        }
+      }
+    },
     "Current Wi-Fi transmit link rate reported by macOS." : {
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "macOS 报告的当前 Wi-Fi 发送链路速率。"
+          }
+        }
+      }
+    },
+    "Cursor Shadow" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "光标阴影"
+          }
+        }
+      }
+    },
+    "Cursor Shape" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "光标形状"
           }
         }
       }
@@ -1631,6 +2079,86 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "数据位"
+          }
+        }
+      }
+    },
+    "Default DMA Passthrough" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "默认 DMA 旁路"
+          }
+        }
+      }
+    },
+    "Default DMA Translation" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "默认 DMA 地址转换"
+          }
+        }
+      }
+    },
+    "Delete Keychain Items" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "删除钥匙串信息"
+          }
+        }
+      }
+    },
+    "Delete MacTern’s Keychain Items?" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "删除 MacTern 在系统钥匙串中的信息？"
+          }
+        }
+      }
+    },
+    "Delete MacTern’s Keychain Items…" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "删除 MacTern 在系统钥匙串中的信息…"
+          }
+        }
+      }
+    },
+    "Deleting Keychain items…" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "正在删除钥匙串信息…"
+          }
+        }
+      }
+    },
+    "Desktop Environment" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "桌面环境"
+          }
+        }
+      }
+    },
+    "Detected" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "已检测到"
           }
         }
       }
@@ -1675,6 +2203,16 @@
         }
       }
     },
+    "Disabled in KVM" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "KVM 中已关闭"
+          }
+        }
+      }
+    },
     "Disconnected" : {
       "localizations" : {
         "zh-Hans" : {
@@ -1715,6 +2253,16 @@
         }
       }
     },
+    "Disks" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "磁盘"
+          }
+        }
+      }
+    },
     "Dismiss" : {
       "localizations" : {
         "zh-Hans" : {
@@ -1731,6 +2279,26 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "此主机上无法使用 Docker 和 Podman。"
+          }
+        }
+      }
+    },
+    "Docker Engine" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Docker 引擎"
+          }
+        }
+      }
+    },
+    "Done" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "完成"
           }
         }
       }
@@ -1781,6 +2349,46 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "双工模式"
+          }
+        }
+      }
+    },
+    "Ease In" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "缓入"
+          }
+        }
+      }
+    },
+    "Ease In and Out" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "缓入缓出"
+          }
+        }
+      }
+    },
+    "Ease Out" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "缓出"
+          }
+        }
+      }
+    },
+    "Easing" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "缓动曲线"
           }
         }
       }
@@ -1851,6 +2459,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "已启用"
+          }
+        }
+      }
+    },
+    "Enabled in KVM" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "KVM 中已启用"
           }
         }
       }
@@ -2155,6 +2773,36 @@
         }
       }
     },
+    "Fade In" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "淡入时长"
+          }
+        }
+      }
+    },
+    "Fade Out" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "淡出时长"
+          }
+        }
+      }
+    },
+    "Failed" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "失败"
+          }
+        }
+      }
+    },
     "Fanless" : {
       "localizations" : {
         "zh-Hans" : {
@@ -2241,6 +2889,26 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "查找"
+          }
+        }
+      }
+    },
+    "Find…" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "查找…"
+          }
+        }
+      }
+    },
+    "Firmware and Security" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "固件与安全"
           }
         }
       }
@@ -2396,12 +3064,32 @@
         }
       }
     },
+    "Graphical Session" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "图形会话"
+          }
+        }
+      }
+    },
     "Half Duplex" : {
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "半双工"
+          }
+        }
+      }
+    },
+    "Hardware" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "硬件"
           }
         }
       }
@@ -2446,6 +3134,26 @@
         }
       }
     },
+    "Hidden Hold" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "隐藏停留时长"
+          }
+        }
+      }
+    },
+    "Hide Cursor When Unfocused" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "失去键盘焦点时隐藏"
+          }
+        }
+      }
+    },
     "Hop %lld" : {
       "localizations" : {
         "zh-Hans" : {
@@ -2477,11 +3185,22 @@
       }
     },
     "Host details are unavailable." : {
+      "extractionState" : "stale",
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "无法读取主机信息。"
+          }
+        }
+      }
+    },
+    "Host Fingerprint Changed" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "主机指纹已变更"
           }
         }
       }
@@ -2492,6 +3211,32 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "主机名"
+          }
+        }
+      }
+    },
+    "Host Type" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "主机类型"
+          }
+        }
+      }
+    },
+    "host.inventory.none" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "None"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "无"
           }
         }
       }
@@ -2566,6 +3311,16 @@
         }
       }
     },
+    "Import…" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "导入…"
+          }
+        }
+      }
+    },
     "Importing Checksum File" : {
       "localizations" : {
         "zh-Hans" : {
@@ -2576,12 +3331,12 @@
         }
       }
     },
-    "Import…" : {
+    "In Progress" : {
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "导入…"
+            "value" : "进行中"
           }
         }
       }
@@ -2632,6 +3387,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "接口 CRC 错误（C7）"
+          }
+        }
+      }
+    },
+    "IOMMU" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "IOMMU"
           }
         }
       }
@@ -2692,6 +3457,16 @@
         }
       }
     },
+    "Kernel Boot Option Requests IOMMU Off" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "内核启动参数指定关闭 IOMMU"
+          }
+        }
+      }
+    },
     "Keyboard-Interactive" : {
       "localizations" : {
         "zh-Hans" : {
@@ -2702,12 +3477,42 @@
         }
       }
     },
+    "Keychain" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "钥匙串"
+          }
+        }
+      }
+    },
     "Kind" : {
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "种类"
+          }
+        }
+      }
+    },
+    "KVM Acceleration" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "KVM 加速"
+          }
+        }
+      }
+    },
+    "KVM Nesting Setting Unknown" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "KVM 嵌套设置未知"
           }
         }
       }
@@ -2812,6 +3617,26 @@
         }
       }
     },
+    "Linear" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "线性"
+          }
+        }
+      }
+    },
+    "Linux Kernel" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Linux 内核"
+          }
+        }
+      }
+    },
     "Linux system metrics over SSH" : {
       "localizations" : {
         "zh-Hans" : {
@@ -2823,6 +3648,7 @@
       }
     },
     "Live Metrics" : {
+      "extractionState" : "stale",
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
@@ -2924,6 +3750,7 @@
       }
     },
     "Logical Cores" : {
+      "extractionState" : "stale",
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
@@ -2959,6 +3786,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "仅回环"
+          }
+        }
+      }
+    },
+    "macOS could not verify your identity." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "macOS 无法验证你的身份。"
           }
         }
       }
@@ -3002,6 +3839,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "本次授权用于读取其他用户或受保护进程的端口信息。"
+          }
+        }
+      }
+    },
+    "MacTern’s Keychain items were deleted." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "已删除 MacTern 在系统钥匙串中的信息。"
           }
         }
       }
@@ -3077,6 +3924,7 @@
       }
     },
     "Metrics unavailable" : {
+      "extractionState" : "stale",
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
@@ -3092,6 +3940,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "不匹配"
+          }
+        }
+      }
+    },
+    "Mixed Default DMA Domains" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "默认 DMA 域模式混合"
           }
         }
       }
@@ -3122,6 +3980,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "监控"
+          }
+        }
+      }
+    },
+    "Motherboard" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "主板"
           }
         }
       }
@@ -3262,6 +4130,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "暂无%@"
+          }
+        }
+      }
+    },
+    "No CPU Virtualization Extensions Detected" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "未检测到 CPU 虚拟化扩展"
           }
         }
       }
@@ -3416,6 +4294,27 @@
         }
       }
     },
+    "Not connected" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "尚未连接"
+          }
+        }
+      }
+    },
+    "Not Detected" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "未检测到"
+          }
+        }
+      }
+    },
     "Not Supported" : {
       "localizations" : {
         "zh-Hans" : {
@@ -3486,6 +4385,16 @@
         }
       }
     },
+    "Only in Interactive Apps" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "仅在交互式应用中"
+          }
+        }
+      }
+    },
     "Only regular files can be checksummed." : {
       "localizations" : {
         "zh-Hans" : {
@@ -3542,6 +4451,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "打开已保存的串口设备以启动控制台会话。"
+          }
+        }
+      }
+    },
+    "OpenSSH Log" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "OpenSSH 日志"
           }
         }
       }
@@ -3616,6 +4535,16 @@
         }
       }
     },
+    "Paste" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "粘贴"
+          }
+        }
+      }
+    },
     "Paste a checksum" : {
       "localizations" : {
         "zh-Hans" : {
@@ -3632,6 +4561,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "峰值"
+          }
+        }
+      }
+    },
+    "Pending" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "等待中"
           }
         }
       }
@@ -3672,6 +4611,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "物理磁盘"
+          }
+        }
+      }
+    },
+    "Physical Machine" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "物理机"
           }
         }
       }
@@ -3776,6 +4725,26 @@
         }
       }
     },
+    "Prepare connection" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "初始化配置"
+          }
+        }
+      }
+    },
+    "Preparing SSH connection to %@…" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "正在准备连接到 %@…"
+          }
+        }
+      }
+    },
     "Previous" : {
       "localizations" : {
         "zh-Hans" : {
@@ -3857,6 +4826,7 @@
       }
     },
     "Reachable" : {
+      "extractionState" : "stale",
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
@@ -3882,6 +4852,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "已以管理员身份读取"
+          }
+        }
+      }
+    },
+    "Read host information" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "读取主机信息"
           }
         }
       }
@@ -4042,6 +5022,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "正则表达式"
+          }
+        }
+      }
+    },
+    "Registered Without Device Groups" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "已注册，未检测到设备组"
           }
         }
       }
@@ -4216,6 +5206,36 @@
         }
       }
     },
+    "Restore Defaults" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "恢复默认值"
+          }
+        }
+      }
+    },
+    "Retrying with the confirmed host fingerprint." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "正在使用已确认的主机指纹重新连接。"
+          }
+        }
+      }
+    },
+    "Reusing the SSH connection." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "正在复用 SSH 连接。"
+          }
+        }
+      }
+    },
     "Rotation Rate" : {
       "localizations" : {
         "zh-Hans" : {
@@ -4242,6 +5262,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "无法读取已保存的连接。原始数据仍保留。"
+          }
+        }
+      }
+    },
+    "Saved Fingerprint" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "已保存的指纹"
           }
         }
       }
@@ -4326,6 +5356,26 @@
         }
       }
     },
+    "Secure Boot" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "安全启动"
+          }
+        }
+      }
+    },
+    "Security" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "安全"
+          }
+        }
+      }
+    },
     "Select a device" : {
       "localizations" : {
         "zh-Hans" : {
@@ -4372,6 +5422,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "请选择用户证书及对应的私钥，也可以通过 SSH 代理提供私钥。"
+          }
+        }
+      }
+    },
+    "Select All" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "全选"
           }
         }
       }
@@ -4556,6 +5616,26 @@
         }
       }
     },
+    "Smooth Blink" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "平滑闪烁"
+          }
+        }
+      }
+    },
+    "Smooth Typing Animation" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "平滑输入动画"
+          }
+        }
+      }
+    },
     "Specific Address" : {
       "localizations" : {
         "zh-Hans" : {
@@ -4578,6 +5658,46 @@
     },
     "SSH" : {
       "shouldTranslate" : false
+    },
+    "SSH Connection Details" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "SSH 连接详情"
+          }
+        }
+      }
+    },
+    "SSH exited with status %d." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "SSH 已退出，状态码为 %d。"
+          }
+        }
+      }
+    },
+    "SSH handshake" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "SSH 握手"
+          }
+        }
+      }
+    },
+    "SSH Response" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "SSH 验证响应"
+          }
+        }
+      }
     },
     "Start an X11 app in a new SSH terminal to open its window in MacTern. The server must allow X11 forwarding." : {
       "localizations" : {
@@ -4690,7 +5810,6 @@
       }
     },
     "Swap" : {
-      "extractionState" : "stale",
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
@@ -4716,6 +5835,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "同步软件界面外观"
+          }
+        }
+      }
+    },
+    "System" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "系统"
           }
         }
       }
@@ -4769,6 +5898,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "终端"
+          }
+        }
+      }
+    },
+    "Terminal Cursor" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "终端光标"
           }
         }
       }
@@ -4893,6 +6032,16 @@
         }
       }
     },
+    "The connection changed while you were verifying your identity. Try again." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "验证身份期间连接配置已更改，请重试。"
+          }
+        }
+      }
+    },
     "The host did not return system information." : {
       "localizations" : {
         "zh-Hans" : {
@@ -4939,6 +6088,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "清单只包含成功计算出校验值的文件。"
+          }
+        }
+      }
+    },
+    "The previous fingerprint could not be read." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "无法读取先前保存的指纹。"
           }
         }
       }
@@ -5003,6 +6162,16 @@
         }
       }
     },
+    "The server presented a different SSH host key. A changed key can indicate interception. Verify the new SHA256 fingerprint with your server administrator before continuing." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "服务器提供了不同的 SSH 主机密钥。指纹变更可能意味着连接遭到拦截。请向服务器管理员核对新的 SHA256 指纹，再继续连接。"
+          }
+        }
+      }
+    },
     "The SFTP server did not respond in time." : {
       "localizations" : {
         "zh-Hans" : {
@@ -5053,6 +6222,16 @@
         }
       }
     },
+    "The SSH response must be under 1,023 UTF-8 bytes with no line breaks or null characters." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "SSH 验证响应的 UTF-8 长度须小于 1,023 字节，且不能包含换行符或空字符。"
+          }
+        }
+      }
+    },
     "The Telnet connection timed out." : {
       "localizations" : {
         "zh-Hans" : {
@@ -5093,6 +6272,16 @@
         }
       }
     },
+    "This host key has not been saved. Verify the SHA256 fingerprint with your server administrator before continuing." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "尚未保存此主机的密钥。请向服务器管理员核对 SHA256 指纹，再继续连接。"
+          }
+        }
+      }
+    },
     "This Mac" : {
       "localizations" : {
         "zh-Hans" : {
@@ -5103,12 +6292,32 @@
         }
       }
     },
+    "This permanently deletes the credentials MacTern saved in the system Keychain, including SSH login passwords. Your saved connections and private key files are kept. You may need to enter passwords again." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "此操作会永久删除 MacTern 保存在系统钥匙串中的凭据，包括 SSH 登录密码。已保存的连接和私钥文件会保留。下次连接时可能需要重新输入密码。"
+          }
+        }
+      }
+    },
     "This process has already exited." : {
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "此进程已退出。"
+          }
+        }
+      }
+    },
+    "This profile now uses a custom OpenSSH host key provider." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "此连接现已使用自定义 OpenSSH 主机密钥提供程序。"
           }
         }
       }
@@ -5193,12 +6402,32 @@
         }
       }
     },
+    "TPM" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "TPM"
+          }
+        }
+      }
+    },
     "Trend" : {
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "趋势"
+          }
+        }
+      }
+    },
+    "Trust and Save" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "信任并保存"
           }
         }
       }
@@ -5223,6 +6452,47 @@
         }
       }
     },
+    "turn off identity verification for new connections" : {
+      "comment" : "Fragment without final punctuation for the macOS authentication dialog title.",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "关闭连接前的身份验证"
+          }
+        }
+      }
+    },
+    "UEFI %lld-bit" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld 位 UEFI"
+          }
+        }
+      }
+    },
+    "UEFI Boot Not Detected" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "未检测到 UEFI 启动"
+          }
+        }
+      }
+    },
+    "UEFI Firmware" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "UEFI 固件"
+          }
+        }
+      }
+    },
     "Ultra Light" : {
       "localizations" : {
         "zh-Hans" : {
@@ -5243,12 +6513,32 @@
         }
       }
     },
+    "Unavailable with Current CPU Configuration" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "当前 CPU 配置下不可用"
+          }
+        }
+      }
+    },
     "Uncorrectable Sectors (C6)" : {
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "不可纠正扇区（C6）"
+          }
+        }
+      }
+    },
+    "Underline" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "下划线"
           }
         }
       }
@@ -5269,6 +6559,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "磁盘类型未知"
+          }
+        }
+      }
+    },
+    "Unknown Type" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "类型未知"
           }
         }
       }
@@ -5393,6 +6693,16 @@
         }
       }
     },
+    "Use Touch ID, Apple Watch, or your Mac login password before opening a new SSH or Telnet connection." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "新建 SSH 或 Telnet 连接前，使用 Touch ID、Apple Watch 或 Mac 登录密码验证身份。"
+          }
+        }
+      }
+    },
     "User" : {
       "localizations" : {
         "zh-Hans" : {
@@ -5453,6 +6763,86 @@
         }
       }
     },
+    "Verify Host Fingerprint" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "验证主机指纹"
+          }
+        }
+      }
+    },
+    "Verify Identity Before Connecting" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "连接前验证身份"
+          }
+        }
+      }
+    },
+    "Vertical Bar" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "竖线"
+          }
+        }
+      }
+    },
+    "Virtual Disk" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "虚拟磁盘"
+          }
+        }
+      }
+    },
+    "Virtual Machine" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "虚拟机"
+          }
+        }
+      }
+    },
+    "Virtualization Extensions Exposed by the Hypervisor" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "上层已开放虚拟化扩展"
+          }
+        }
+      }
+    },
+    "Virtualization Extensions Not Exposed by the Hypervisor" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "上层未开放虚拟化扩展"
+          }
+        }
+      }
+    },
+    "Visible Hold" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "可见停留时长"
+          }
+        }
+      }
+    },
     "Volume Name" : {
       "extractionState" : "stale",
       "localizations" : {
@@ -5460,6 +6850,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "宗卷名称"
+          }
+        }
+      }
+    },
+    "Wait for MacTern to finish clearing its Keychain items." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "请等待 MacTern 清理完钥匙串信息。"
           }
         }
       }
@@ -5604,6 +7004,16 @@
         }
       }
     },
+    "X11 · %@" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "X11 · %@"
+          }
+        }
+      }
+    },
     "X11 Cookie Mode" : {
       "localizations" : {
         "zh-Hans" : {
@@ -5620,16 +7030,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "X11 转发"
-          }
-        }
-      }
-    },
-    "X11 · %@" : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "X11 · %@"
           }
         }
       }

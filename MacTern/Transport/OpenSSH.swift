@@ -1,6 +1,7 @@
 import CryptoKit
 import Darwin
 import Foundation
+import os
 
 struct SSHInvocation: Sendable {
     let arguments: [String]
@@ -8,10 +9,12 @@ struct SSHInvocation: Sendable {
     fileprivate let hopPrompts: [SSHPasswordPrompt]
     fileprivate let proxyScripts: SSHProxyScripts?
     fileprivate let x11Display: X11DisplayConfiguration?
+    fileprivate var diagnostic: SSHDiagnosticAttempt? = nil
 
     func environment(_ base: [String: String]) -> [String: String] {
         var environment = passwordPrompt?.environment(base) ?? base
         x11Display?.apply(to: &environment)
+        if diagnostic != nil { environment["LC_ALL"] = "C" }
         return environment
     }
 
@@ -26,9 +29,11 @@ final class OpenSSH: Sendable {
 
     private let configurationFile: URL?
     private let controlDirectory: URL?
+    private let verification: OSAllocatedUnfairLock<UUID?>
 
-    init(configurationFile: URL? = nil) {
+    init(configurationFile: URL? = nil, requiresVerification: Bool = false) {
         self.configurationFile = configurationFile
+        verification = OSAllocatedUnfairLock(initialState: requiresVerification ? UUID() : nil)
         let directory = FileManager.default.temporaryDirectory
             .appendingPathComponent("mt-\(UUID().uuidString.prefix(8))", isDirectory: true)
         do {
@@ -42,17 +47,31 @@ final class OpenSSH: Sendable {
         }
     }
 
-    func terminalInvocation(for host: HostProfile, x11Display: X11DisplayConfiguration? = nil) throws -> SSHInvocation {
-        try invocation(for: host, interactive: true, x11Display: x11Display)
+    var verificationGeneration: UUID? { verification.withLock { $0 } }
+
+    func setVerificationRequired(_ required: Bool) {
+        verification.withLock { generation in
+            if required != (generation != nil) { generation = required ? UUID() : nil }
+        }
+    }
+
+    func terminalInvocation(for host: HostProfile) throws -> SSHInvocation {
+        let path = try sharedPath(for: host)
+        // Keep the profile's shell options, but never allow this channel to authenticate independently.
+        var args = reuseArguments(path) + ["-tt", "-o", "SessionType=default", "-o", "ForkAfterAuthentication=no"]
+        if let configurationFile { args += ["-F", configurationFile.path] }
+        args += host.sshX11Mode == nil ? ["-x"] : ["-X"]
+        args += endpointArguments(for: host) + ["--", host.address]
+        return SSHInvocation(arguments: args, passwordPrompt: nil, hopPrompts: [], proxyScripts: nil, x11Display: nil)
     }
 
     func sftpInvocation(for host: HostProfile) throws -> SSHInvocation {
-        try invocation(for: host, interactive: false, subsystem: true, command: "sftp")
+        try commandInvocation(on: host, command: "sftp", subsystem: true)
     }
 
     func run(_ command: String, on host: HostProfile, unavailableMessage: String? = nil) async throws -> String {
         if let message = host.validationMessage { throw MacTernError(message: message) }
-        let invocation = try invocation(for: host, interactive: false, command: command)
+        let invocation = try commandInvocation(on: host, command: command)
         let output = try await CommandRunner.run(Self.executable, arguments: invocation.arguments,
                                                  sshInvocation: invocation)
         if output.status == 64, let unavailableMessage {
@@ -61,56 +80,129 @@ final class OpenSSH: Sendable {
         return try output.checkedText()
     }
 
-    func shutdown(_ hosts: [HostProfile]) {
-        guard let controlDirectory else { return }
-        // Ask existing mux masters to exit before removing their private sockets.
-        for host in hosts where host.kind == .ssh {
-            guard let path = controlPath(for: host), FileManager.default.fileExists(atPath: path) else { continue }
-            let process = Process()
-            process.executableURL = URL(fileURLWithPath: Self.executable)
-            process.arguments = ["-F", "/dev/null", "-S", path, "-O", "exit", "--", "localhost"]
-            process.standardInput = FileHandle.nullDevice
-            process.standardOutput = FileHandle.nullDevice
-            process.standardError = FileHandle.nullDevice
-            if (try? process.run()) != nil { process.waitUntilExit() }
+    func isConnected(to host: HostProfile) async -> Bool {
+        guard let path = try? sharedPath(for: host) else { return false }
+        return await checkMaster(at: path)
+    }
+
+    func connect(_ host: HostProfile, approval: UUID?, attempt: SSHDiagnosticAttempt,
+                 x11Display: X11DisplayConfiguration?, progress: @escaping @Sendable (String) -> Void) async throws -> CommandOutput {
+        if let message = host.validationMessage { throw MacTernError(message: message) }
+        guard approval == verificationGeneration else { throw Self.connectionRequired }
+        guard let controlDirectory, let path = controlPath(for: host, generation: approval) else {
+            throw MacTernError(message: String(localized: "Could not prepare the shared SSH connection."))
         }
+        if FileManager.default.fileExists(atPath: path) {
+            let check = try await CommandRunner.run(Self.executable, arguments: controlArguments(path, operation: "check"),
+                                                     timeout: 2)
+            if check.status == 0 { return check }
+            try Task.checkCancellation()
+            try? FileManager.default.removeItem(atPath: path)
+        }
+
+        let configuration = try masterInvocation(for: host, path: path, attempt: attempt,
+                                                 x11Display: x11Display, configOnly: true)
+        let evaluated = try await CommandRunner.run(Self.executable, arguments: ["-G"] + configuration.arguments,
+                                                    sshInvocation: configuration)
+        guard evaluated.status == 0 else { return evaluated }
+        let options = try evaluated.checkedText().split(whereSeparator: \.isNewline)
+        let hasHostKeyProvider = options.contains {
+            $0.hasPrefix("knownhostscommand ") && $0 != "knownhostscommand none"
+        }
+        try attempt.prepareHostKeys(in: controlDirectory, usingOpenSSHProvider: hasHostKeyProvider)
+        try Task.checkCancellation()
+        guard approval == verificationGeneration else { throw Self.connectionRequired }
+        let invocation = try masterInvocation(for: host, path: path, attempt: attempt, x11Display: x11Display)
+        let logFile = controlDirectory.appendingPathComponent("log-\(UUID().uuidString)")
+        do {
+            let output = try await CommandRunner.run(Self.executable, arguments: invocation.arguments, timeout: 180,
+                                                     sshInvocation: invocation, stderrLine: progress, stderrFile: logFile)
+            try Task.checkCancellation()
+            if output.status == 0 {
+                guard approval == verificationGeneration, await checkMaster(at: path) else {
+                    throw Self.connectionRequired
+                }
+            }
+            return output
+        } catch {
+            endMaster(at: path)
+            throw error
+        }
+    }
+
+    func disconnect(_ host: HostProfile) {
+        if let path = controlPath(for: host, generation: verificationGeneration) { endMaster(at: path) }
+    }
+
+    func disconnectAll(wait: Bool = false) {
+        guard let controlDirectory else { return }
+        let sockets = (try? FileManager.default.contentsOfDirectory(atPath: controlDirectory.path)) ?? []
+        for socket in sockets where socket.hasPrefix("c-") {
+            endMaster(at: controlDirectory.appendingPathComponent(socket).path, wait: wait)
+        }
+    }
+
+    private func endMaster(at path: String, wait: Bool = false) {
+        guard FileManager.default.fileExists(atPath: path) else { return }
+        let process = Process()
+        process.executableURL = URL(fileURLWithPath: Self.executable)
+        process.arguments = controlArguments(path, operation: "exit")
+        process.standardInput = FileHandle.nullDevice
+        process.standardOutput = FileHandle.nullDevice
+        process.standardError = FileHandle.nullDevice
+        if (try? process.run()) != nil, wait { process.waitUntilExit() }
+    }
+
+    private func checkMaster(at path: String) async -> Bool {
+        let output = try? await CommandRunner.run(Self.executable, arguments: controlArguments(path, operation: "check"),
+                                                  timeout: 2)
+        return output?.status == 0
+    }
+
+    private func controlArguments(_ path: String, operation: String) -> [String] {
+        ["-F", "/dev/null", "-S", path, "-O", operation, "--", "localhost"]
+    }
+
+    func shutdown() {
+        guard let controlDirectory else { return }
+        disconnectAll(wait: true)
         try? FileManager.default.removeItem(at: controlDirectory)
     }
 
-    private func controlPath(for host: HostProfile) -> String? {
+    private func controlPath(for host: HostProfile, generation: UUID?) -> String? {
         guard let controlDirectory else { return nil }
-        // A different endpoint/configuration must never pick up the old master.
+        let identity = [Self.profileIdentity(host), generation?.uuidString ?? ""].joined(separator: "\u{0}")
+        let path = controlDirectory.appendingPathComponent("c-\(SHA256Digest.shortHex(for: identity))").path
+        // OpenSSH appends a temporary suffix while creating its control listener.
+        return path.utf8.count + 17 < 104 ? path : nil
+    }
+
+    static func profileIdentity(_ host: HostProfile) -> String {
         let hops = host.jumpChain.flatMap { hop -> [String] in
             switch hop {
             case .legacy(let value): return ["legacy", value]
             case .profile(let id): return ["profile"] + (host.jumpProfiles[id].map(endpointIdentity) ?? [id.uuidString])
             }
         }
-        // A mux master owns the display and the trust level for all of its X11 channels.
         let destination = endpointIdentity(host) + [host.sshX11Mode?.rawValue ?? ""]
-        let digest = SHA256Digest.shortHex(for: (destination + hops).joined(separator: "\u{0}"))
-        let path = controlDirectory.appendingPathComponent(digest).path
-        // OpenSSH appends a temporary suffix while creating its control listener.
-        return path.utf8.count + 17 < 104 ? path : nil
+        return SHA256Digest.shortHex(for: ([host.kind.rawValue] + destination + hops).joined(separator: "\u{0}"))
     }
 
-    private func endpointIdentity(_ host: HostProfile) -> [String] {
+    private static func endpointIdentity(_ host: HostProfile) -> [String] {
         let auth = host.authentication
         return [host.id.uuidString, host.address, host.user, host.port.map(String.init) ?? "",
                 host.identityPath, auth.method.rawValue, auth.promptOrder.rawValue,
-                auth.certificatePath, host.sshPasswordID?.uuidString ?? ""]
+                auth.certificatePath, host.sshPasswordID?.uuidString ?? "", auth.passwordRevision?.uuidString ?? ""]
     }
 
-    private func invocation(for host: HostProfile, interactive: Bool, subsystem: Bool = false,
-                            command: String? = nil, x11Display: X11DisplayConfiguration? = nil) throws -> SSHInvocation {
-        let x11Mode = interactive ? host.sshX11Mode : nil
-        if x11Mode != nil, x11Display == nil {
-            throw MacTernError(message: String(localized: "The MacTern X11 display could not start."))
-        }
-        let prompt = passwordPrompt(for: host, interactive: interactive)
-        let authentication = host.authentication
-        var args = connectionArguments(hasPassword: prompt != nil)
-        if let x11Mode, let x11Display {
+    private func masterInvocation(for host: HostProfile, path: String, attempt: SSHDiagnosticAttempt,
+                                  x11Display: X11DisplayConfiguration?, configOnly: Bool = false) throws -> SSHInvocation {
+        let prompt = configOnly ? nil : try passwordPrompt(for: host, diagnostic: attempt)
+        var args = attempt.arguments + connectionArguments(hasPassword: prompt != nil)
+        args += ["-f", "-N", "-T", "-o", "BatchMode=no", "-o", "ClearAllForwardings=yes", "-o", "RemoteCommand=none",
+                 "-o", "ServerAliveInterval=15", "-o", "ServerAliveCountMax=3",
+                 "-S", path, "-o", "ControlMaster=yes", "-o", "ControlPersist=yes"]
+        if let x11Mode = host.sshX11Mode, let x11Display {
             args += ["-o", "ForwardX11=yes", "-o", "XAuthLocation=\(x11Display.xauth.path)"]
             switch x11Mode {
             case .automatic: break
@@ -120,42 +212,45 @@ final class OpenSSH: Sendable {
         } else {
             args.append("-x")
         }
-        if interactive {
-            args += ["-tt", "-o", "BatchMode=no", "-o", "ServerAliveInterval=15", "-o", "ServerAliveCountMax=3"]
-        } else {
-            args += ["-T", "-o", prompt == nil ? "BatchMode=yes" : "BatchMode=no", "-o", "ClearAllForwardings=yes",
-                     "-o", "RemoteCommand=none"]
-            if prompt != nil { args += ["-o", "NumberOfPasswordPrompts=1"] }
-        }
-        if let path = controlPath(for: host) {
-            // Forwarded displays belong to individual terminals. A master can still serve SFTP and probes.
-            let needsOwnConnection = x11Mode != nil || authentication.method == .askEveryTime
-            let master = interactive ? (needsOwnConnection ? "yes" : "auto") : "no"
-            args += ["-S", path, "-o", "ControlMaster=\(master)"]
-            if interactive { args += ["-o", x11Mode == nil ? "ControlPersist=60" : "ControlPersist=no"] }
-        } else {
-            args += ["-o", "ControlPath=none"]
-        }
-        let legacyHops = host.jumpChain.compactMap(\.legacyValue)
+
         var proxyScripts: SSHProxyScripts?
         var hopPrompts: [SSHPasswordPrompt] = []
-        if legacyHops.count != host.jumpChain.count {
-            let route = try proxyRoute(for: host, interactive: interactive)
+        if !host.jumpChain.isEmpty {
+            let route = try proxyRoute(for: host, diagnostic: attempt, configOnly: configOnly)
             proxyScripts = route.scripts
             hopPrompts = route.prompts
             args += ["-o", route.proxyCommand]
-        } else if !legacyHops.isEmpty {
-            args += ["-J", legacyHops.joined(separator: ",")]
         }
-        args += endpointArguments(for: host)
-        if subsystem { args.append("-s") }
-        args += ["--", host.address]
-        if let command { args.append(command) }
+        args += endpointArguments(for: host) + ["--", host.address]
         return SSHInvocation(arguments: args, passwordPrompt: prompt, hopPrompts: hopPrompts,
-                             proxyScripts: proxyScripts, x11Display: x11Display)
+                             proxyScripts: proxyScripts, x11Display: x11Display, diagnostic: attempt)
     }
 
-    private func proxyRoute(for host: HostProfile, interactive: Bool) throws
+    private static var connectionRequired: MacTernError {
+        MacTernError(message: String(localized: "Connect to the host to use its SSH tools."))
+    }
+
+    private func sharedPath(for host: HostProfile) throws -> String {
+        guard let path = controlPath(for: host, generation: verificationGeneration),
+              FileManager.default.fileExists(atPath: path) else { throw Self.connectionRequired }
+        return path
+    }
+
+    private func reuseArguments(_ path: String) -> [String] {
+        // A dead socket must never trigger a direct connection.
+        ["-S", path, "-o", "ControlMaster=no", "-o", "ProxyCommand=/usr/bin/false",
+         "-o", "BatchMode=yes", "-o", "ForwardAgent=no"]
+    }
+
+    private func commandInvocation(on host: HostProfile, command: String, subsystem: Bool = false) throws -> SSHInvocation {
+        let path = try sharedPath(for: host)
+        var args = reuseArguments(path) + ["-F", "/dev/null", "-o", "ClearAllForwardings=yes", "-T", "-x"]
+        if subsystem { args.append("-s") }
+        args += ["--", "localhost", command]
+        return SSHInvocation(arguments: args, passwordPrompt: nil, hopPrompts: [], proxyScripts: nil, x11Display: nil)
+    }
+
+    private func proxyRoute(for host: HostProfile, diagnostic: SSHDiagnosticAttempt, configOnly: Bool) throws
         -> (scripts: SSHProxyScripts, prompts: [SSHPasswordPrompt], proxyCommand: String) {
         guard let controlDirectory, !host.address.contains("'") else {
             throw MacTernError(message: String(localized: "Could not prepare the SSH jump host chain."))
@@ -172,14 +267,19 @@ final class OpenSSH: Sendable {
                 guard let server = host.jumpProfiles[id] else {
                     throw MacTernError(message: String(localized: "Select an available SSH connection for hop \(index + 1)."))
                 }
-                prompt = passwordPrompt(for: server, interactive: interactive, proxyDepth: host.jumpChain.count - index)
+                prompt = configOnly ? nil : try passwordPrompt(for: server, proxyDepth: host.jumpChain.count - index, diagnostic: diagnostic)
                 args = connectionArguments(hasPassword: prompt != nil) + endpointArguments(for: server)
                 target = server.address
             case .legacy(let value):
                 guard let destination = legacyDestination(value) else {
                     throw MacTernError(message: String(localized: "Enter a jump host alias or user@host without spaces."))
                 }
-                prompt = nil
+                if !configOnly {
+                    prompt = SSHPasswordPrompt(password: nil, directory: controlDirectory, terminal: false,
+                                               proxyDepth: host.jumpChain.count - index, diagnostic: diagnostic)
+                } else {
+                    prompt = nil
+                }
                 args = connectionArguments(hasPassword: false) + destination.options
                 target = destination.address
             }
@@ -188,18 +288,25 @@ final class OpenSSH: Sendable {
                 throw MacTernError(message: String(localized: "Could not prepare the SSH jump host chain."))
             }
             if let prompt { prompts.append(prompt) }
-            if !interactive, prompt != nil { args += ["-o", "NumberOfPasswordPrompts=1"] }
-            args += ["-o", interactive || prompt != nil ? "BatchMode=no" : "BatchMode=yes",
+            args = ["-o", "LogLevel=DEBUG1", "-o", "StrictHostKeyChecking=yes", "-o", "NoHostAuthenticationForProxyCommand=no"] + args
+            args += ["-o", prompt != nil ? "BatchMode=no" : "BatchMode=yes",
                      "-x", "-o", "ControlPath=none", "-o", "RemoteCommand=none", "-o", proxyCommand]
             proxyCommand = try scripts.addHop(arguments: args, target: target, prompt: prompt, index: index)
         }
         return (scripts, prompts, proxyCommand)
     }
 
-    private func passwordPrompt(for host: HostProfile, interactive: Bool, proxyDepth: Int = 0) -> SSHPasswordPrompt? {
-        guard let id = host.sshPasswordID, let controlDirectory,
-              let password = try? SSHPasswordKeychain.read(id: id, allowInteraction: interactive) else { return nil }
-        return SSHPasswordPrompt(password: password, directory: controlDirectory, terminal: interactive, proxyDepth: proxyDepth)
+    private func passwordPrompt(for host: HostProfile, proxyDepth: Int = 0,
+                                diagnostic: SSHDiagnosticAttempt) throws -> SSHPasswordPrompt {
+        guard let controlDirectory else { throw Self.connectionRequired }
+        let password = try host.sshPasswordID.flatMap {
+            try SSHPasswordKeychain.read(id: $0, allowInteraction: true)
+        }
+        guard let prompt = SSHPasswordPrompt(password: password, directory: controlDirectory, terminal: false,
+                                             proxyDepth: proxyDepth, diagnostic: diagnostic) else {
+            throw MacTernError(message: String(localized: "Could not prepare SSH authentication."))
+        }
+        return prompt
     }
 
     private func connectionArguments(hasPassword: Bool) -> [String] {
@@ -325,14 +432,16 @@ struct CommandOutput: Sendable {
 
 enum CommandRunner {
     static func run(_ executable: String, arguments: [String], timeout: TimeInterval = 20,
-                    outputLimit: Int? = 1_048_576, sshInvocation: SSHInvocation? = nil) async throws -> CommandOutput {
+                    outputLimit: Int? = 1_048_576, sshInvocation: SSHInvocation? = nil,
+                    stderrLine: (@Sendable (String) -> Void)? = nil, stderrFile: URL? = nil) async throws -> CommandOutput {
         let job = CommandJob()
         return try await withTaskCancellationHandler {
             try await withCheckedThrowingContinuation { continuation in
                 DispatchQueue.global(qos: .userInitiated).async {
                     do {
                         continuation.resume(returning: try job.run(executable, arguments: arguments, timeout: timeout,
-                                                                  outputLimit: outputLimit, sshInvocation: sshInvocation))
+                                                                  outputLimit: outputLimit, sshInvocation: sshInvocation,
+                                                                  stderrLine: stderrLine, stderrFile: stderrFile))
                     } catch {
                         continuation.resume(throwing: error)
                     }
@@ -357,7 +466,7 @@ private final class CommandJob: @unchecked Sendable {
     }
 
     func run(_ executable: String, arguments: [String], timeout: TimeInterval, outputLimit: Int?,
-             sshInvocation: SSHInvocation?) throws -> CommandOutput {
+             sshInvocation: SSHInvocation?, stderrLine: (@Sendable (String) -> Void)?, stderrFile: URL?) throws -> CommandOutput {
         let child = Process()
         let output = Pipe()
         let errors = Pipe()
@@ -366,7 +475,19 @@ private final class CommandJob: @unchecked Sendable {
         if let sshInvocation { child.environment = sshInvocation.environment(ProcessInfo.processInfo.environment) }
         child.standardInput = FileHandle.nullDevice
         child.standardOutput = output
-        child.standardError = errors
+        let errorReader: FileHandle
+        let finished: DispatchSemaphore?
+        defer { if let stderrFile { try? FileManager.default.removeItem(at: stderrFile) } }
+        if let stderrFile {
+            try Data().write(to: stderrFile, options: .withoutOverwriting)
+            errorReader = try FileHandle(forReadingFrom: stderrFile)
+            child.standardError = try FileHandle(forWritingTo: stderrFile)
+            finished = DispatchSemaphore(value: 0)
+        } else {
+            errorReader = errors.fileHandleForReading
+            child.standardError = errors
+            finished = nil
+        }
         try lock.withLock {
             if cancelled { throw CancellationError() }
             try child.run()
@@ -376,14 +497,14 @@ private final class CommandJob: @unchecked Sendable {
         defer { lock.withLock { process = nil } }
 
         let stdout = PipeCapture(output.fileHandleForReading, limit: outputLimit)
-        let stderr = PipeCapture(errors.fileHandleForReading, limit: outputLimit)
+        let stderr = PipeCapture(errorReader, limit: outputLimit, line: stderrLine)
         let readers = DispatchGroup()
-        for capture in [stdout, stderr] {
-            DispatchQueue.global(qos: .userInitiated).async(group: readers) { capture.read() }
-        }
+        DispatchQueue.global(qos: .userInitiated).async(group: readers) { stdout.read() }
+        DispatchQueue.global(qos: .userInitiated).async(group: readers) { stderr.read(followUntil: finished) }
         let timeoutTask = DispatchWorkItem { [weak self] in self?.stop() }
         DispatchQueue.global().asyncAfter(deadline: .now() + timeout, execute: timeoutTask)
         child.waitUntilExit()
+        finished?.signal()
         timeoutTask.cancel()
         // The time limit also applies if a descendant still has an output pipe open.
         guard readers.wait(timeout: .now() + 1) == .success else {
@@ -399,16 +520,38 @@ private final class CommandJob: @unchecked Sendable {
 private final class PipeCapture: @unchecked Sendable {
     private let handle: FileHandle
     private let limit: Int?
+    private let line: (@Sendable (String) -> Void)?
     private(set) var data = Data()
 
-    init(_ handle: FileHandle, limit: Int?) {
+    init(_ handle: FileHandle, limit: Int?, line: (@Sendable (String) -> Void)? = nil) {
         self.handle = handle
         self.limit = limit
+        self.line = line
     }
 
-    func read() {
+    func read(followUntil finished: DispatchSemaphore? = nil) {
         defer { try? handle.close() }
-        while let chunk = try? handle.read(upToCount: 16_384), !chunk.isEmpty {
+        var pending = Data()
+        var received = 0
+        var exited = false
+        while let chunk = nextChunk() {
+            if chunk.isEmpty {
+                guard let finished, !exited else { break }
+                exited = finished.wait(timeout: .now() + .milliseconds(50)) == .success
+                continue
+            }
+            if let line {
+                let remaining = (limit ?? Int.max) - received
+                if remaining > 0 {
+                    let bytes = chunk.prefix(remaining)
+                    received += bytes.count
+                    pending.append(bytes)
+                    while let newline = pending.firstIndex(of: 10) {
+                        line(String(decoding: pending[..<newline], as: UTF8.self))
+                        pending.removeSubrange(...newline)
+                    }
+                }
+            }
             if let limit {
                 let remaining = limit - data.count
                 if remaining > 0 { data.append(chunk.prefix(remaining)) }
@@ -416,5 +559,11 @@ private final class PipeCapture: @unchecked Sendable {
                 data.append(chunk)
             }
         }
+        if !pending.isEmpty { line?(String(decoding: pending, as: UTF8.self)) }
+    }
+
+    private func nextChunk() -> Data? {
+        if line != nil { return handle.availableData }
+        return try? handle.read(upToCount: 16_384)
     }
 }

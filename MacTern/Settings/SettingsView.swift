@@ -11,9 +11,12 @@ struct SettingsView: View {
     @State private var confirmsReopen = false
     @State private var reopening = false
     @State private var reopenError: String?
+    @State private var confirmsKeychainDeletion = false
+    @State private var securityError: String?
+    @State private var keychainCleared = false
 
     private enum Pane: CaseIterable, Identifiable {
-        case general, appearance
+        case general, appearance, security
 
         var id: Self { self }
 
@@ -21,6 +24,7 @@ struct SettingsView: View {
             switch self {
             case .general: String(localized: "General")
             case .appearance: String(localized: "Appearance")
+            case .security: String(localized: "Security")
             }
         }
 
@@ -28,6 +32,7 @@ struct SettingsView: View {
             switch self {
             case .general: "gearshape"
             case .appearance: "circle.lefthalf.filled"
+            case .security: "lock.shield"
             }
         }
     }
@@ -55,6 +60,9 @@ struct SettingsView: View {
                     }
                     TerminalThemeSettings(preferences: preferences)
                     TerminalFontSettings(preferences: preferences)
+                    TerminalCursorSettings(preferences: preferences)
+                case .security:
+                    securitySettings
                 }
             }
             .formStyle(.grouped)
@@ -77,6 +85,20 @@ struct SettingsView: View {
             Button("OK", role: .cancel) {}
         } message: {
             Text(reopenError ?? "")
+        }
+        .alert("Delete MacTern’s Keychain Items?", isPresented: $confirmsKeychainDeletion) {
+            Button("Cancel", role: .cancel) {}
+            Button("Delete Keychain Items", role: .destructive, action: clearKeychain)
+        } message: {
+            Text("This permanently deletes the credentials MacTern saved in the system Keychain, including SSH login passwords. Your saved connections and private key files are kept. You may need to enter passwords again.")
+        }
+        .alert("Security", isPresented: Binding(
+            get: { securityError != nil },
+            set: { if !$0 { securityError = nil } }
+        )) {
+            Button("OK", role: .cancel) {}
+        } message: {
+            Text(securityError ?? "")
         }
     }
 
@@ -101,6 +123,51 @@ struct SettingsView: View {
                         .workspaceButtonStyle(prominent: true)
                         .disabled(reopening)
                 }
+            }
+        }
+    }
+
+    @ViewBuilder private var securitySettings: some View {
+        Section {
+            Toggle("Verify Identity Before Connecting", isOn: Binding(
+                get: { workspace.connectionSecurity.isRequired },
+                set: { required in
+                    Task {
+                        do { try await workspace.setConnectionVerification(required) }
+                        catch is CancellationError { return }
+                        catch { securityError = error.localizedDescription }
+                    }
+                }
+            ))
+            .disabled(workspace.connectionSecurity.isAuthenticating || workspace.store.isClearingPasswords)
+        } footer: {
+            Text("Use Touch ID, Apple Watch, or your Mac login password before opening a new SSH or Telnet connection.")
+        }
+
+        Section("Keychain") {
+            Button(role: .destructive) {
+                keychainCleared = false
+                confirmsKeychainDeletion = true
+            } label: {
+                Text("Delete MacTern’s Keychain Items…")
+                    .foregroundStyle(.red)
+            }
+            .disabled(workspace.store.isClearingPasswords || workspace.connectionSecurity.isAuthenticating)
+            if workspace.store.isClearingPasswords {
+                ProgressView("Deleting Keychain items…").controlSize(.small)
+            } else if keychainCleared {
+                Text("MacTern’s Keychain items were deleted.").foregroundStyle(.secondary)
+            }
+        }
+    }
+
+    private func clearKeychain() {
+        Task {
+            do {
+                try await workspace.clearSavedSSHPasswords()
+                keychainCleared = true
+            } catch {
+                securityError = error.localizedDescription
             }
         }
     }

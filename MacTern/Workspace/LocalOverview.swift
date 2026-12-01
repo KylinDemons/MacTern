@@ -4,7 +4,7 @@ struct LocalOverview: View {
     @State private var details: LocalHostDetails?
 
     var body: some View {
-        Form {
+        HostOverviewForm {
             Section {
                 row("Host Name", placeholderWidth: 110) { $0.host.name }
                 row("Model Identifier", placeholderWidth: 64) { $0.model }
@@ -45,8 +45,6 @@ struct LocalOverview: View {
                 }
             }
         }
-        .formStyle(.grouped)
-        .scrollContentBackground(.hidden)
         .task {
             let snapshot = await LocalHostDetails.read()
             if !Task.isCancelled { details = snapshot }
@@ -55,18 +53,8 @@ struct LocalOverview: View {
 
     private func row(_ title: LocalizedStringResource, placeholderWidth: CGFloat,
                      value: (LocalHostDetails) -> String?) -> some View {
-        LabeledContent {
-            if let details {
-                Text(value(details) ?? "—").textSelection(.enabled)
-            } else {
-                Capsule()
-                    .fill(.quaternary)
-                    .frame(width: placeholderWidth, height: 8)
-                    .accessibilityHidden(true)
-            }
-        } label: {
-            Text(title)
-        }
+        HostOverviewRow(title: title, value: details.flatMap(value),
+                        placeholderWidth: details == nil ? placeholderWidth : nil)
     }
 
     private func qualified(_ value: String?, with detail: String?) -> String? {

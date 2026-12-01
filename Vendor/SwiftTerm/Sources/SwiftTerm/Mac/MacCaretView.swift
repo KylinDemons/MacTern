@@ -12,10 +12,15 @@ import Foundation
 import AppKit
 import CoreText
 import CoreGraphics
-import CoreText
+import QuartzCore
 
 // The CaretView is used to show the cursor
 class CaretView: NSView, CALayerDelegate {
+    private static let blinkAnimationKey = "cursorBlink"
+    private static let movementAnimationKey = "cursorMovement"
+    // Quadratic ease-out, 1 - (1 - t)², for short cursor slides.
+    private static let slideTiming = CAMediaTimingFunction(controlPoints: 1.0 / 3, 2.0 / 3, 2.0 / 3, 1)
+
     weak var terminal: TerminalView?
     var ctline: CTLine?
     /// Cell width of the character currently under the caret (2 for full-width
@@ -23,6 +28,13 @@ class CaretView: NSView, CALayerDelegate {
     var glyphColumnWidth: Int = 1
     var powerlineCodePoint: UInt32?
     var bgColor: CGColor
+    var effects = CursorEffects() {
+        didSet {
+            guard effects != oldValue else { return }
+            layer?.removeAnimation(forKey: Self.movementAnimationKey)
+            updateCursorStyle()
+        }
+    }
     var tracksFocus = true {
         didSet {
             updateCursorStyle()
@@ -51,6 +63,11 @@ class CaretView: NSView, CALayerDelegate {
         layer.backgroundColor = NSColor.clear.cgColor
         return layer
     }
+
+    override func viewDidMoveToWindow() {
+        super.viewDidMoveToWindow()
+        updateCursorStyle()
+    }
     
     func setText (ch: CharData) {
         glyphColumnWidth = max(1, Int(ch.width))
@@ -75,33 +92,102 @@ class CaretView: NSView, CALayerDelegate {
     
     var style: CursorStyle {
         didSet {
+            guard style != oldValue else { return }
+            layer?.removeAnimation(forKey: Self.movementAnimationKey)
             updateCursorStyle ()
         }
     }
     
     func updateCursorStyle () {
-        let canBlink = !tracksFocus || (terminal?.hasFocus ?? true)
-        switch style {
-        case .blinkUnderline, .blinkBlock, .blinkBar:
-            updateAnimation(to: canBlink)
-        case .steadyBar, .steadyBlock, .steadyUnderline:
-            updateAnimation(to: false)
+        guard let terminal, !terminal.isUsingMetalRenderer else { return }
+        isHidden = effects.hidesWhenUnfocused && !terminal.hasFocus
+        if !canAnimate || !terminal.hasFocus {
+            layer?.removeAnimation(forKey: Self.movementAnimationKey)
         }
+        updateBlinkAnimation()
         updateView ()
     }
-    
-    func updateAnimation (to: Bool) {
-        layer?.removeAllAnimations()
-        self.layer?.opacity = 1
-        if to {
-            let anim = CABasicAnimation.init(keyPath: #keyPath (CALayer.opacity))
-            anim.duration = 0.7
-            anim.autoreverses = true
-            anim.repeatCount = Float.infinity
-            anim.fromValue = NSNumber (floatLiteral: 1)
-            anim.toValue = NSNumber (floatLiteral: 0)
-            anim.timingFunction = CAMediaTimingFunction (name: .easeIn)
-            layer?.add(anim, forKey: #keyPath (CALayer.opacity))
+
+    private var canAnimate: Bool {
+        window != nil && !isHidden && !NSWorkspace.shared.accessibilityDisplayShouldReduceMotion
+    }
+
+    private func updateBlinkAnimation() {
+        guard let layer else { return }
+        layer.removeAnimation(forKey: Self.blinkAnimationKey)
+        layer.opacity = 1
+        guard style.blinks, canAnimate, !tracksFocus || terminal?.hasFocus == true else { return }
+
+        let blink = CAKeyframeAnimation(keyPath: #keyPath(CALayer.opacity))
+        if effects.smoothBlink {
+            effects.blinkTiming.apply(to: blink)
+        } else {
+            blink.duration = 1.4
+            blink.values = [1, 0]
+            blink.keyTimes = [0, 0.5, 1]
+            blink.calculationMode = .discrete
+        }
+        blink.repeatCount = .infinity
+        layer.add(blink, forKey: Self.blinkAnimationKey)
+    }
+
+    func noteTyping() {
+        if style.blinks { updateBlinkAnimation() }
+    }
+
+    func move(to target: CGRect, cellSize: CGSize, animated: Bool) {
+        let previous = frame
+        // A layout pass may revisit the same frame while the caret is sliding.
+        guard previous != target else { return }
+
+        let layer = self.layer
+        // A new move can arrive before the previous one has reached its target.
+        // Only sample the presentation position when a movement is in flight.
+        let visibleOffset: CGPoint
+        if let layer, layer.animation(forKey: Self.movementAnimationKey) != nil,
+           let position = layer.presentation()?.position {
+            visibleOffset = CGPoint(x: position.x - layer.position.x, y: position.y - layer.position.y)
+        } else {
+            visibleOffset = .zero
+        }
+        frame = target
+        guard let layer, let terminal, terminal.hasFocus, canAnimate, animated,
+              cellSize.width > 0, cellSize.height > 0 else {
+            layer?.removeAnimation(forKey: Self.movementAnimationKey)
+            return
+        }
+
+        let columns = abs(target.minX - previous.minX) / cellSize.width
+        let rows = abs(target.minY - previous.minY) / cellSize.height
+        let interactive = terminal.terminal.isCurrentBufferAlternate || terminal.terminal.mouseMode != .off
+        let stretch = style.isBlock && effects.animatesLargeMoves && (columns >= 3 || rows >= 2)
+            && (!effects.largeMovesOnlyInInteractiveApps || interactive)
+        // A single wide character can move the cursor by two columns.
+        let slide = !style.isBlock && effects.smoothTyping && rows == 0 && columns > 0 && columns <= 2.01
+        guard stretch || slide else {
+            layer.removeAnimation(forKey: Self.movementAnimationKey)
+            return
+        }
+
+        let travel = CABasicAnimation(keyPath: #keyPath(CALayer.position))
+        travel.isAdditive = true
+        travel.fromValue = NSValue(point: CGPoint(
+            x: (slide ? previous.minX - target.minX : previous.midX - target.midX) + visibleOffset.x,
+            y: previous.midY - target.midY + visibleOffset.y))
+        travel.toValue = NSValue(point: .zero)
+        travel.duration = slide ? 0.05 : 0.16
+        travel.timingFunction = slide ? Self.slideTiming : CAMediaTimingFunction(name: .easeOut)
+
+        if stretch {
+            let scale = CAKeyframeAnimation(keyPath: columns >= rows ? "transform.scale.x" : "transform.scale.y")
+            scale.values = [1, 1.65, 1]
+            scale.duration = travel.duration
+            let group = CAAnimationGroup()
+            group.animations = [travel, scale]
+            group.duration = travel.duration
+            layer.add(group, forKey: Self.movementAnimationKey)
+        } else {
+            layer.add(travel, forKey: Self.movementAnimationKey)
         }
     }
     

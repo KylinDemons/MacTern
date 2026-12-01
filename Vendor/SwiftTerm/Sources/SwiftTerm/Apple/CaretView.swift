@@ -17,12 +17,18 @@ extension CaretView {
             return
         }
         context.saveGState()
+        defer { context.restoreGState() }
         context.clip(to: [bounds])
         context.setFillColor(TTColor.clear.cgColor)
         context.fill ([bounds])
         let cursorColor = terminal.effectiveCaretColor
         
-        if !hasFocus {
+        #if os(macOS)
+        let drawsOutline = !hasFocus && style.isBlock
+        #else
+        let drawsOutline = !hasFocus
+        #endif
+        if drawsOutline {
             context.setStrokeColor(cursorColor.cgColor)
             context.setLineWidth(3)
             context.stroke(bounds)
@@ -38,6 +44,18 @@ extension CaretView {
         case .blinkUnderline, .steadyUnderline:
             region = CGRect (x: 0, y: 0, width: bounds.width, height: 2)
         }
+        #if os(macOS)
+        if effects.castsShadow && !style.isBlock, let rgb = cursorColor.usingColorSpace(.sRGB) {
+            let brightness = 0.2126 * rgb.redComponent + 0.7152 * rgb.greenComponent + 0.0722 * rgb.blueComponent
+            let shadow = brightness > 0.5 ? TTColor.black : TTColor.white
+            let shadowRect = style == .blinkBar || style == .steadyBar
+                ? region.offsetBy(dx: region.width, dy: 0)
+                : region.offsetBy(dx: 0, dy: region.height)
+            context.setFillColor(shadow.withAlphaComponent(0.72).cgColor)
+            context.fill(shadowRect)
+            context.setFillColor(cursorColor.cgColor)
+        }
+        #endif
         context.fill([region])
 
         let lineDescent = CTFontGetDescent(terminal.fontSet.normal)
@@ -58,7 +76,6 @@ extension CaretView {
                                    scaleX: terminal.backingScaleFactor(),
                                    scaleY: terminal.backingScaleFactor(),
                                    color: caretFG.cgColor)
-            context.restoreGState()
             return
         }
         #if os(macOS)
@@ -96,6 +113,5 @@ extension CaretView {
                 CTFontDrawGlyphs(runFont, runGlyphs, &positions, positions.count, context)
             }
         }
-        context.restoreGState()
     }
 }
