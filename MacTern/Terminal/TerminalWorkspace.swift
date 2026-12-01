@@ -155,10 +155,16 @@ private struct TerminalPane: View {
                         .allowsHitTesting(false)
                         .accessibilityHidden(true)
                 }
-            if session.host.kind == .serial || session.message != nil || session.state != .running {
+            if session.host.kind == .serial || session.host.sshX11Mode != nil
+                || session.message != nil || session.state != .running {
                 HStack(spacing: 8) {
                     if session.host.kind == .serial {
                         Text(session.host.serial.summary).foregroundStyle(.secondary)
+                    }
+                    if let mode = session.host.sshX11Mode, session.message == nil {
+                        Label("X11 · \(mode.title)", systemImage: "macwindow")
+                            .foregroundStyle(.secondary)
+                            .help("Start an X11 application in this terminal to open its window in MacTern.")
                     }
                     if let message = session.message {
                         Text(message).lineLimit(1).foregroundStyle(.secondary).help(message)

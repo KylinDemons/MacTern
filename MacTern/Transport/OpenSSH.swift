@@ -7,9 +7,12 @@ struct SSHInvocation: Sendable {
     fileprivate let passwordPrompt: SSHPasswordPrompt?
     fileprivate let hopPrompts: [SSHPasswordPrompt]
     fileprivate let proxyScripts: SSHProxyScripts?
+    fileprivate let x11Display: X11DisplayConfiguration?
 
     func environment(_ base: [String: String]) -> [String: String] {
-        passwordPrompt?.environment(base) ?? base
+        var environment = passwordPrompt?.environment(base) ?? base
+        x11Display?.apply(to: &environment)
+        return environment
     }
 
     func startPasswordPrompts(for pid: pid_t) {
@@ -39,8 +42,8 @@ final class OpenSSH: Sendable {
         }
     }
 
-    func terminalInvocation(for host: HostProfile) throws -> SSHInvocation {
-        try invocation(for: host, interactive: true)
+    func terminalInvocation(for host: HostProfile, x11Display: X11DisplayConfiguration? = nil) throws -> SSHInvocation {
+        try invocation(for: host, interactive: true, x11Display: x11Display)
     }
 
     func sftpInvocation(for host: HostProfile) throws -> SSHInvocation {
@@ -83,7 +86,9 @@ final class OpenSSH: Sendable {
             case .profile(let id): return ["profile"] + (host.jumpProfiles[id].map(endpointIdentity) ?? [id.uuidString])
             }
         }
-        let digest = SHA256Digest.shortHex(for: (endpointIdentity(host) + hops).joined(separator: "\u{0}"))
+        // A mux master owns the display and the trust level for all of its X11 channels.
+        let destination = endpointIdentity(host) + [host.sshX11Mode?.rawValue ?? ""]
+        let digest = SHA256Digest.shortHex(for: (destination + hops).joined(separator: "\u{0}"))
         let path = controlDirectory.appendingPathComponent(digest).path
         // OpenSSH appends a temporary suffix while creating its control listener.
         return path.utf8.count + 17 < 104 ? path : nil
@@ -97,10 +102,24 @@ final class OpenSSH: Sendable {
     }
 
     private func invocation(for host: HostProfile, interactive: Bool, subsystem: Bool = false,
-                            command: String? = nil) throws -> SSHInvocation {
+                            command: String? = nil, x11Display: X11DisplayConfiguration? = nil) throws -> SSHInvocation {
+        let x11Mode = interactive ? host.sshX11Mode : nil
+        if x11Mode != nil, x11Display == nil {
+            throw MacTernError(message: String(localized: "The MacTern X11 display could not start."))
+        }
         let prompt = passwordPrompt(for: host, interactive: interactive)
         let authentication = host.authentication
         var args = connectionArguments(hasPassword: prompt != nil)
+        if let x11Mode, let x11Display {
+            args += ["-o", "ForwardX11=yes", "-o", "XAuthLocation=\(x11Display.xauth.path)"]
+            switch x11Mode {
+            case .automatic: break
+            case .untrusted: args += ["-o", "ForwardX11Trusted=no"]
+            case .trusted: args += ["-o", "ForwardX11Trusted=yes"]
+            }
+        } else {
+            args.append("-x")
+        }
         if interactive {
             args += ["-tt", "-o", "BatchMode=no", "-o", "ServerAliveInterval=15", "-o", "ServerAliveCountMax=3"]
         } else {
@@ -109,10 +128,11 @@ final class OpenSSH: Sendable {
             if prompt != nil { args += ["-o", "NumberOfPasswordPrompts=1"] }
         }
         if let path = controlPath(for: host) {
-            // A new interactive session must authenticate again in Ask Every Time mode.
-            let master = interactive ? (authentication.method == .askEveryTime ? "yes" : "auto") : "no"
+            // Forwarded displays belong to individual terminals. A master can still serve SFTP and probes.
+            let needsOwnConnection = x11Mode != nil || authentication.method == .askEveryTime
+            let master = interactive ? (needsOwnConnection ? "yes" : "auto") : "no"
             args += ["-S", path, "-o", "ControlMaster=\(master)"]
-            if interactive { args += ["-o", "ControlPersist=60"] }
+            if interactive { args += ["-o", x11Mode == nil ? "ControlPersist=60" : "ControlPersist=no"] }
         } else {
             args += ["-o", "ControlPath=none"]
         }
@@ -131,7 +151,8 @@ final class OpenSSH: Sendable {
         if subsystem { args.append("-s") }
         args += ["--", host.address]
         if let command { args.append(command) }
-        return SSHInvocation(arguments: args, passwordPrompt: prompt, hopPrompts: hopPrompts, proxyScripts: proxyScripts)
+        return SSHInvocation(arguments: args, passwordPrompt: prompt, hopPrompts: hopPrompts,
+                             proxyScripts: proxyScripts, x11Display: x11Display)
     }
 
     private func proxyRoute(for host: HostProfile, interactive: Bool) throws
@@ -169,7 +190,7 @@ final class OpenSSH: Sendable {
             if let prompt { prompts.append(prompt) }
             if !interactive, prompt != nil { args += ["-o", "NumberOfPasswordPrompts=1"] }
             args += ["-o", interactive || prompt != nil ? "BatchMode=no" : "BatchMode=yes",
-                     "-o", "ControlPath=none", "-o", "RemoteCommand=none", "-o", proxyCommand]
+                     "-x", "-o", "ControlPath=none", "-o", "RemoteCommand=none", "-o", proxyCommand]
             proxyCommand = try scripts.addHop(arguments: args, target: target, prompt: prompt, index: index)
         }
         return (scripts, prompts, proxyCommand)

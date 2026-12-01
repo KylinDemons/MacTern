@@ -122,7 +122,7 @@ struct LocalProcessWorkspace: View {
     private func table(_ processes: [LocalProcess]) -> some View {
         Table(processes, selection: $selection, sortOrder: $sortOrder) {
             TableColumn("Process", value: \.name) { process in
-                Text(process.name).lineLimit(1).help(process.name)
+                LocalProcessLabel(title: process.name, icon: model.applicationIcons[process.id])
             }
             .width(min: 112, ideal: 205)
             TableColumn("CPU", value: \.cpuSort) { process in

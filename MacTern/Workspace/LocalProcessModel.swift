@@ -6,6 +6,7 @@ final class LocalProcessModel {
     private let client = LocalProcessClient()
 
     private(set) var processes: [LocalProcess] = []
+    private(set) var applicationIcons: [LocalProcess.ID: NSImage] = [:]
     private(set) var hasLoaded = false
     private(set) var isAdministrator = false
     private(set) var isAuthorizing = false
@@ -107,6 +108,11 @@ final class LocalProcessModel {
     }
 
     private func update(_ rows: [LocalProcess]) {
+        let applications = NSWorkspace.shared.runningApplicationsByPID
+        applicationIcons = rows.reduce(into: [:]) { icons, process in
+            guard let application = applications[process.pid] else { return }
+            icons[process.id] = applicationIcons[process.id] ?? application.icon
+        }
         processes = rows
         hasLoaded = true
         readIssue = nil

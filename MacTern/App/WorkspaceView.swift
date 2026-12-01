@@ -40,7 +40,11 @@ struct WorkspaceView: View {
                 activeWorkspace
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
             }
-            .background { WorkspaceBackdrop() }
+            .background {
+                Color(nsColor: .textBackgroundColor)
+                    .ignoresSafeArea()
+                    .accessibilityHidden(true)
+            }
             .navigationTitle(showsUtility ? workspace.section.title : host.name)
         }
         .background {

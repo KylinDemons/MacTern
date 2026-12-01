@@ -32,6 +32,8 @@ final class TerminalSession: Identifiable {
     @ObservationIgnored private var serial: SerialPort?
     @ObservationIgnored private var telnet: TelnetConnection?
     @ObservationIgnored private var sshInvocation: SSHInvocation?
+    @ObservationIgnored private var x11Preparation: Task<Void, Never>?
+    @ObservationIgnored private var x11Display: X11Display?
     @ObservationIgnored private var generation = UUID()
     @ObservationIgnored private let ssh: OpenSSH
 
@@ -94,27 +96,37 @@ final class TerminalSession: Identifiable {
         state = .running
         if let terminal = view as? LocalProcessTerminalView {
             terminal.processDelegate = callbacks
-            var environment = Self.childEnvironment
             if host.kind == .local {
                 let accountShell = getpwuid(getuid()).flatMap { $0.pointee.pw_shell }.map { String(cString: $0) }
                 let shell = ProcessInfo.processInfo.environment["SHELL"] ?? accountShell ?? "/bin/zsh"
                 let path = FileManager.default.isExecutableFile(atPath: shell) ? shell : "/bin/zsh"
-                terminal.startProcess(executable: path, args: ["-l"], environment: environment.environmentEntries,
+                terminal.startProcess(executable: path, args: ["-l"], environment: Self.childEnvironment.environmentEntries,
                                       currentDirectory: FileManager.default.homeDirectoryForCurrentUser.path)
-            } else {
-                do {
-                    let invocation = try ssh.terminalInvocation(for: host)
-                    sshInvocation = invocation
-                    environment = invocation.environment(environment)
-                    terminal.startProcess(executable: OpenSSH.executable, args: invocation.arguments,
-                                          environment: environment.environmentEntries)
-                    if terminal.process.running { invocation.startPasswordPrompts(for: terminal.process.shellPid) }
-                } catch {
-                    finish(error.localizedDescription)
-                    return
+                if !terminal.process.running { finish(String(localized: "Could not start the terminal process.")) }
+            } else if host.sshX11Mode != nil {
+                state = .connecting
+                let display: X11Display
+                do { display = try X11Display(hostName: host.name) }
+                catch { finish(error.localizedDescription); return }
+                x11Display = display
+                display.onFailure = { [weak self] issue in
+                    guard let self, self.generation == token else { return }
+                    self.message = issue
                 }
+                x11Preparation = Task { [weak self] in
+                    let result: Result<X11DisplayConfiguration, Error>
+                    do { result = .success(try await display.start()) }
+                    catch { result = .failure(error) }
+                    guard let self, self.generation == token else { return }
+                    self.x11Preparation = nil
+                    switch result {
+                    case .success(let display): self.startSSH(terminal, x11Display: display)
+                    case .failure(let error): self.finish(error.localizedDescription)
+                    }
+                }
+            } else {
+                startSSH(terminal)
             }
-            if !terminal.process.running { finish(String(localized: "Could not start the terminal process.")) }
             return
         }
 
@@ -139,6 +151,24 @@ final class TerminalSession: Identifiable {
         }
     }
 
+    private func startSSH(_ terminal: LocalProcessTerminalView, x11Display: X11DisplayConfiguration? = nil) {
+        do {
+            let invocation = try ssh.terminalInvocation(for: host, x11Display: x11Display)
+            sshInvocation = invocation
+            let environment = invocation.environment(Self.childEnvironment)
+            terminal.startProcess(executable: OpenSSH.executable, args: invocation.arguments,
+                                  environment: environment.environmentEntries)
+            if terminal.process.running {
+                invocation.startPasswordPrompts(for: terminal.process.shellPid)
+                state = .running
+            } else {
+                finish(String(localized: "Could not start the terminal process."))
+            }
+        } catch {
+            finish(error.localizedDescription)
+        }
+    }
+
     func reconnect(to profile: HostProfile, theme: TerminalTheme, font: TerminalFontPreferences) {
         stop()
         host = profile
@@ -151,6 +181,10 @@ final class TerminalSession: Identifiable {
 
     func stop() {
         generation = UUID()
+        x11Preparation?.cancel()
+        x11Preparation = nil
+        x11Display?.stop()
+        x11Display = nil
         if let terminal = view as? LocalProcessTerminalView { terminal.terminate() }
         sshInvocation = nil
         serial?.close()
@@ -163,6 +197,8 @@ final class TerminalSession: Identifiable {
 
     private func finish(_ detail: String?) {
         sshInvocation = nil
+        x11Display?.stop()
+        x11Display = nil
         serial?.close()
         serial = nil
         telnet?.close()

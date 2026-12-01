@@ -64,6 +64,20 @@ struct SSHAuthentication: Codable, Hashable {
     var passwordID: UUID?
 }
 
+enum SSHX11Mode: String, Codable, CaseIterable, Identifiable {
+    case automatic, untrusted, trusted
+
+    var id: Self { self }
+
+    var title: String {
+        switch self {
+        case .automatic: String(localized: "Automatic")
+        case .untrusted: String(localized: "Untrusted (−X)")
+        case .trusted: String(localized: "Trusted (−Y)")
+        }
+    }
+}
+
 enum SerialParity: String, Codable, CaseIterable {
     case none, even, odd
 
@@ -123,6 +137,7 @@ struct HostProfile: Identifiable, Codable, Hashable {
     var jumpChain: [SSHJumpHop] = []
     var identityPath = ""
     var sshAuthentication: SSHAuthentication?
+    var sshX11Mode: SSHX11Mode?
     var serial = SerialSettings()
     private(set) var jumpProfiles: [UUID: HostProfile] = [:]
 
@@ -236,7 +251,7 @@ struct HostProfile: Identifiable, Codable, Hashable {
 
 extension HostProfile {
     private enum CodingKeys: String, CodingKey {
-        case id, name, kind, address, user, port, jumpChain, identityPath, sshAuthentication, serial
+        case id, name, kind, address, user, port, jumpChain, identityPath, sshAuthentication, sshX11Mode, serial
     }
 
     private enum LegacyCodingKeys: String, CodingKey {
@@ -264,6 +279,7 @@ extension HostProfile {
                 .map { .legacy(String($0)) }
         }
         identityPath = try values.decode(String.self, forKey: .identityPath)
+        sshX11Mode = try values.decodeIfPresent(SSHX11Mode.self, forKey: .sshX11Mode)
         serial = try values.decode(SerialSettings.self, forKey: .serial)
 
         if values.contains(.sshAuthentication), try !values.decodeNil(forKey: .sshAuthentication) {

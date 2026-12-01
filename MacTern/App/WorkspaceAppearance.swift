@@ -11,52 +11,6 @@ extension EnvironmentValues {
     }
 }
 
-struct WorkspaceBackdrop: View {
-    @Environment(\.colorScheme) private var colorScheme
-    @Environment(\.usesWorkspaceLiquidGlass) private var usesLiquidGlass
-
-    var body: some View {
-        #if compiler(>=6.2)
-        if #available(macOS 26.0, *), usesLiquidGlass {
-            backdrop
-                .backgroundExtensionEffect()
-                .ignoresSafeArea()
-        } else {
-            windowBackground
-        }
-        #else
-        windowBackground
-        #endif
-    }
-
-    private var windowBackground: some View {
-        Color(nsColor: .windowBackgroundColor)
-            .ignoresSafeArea()
-            .accessibilityHidden(true)
-    }
-
-    #if compiler(>=6.2)
-    private var backdrop: some View {
-        ZStack {
-            Color(nsColor: .windowBackgroundColor)
-            RadialGradient(
-                colors: [Color.accentColor.opacity(colorScheme == .dark ? 0.19 : 0.12), .clear],
-                center: .topLeading,
-                startRadius: 0,
-                endRadius: 650
-            )
-            RadialGradient(
-                colors: [Color.teal.opacity(colorScheme == .dark ? 0.12 : 0.08), .clear],
-                center: .bottomTrailing,
-                startRadius: 0,
-                endRadius: 460
-            )
-        }
-        .accessibilityHidden(true)
-    }
-    #endif
-}
-
 struct WorkspaceControlGroup<Content: View>: View {
     @Environment(\.usesWorkspaceLiquidGlass) private var usesLiquidGlass
     @ViewBuilder let content: () -> Content

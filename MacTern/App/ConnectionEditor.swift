@@ -13,6 +13,8 @@ struct ConnectionEditor: View {
     @Environment(\.dismiss) private var dismiss
     @State private var profile: HostProfile
     @State private var authentication: SSHAuthentication
+    @State private var forwardsX11: Bool
+    @State private var x11Mode: SSHX11Mode
     @State private var port: String
     @State private var password = ""
     @State private var removeSavedPassword = false
@@ -26,6 +28,8 @@ struct ConnectionEditor: View {
         self.save = save
         _profile = State(initialValue: draft.profile)
         _authentication = State(initialValue: draft.profile.authentication)
+        _forwardsX11 = State(initialValue: draft.profile.sshX11Mode != nil)
+        _x11Mode = State(initialValue: draft.profile.sshX11Mode ?? .untrusted)
         _port = State(initialValue: draft.profile.port.map(String.init) ?? "")
         _jumpRows = State(initialValue: draft.profile.jumpChain.map { JumpRow(hop: $0) })
     }
@@ -41,6 +45,7 @@ struct ConnectionEditor: View {
         edited.jumpChain = edited.kind == .ssh ? jumpRows.compactMap(\.hop) : []
         edited.port = port.isEmpty ? nil : Int(port)
         edited.sshAuthentication = edited.kind == .ssh ? authentication : nil
+        edited.sshX11Mode = edited.kind == .ssh && forwardsX11 ? x11Mode : nil
         if removeSavedPassword || !edited.hasSameSSHTarget(as: draft.profile) {
             edited.sshAuthentication?.passwordID = nil
         }
@@ -80,9 +85,9 @@ struct ConnectionEditor: View {
 
     private var namePrompt: LocalizedStringKey {
         switch profile.kind {
-        case .ssh: "Server name"
+        case .ssh, .telnet: "Server name"
         case .serial: "Switch console"
-        case .local, .telnet: "Production server"
+        case .local: "Production server"
         }
     }
 
@@ -119,6 +124,7 @@ struct ConnectionEditor: View {
                     }
                     jumpChain
                     sshAuthentication
+                    x11Forwarding
                 case .telnet:
                     Section("Telnet") {
                         TextField("Host", text: $profile.address, prompt: Text("Hostname or IP address"))
@@ -181,6 +187,30 @@ struct ConnectionEditor: View {
             while !Task.isCancelled {
                 devices = SerialDevice.available().filter { $0.path != "/dev/cu.debug-console" }
                 do { try await Task.sleep(for: .seconds(2)) } catch { break }
+            }
+        }
+    }
+
+    private var x11Forwarding: some View {
+        Section {
+            Toggle("Enable X11 Forwarding", isOn: $forwardsX11)
+            if forwardsX11 {
+                Picker("X11 Cookie Mode", selection: $x11Mode) {
+                    ForEach(SSHX11Mode.allCases) { mode in
+                        Text(mode.title).tag(mode)
+                    }
+                }
+            }
+        } header: {
+            Text("X11 Forwarding")
+        } footer: {
+            if forwardsX11 {
+                if x11Mode == .automatic {
+                    Text("Automatic follows ForwardX11Trusted in your OpenSSH configuration. The default is untrusted.")
+                } else if x11Mode == .trusted {
+                    Text("Trusted mode gives remote X11 apps full access to this terminal’s private X11 display.")
+                }
+                Text("Start an X11 app in a new SSH terminal to open its window in MacTern. The server must allow X11 forwarding.")
             }
         }
     }

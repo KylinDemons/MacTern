@@ -723,6 +723,26 @@
         }
       }
     },
+    "Automatic" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "自动"
+          }
+        }
+      }
+    },
+    "Automatic follows ForwardX11Trusted in your OpenSSH configuration. The default is untrusted." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "自动模式遵循本机 OpenSSH 配置中的 ForwardX11Trusted 设置，默认为不受信任。"
+          }
+        }
+      }
+    },
     "Available Space" : {
       "extractionState" : "stale",
       "localizations" : {
@@ -1811,6 +1831,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "空文件夹"
+          }
+        }
+      }
+    },
+    "Enable X11 Forwarding" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "启用 X11 转发"
           }
         }
       }
@@ -4046,6 +4076,16 @@
         }
       }
     },
+    "Remote X11 Window" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "远程 X11 窗口"
+          }
+        }
+      }
+    },
     "Remove %@?" : {
       "localizations" : {
         "zh-Hans" : {
@@ -4539,6 +4579,26 @@
     "SSH" : {
       "shouldTranslate" : false
     },
+    "Start an X11 app in a new SSH terminal to open its window in MacTern. The server must allow X11 forwarding." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "在新的 SSH 终端中启动 X11 应用，即可在 MacTern 中打开它的窗口。服务器须允许 X11 转发。"
+          }
+        }
+      }
+    },
+    "Start an X11 application in this terminal to open its window in MacTern." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "在此终端中启动 X11 应用，即可在 MacTern 中打开它的窗口。"
+          }
+        }
+      }
+    },
     "Startup Disk" : {
       "localizations" : {
         "zh-Hans" : {
@@ -4853,6 +4913,26 @@
         }
       }
     },
+    "The MacTern X11 display closed unexpectedly." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "MacTern X11 显示服务意外关闭。"
+          }
+        }
+      }
+    },
+    "The MacTern X11 display could not start." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "无法启动 MacTern X11 显示服务。"
+          }
+        }
+      }
+    },
     "The manifest includes only files with calculated checksums." : {
       "localizations" : {
         "zh-Hans" : {
@@ -5123,6 +5203,26 @@
         }
       }
     },
+    "Trusted (−Y)" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "受信任（−Y）"
+          }
+        }
+      }
+    },
+    "Trusted mode gives remote X11 apps full access to this terminal’s private X11 display." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "受信任模式允许远程 X11 应用完全访问当前终端专用的 X11 显示服务。"
+          }
+        }
+      }
+    },
     "Ultra Light" : {
       "localizations" : {
         "zh-Hans" : {
@@ -5179,6 +5279,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "NVMe 磁盘报告的未能恢复的介质与数据完整性错误次数。"
+          }
+        }
+      }
+    },
+    "Untrusted (−X)" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "不受信任（−X）"
           }
         }
       }
@@ -5490,6 +5600,36 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "写入"
+          }
+        }
+      }
+    },
+    "X11 Cookie Mode" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "X11 Cookie 模式"
+          }
+        }
+      }
+    },
+    "X11 Forwarding" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "X11 转发"
+          }
+        }
+      }
+    },
+    "X11 · %@" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "X11 · %@"
           }
         }
       }

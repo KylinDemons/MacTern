@@ -1,3 +1,4 @@
+import AppKit
 import SwiftUI
 
 struct LocalPortWorkspace: View {
@@ -23,6 +24,7 @@ struct LocalPortWorkspace: View {
 
     @Environment(\.usesWorkspaceLiquidGlass) private var usesLiquidGlass
     @State private var snapshot: LocalPortSnapshot?
+    @State private var applicationIcons: [pid_t: NSImage] = [:]
     @State private var lastUpdated: Date?
     @State private var issue: String?
     @State private var isRefreshing = true
@@ -161,9 +163,7 @@ struct LocalPortWorkspace: View {
             }
             .width(min: 92, ideal: 112)
             TableColumn("Process", value: \.ownerLabel) { port in
-                Text(port.ownerLabel)
-                    .lineLimit(1)
-                    .help(port.ownerLabel)
+                LocalProcessLabel(title: port.ownerLabel, icon: port.pid.flatMap { applicationIcons[$0] })
             }
             .width(min: 94, ideal: 160)
         }
@@ -216,6 +216,10 @@ struct LocalPortWorkspace: View {
         do {
             let result = try await LocalPortSnapshot.read(asAdministrator: asAdministrator)
             try Task.checkCancellation()
+            let ownerPIDs = Set(result.ports.compactMap(\.pid))
+            applicationIcons = NSWorkspace.shared.runningApplicationsByPID
+                .filter { ownerPIDs.contains($0.key) }
+                .compactMapValues(\.icon)
             snapshot = result
             lastUpdated = .now
             issue = nil
