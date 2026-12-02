@@ -306,6 +306,8 @@ struct WorkspaceView: View {
             LocalProcessWorkspace(model: workspace.localProcesses)
         case .portScanner:
             PortScanWorkspace()
+        case .natTypeDetector:
+            NATTypeWorkspace()
         case .ipv4SubnetCalculator:
             IPv4SubnetWorkspace()
         case .fileChecksum:

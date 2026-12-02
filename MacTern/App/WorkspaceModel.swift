@@ -3,7 +3,7 @@ import Observation
 import SwiftTerm
 
 enum WorkspaceSection: Hashable, Identifiable {
-    case overview, terminal, files, monitor, ports, processes, portScanner, ipv4SubnetCalculator, fileChecksum
+    case overview, terminal, files, monitor, ports, processes, portScanner, natTypeDetector, ipv4SubnetCalculator, fileChecksum
     case system(SystemTool)
 
     var id: Self { self }
@@ -17,6 +17,7 @@ enum WorkspaceSection: Hashable, Identifiable {
         case .ports: String(localized: "Ports")
         case .processes: String(localized: "Processes")
         case .portScanner: String(localized: "Port Scan")
+        case .natTypeDetector: String(localized: "NAT Type Test")
         case .ipv4SubnetCalculator: String(localized: "IPv4 Subnet Calculator")
         case .fileChecksum: String(localized: "File Checksum")
         case .system(let tool): tool.title
@@ -32,13 +33,14 @@ enum WorkspaceSection: Hashable, Identifiable {
         case .ports: "network"
         case .processes: "list.bullet.rectangle"
         case .portScanner: "dot.scope"
+        case .natTypeDetector: "point.3.filled.connected.trianglepath.dotted"
         case .ipv4SubnetCalculator: "point.3.connected.trianglepath.dotted"
         case .fileChecksum: "doc.text.magnifyingglass"
         case .system(let tool): tool.icon
         }
     }
 
-    static let utilities: [Self] = [.portScanner, .ipv4SubnetCalculator, .fileChecksum]
+    static let utilities: [Self] = [.portScanner, .natTypeDetector, .ipv4SubnetCalculator, .fileChecksum]
 
     static func available(for kind: HostKind) -> [Self] {
         switch kind {

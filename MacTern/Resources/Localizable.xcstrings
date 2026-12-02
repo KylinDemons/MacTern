@@ -583,6 +583,9 @@
         }
       }
     },
+    "A" : {
+      "shouldTranslate" : false
+    },
     "A file already exists at that location. Choose a new name." : {
       "localizations" : {
         "zh-Hans" : {
@@ -669,6 +672,36 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "添加跳板机"
+          }
+        }
+      }
+    },
+    "Address and Port-Dependent" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "地址和端口相关"
+          }
+        }
+      }
+    },
+    "Address-Dependent" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "地址相关"
+          }
+        }
+      }
+    },
+    "Address-Restricted Cone (NAT2)" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "地址限制性锥形（NAT2）"
           }
         }
       }
@@ -1245,6 +1278,9 @@
         }
       }
     },
+    "CDNBye" : {
+      "shouldTranslate" : false
+    },
     "Change Owner" : {
       "localizations" : {
         "zh-Hans" : {
@@ -1281,6 +1317,26 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "修改权限…"
+          }
+        }
+      }
+    },
+    "Changes apply to new and reconnected sessions." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "更改在新建或重新连接终端时生效。"
+          }
+        }
+      }
+    },
+    "Character Encoding" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "字符编码"
           }
         }
       }
@@ -1401,26 +1457,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "已校验 %lld 个文件"
-          }
-        }
-      }
-    },
-    "Changes apply to new and reconnected sessions." : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "更改在新建或重新连接终端时生效。"
-          }
-        }
-      }
-    },
-    "Character Encoding" : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "字符编码"
           }
         }
       }
@@ -1911,6 +1947,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "连接"
+          }
+        }
+      }
+    },
+    "Console NAT Estimates" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "游戏主机 NAT 类型参考"
           }
         }
       }
@@ -2455,6 +2501,16 @@
         }
       }
     },
+    "Custom STUN Server" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "自定义 STUN 服务器"
+          }
+        }
+      }
+    },
     "Cut" : {
       "localizations" : {
         "zh-Hans" : {
@@ -2618,6 +2674,16 @@
         }
       }
     },
+    "Detection Protocol" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "检测协议"
+          }
+        }
+      }
+    },
     "Device" : {
       "localizations" : {
         "zh-Hans" : {
@@ -2754,6 +2820,26 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "完成"
+          }
+        }
+      }
+    },
+    "DouYu" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "斗鱼"
+          }
+        }
+      }
+    },
+    "DouYu (Backup)" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "斗鱼（备用）"
           }
         }
       }
@@ -2979,6 +3065,16 @@
         }
       }
     },
+    "Endpoint-Independent" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "端点无关"
+          }
+        }
+      }
+    },
     "English (US)" : {
       "localizations" : {
         "zh-Hans" : {
@@ -3025,6 +3121,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "请输入主机名或 IP 地址。"
+          }
+        }
+      }
+    },
+    "Enter a hostname or IPv4 address, optionally followed by a port from 1 to 65535." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "请输入主机名或 IPv4 地址，可附加 1–65535 的端口号。"
           }
         }
       }
@@ -3560,6 +3666,16 @@
         }
       }
     },
+    "Filtering Behavior" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "过滤行为"
+          }
+        }
+      }
+    },
     "Find" : {
       "localizations" : {
         "zh-Hans" : {
@@ -3697,6 +3813,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "使用 SSH 配置"
+          }
+        }
+      }
+    },
+    "Full Cone (NAT1)" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "全锥形（NAT1）"
           }
         }
       }
@@ -4480,6 +4606,16 @@
         }
       }
     },
+    "Local IP Address" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "本地 IP 地址"
+          }
+        }
+      }
+    },
     "Local shell" : {
       "localizations" : {
         "zh-Hans" : {
@@ -4497,6 +4633,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "本机系统指标"
+          }
+        }
+      }
+    },
+    "Local UDP Port" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "本地 UDP 端口"
           }
         }
       }
@@ -4706,6 +4852,26 @@
         }
       }
     },
+    "Mapped UDP Port" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "映射 UDP 端口"
+          }
+        }
+      }
+    },
+    "Mapping Behavior" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "映射行为"
+          }
+        }
+      }
+    },
     "Master Password" : {
       "localizations" : {
         "zh-Hans" : {
@@ -4726,6 +4892,16 @@
         }
       }
     },
+    "Maximum" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "最大"
+          }
+        }
+      }
+    },
     "Media Errors (0E)" : {
       "localizations" : {
         "zh-Hans" : {
@@ -4742,16 +4918,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "中等"
-          }
-        }
-      }
-    },
-    "Maximum" : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "最大"
           }
         }
       }
@@ -4847,6 +5013,28 @@
         }
       }
     },
+    "Moderate NAT" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "中等"
+          }
+        }
+      }
+    },
+    "Moderate to Strict NAT" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "中等至严格"
+          }
+        }
+      }
+    },
     "Modified" : {
       "localizations" : {
         "zh-Hans" : {
@@ -4937,6 +5125,36 @@
         }
       }
     },
+    "NAT Type" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "NAT 类型"
+          }
+        }
+      }
+    },
+    "NAT Type Test" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "NAT 类型检测"
+          }
+        }
+      }
+    },
+    "NAT Type Undetermined" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "无法判定 NAT 类型"
+          }
+        }
+      }
+    },
     "Nested Virtualization" : {
       "localizations" : {
         "zh-Hans" : {
@@ -4968,6 +5186,16 @@
       }
     },
     "Network Details" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "网络信息"
+          }
+        }
+      }
+    },
+    "Network Information" : {
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
@@ -5204,6 +5432,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "没有已保存的 SSH 连接"
+          }
+        }
+      }
+    },
+    "No UDP reply from the STUN server. Check the connection or try another server." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "STUN 服务器没有返回 UDP 响应。请检查连接或更换服务器。"
           }
         }
       }
@@ -5457,6 +5695,26 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "在文本编辑器中打开"
+          }
+        }
+      }
+    },
+    "Open Internet (No NAT)" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "开放网络（无 NAT）"
+          }
+        }
+      }
+    },
+    "Open NAT" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "开放"
           }
         }
       }
@@ -5827,6 +6085,16 @@
         }
       }
     },
+    "Port-Restricted Cone (NAT3)" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "端口限制性锥形（NAT3）"
+          }
+        }
+      }
+    },
     "Ports" : {
       "localizations" : {
         "zh-Hans" : {
@@ -5963,6 +6231,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "协议"
+          }
+        }
+      }
+    },
+    "Public IP Address" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "公网 IP 地址"
           }
         }
       }
@@ -6848,6 +7126,16 @@
         }
       }
     },
+    "Server Address" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "服务器地址"
+          }
+        }
+      }
+    },
     "Server name" : {
       "localizations" : {
         "zh-Hans" : {
@@ -6988,6 +7276,15 @@
           }
         }
       }
+    },
+    "SIP.US" : {
+      "shouldTranslate" : false
+    },
+    "SIPNET" : {
+      "shouldTranslate" : false
+    },
+    "SIPTRUNK" : {
+      "shouldTranslate" : false
     },
     "Size" : {
       "localizations" : {
@@ -7142,6 +7439,16 @@
         }
       }
     },
+    "Start Test" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "开始检测"
+          }
+        }
+      }
+    },
     "Startup Disk" : {
       "localizations" : {
         "zh-Hans" : {
@@ -7201,6 +7508,60 @@
           }
         }
       }
+    },
+    "Stop Test" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "停止检测"
+          }
+        }
+      }
+    },
+    "Strict NAT" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "严格"
+          }
+        }
+      }
+    },
+    "STUN Endpoint" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "STUN 端点"
+          }
+        }
+      }
+    },
+    "STUN Round-Trip Time" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "STUN 往返延迟"
+          }
+        }
+      }
+    },
+    "STUN Server" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "STUN 服务器"
+          }
+        }
+      }
+    },
+    "STUNTMAN" : {
+      "shouldTranslate" : false
     },
     "Subnet Mask" : {
       "localizations" : {
@@ -7278,6 +7639,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "切换到无加密存储？"
+          }
+        }
+      }
+    },
+    "Symmetric (NAT4)" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "对称型（NAT4）"
           }
         }
       }
@@ -7401,6 +7772,26 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "终端主题"
+          }
+        }
+      }
+    },
+    "Test IPv4 UDP mapping and filtering with a STUN server." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "通过 STUN 服务器检测 IPv4 UDP 的映射和过滤行为。"
+          }
+        }
+      }
+    },
+    "Testing NAT Type…" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "正在检测 NAT 类型…"
           }
         }
       }
@@ -7776,26 +8167,6 @@
         }
       }
     },
-    "The symbolic link must point to a folder or a text file." : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "符号链接的目标必须是文件夹或文本文件。"
-          }
-        }
-      }
-    },
-    "The symbolic link target could not be resolved." : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "无法解析符号链接的目标。链接可能已失效或形成循环。"
-          }
-        }
-      }
-    },
     "The solid line shows downloads and the dashed line shows uploads. Totals combine both directions on physical interfaces while MacTern is recording." : {
       "localizations" : {
         "zh-Hans" : {
@@ -7842,6 +8213,86 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "SSH 验证响应的 UTF-8 长度须小于 1,023 字节，且不能包含换行符或空字符。"
+          }
+        }
+      }
+    },
+    "The STUN server did not advertise a distinct alternate address and port for this protocol." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "STUN 服务器未提供此协议所需的备用地址和端口。"
+          }
+        }
+      }
+    },
+    "The STUN server did not confirm its change request. Try another server to verify filtering." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "STUN 服务器未能确认变更响应来源的请求。请更换服务器以验证过滤行为。"
+          }
+        }
+      }
+    },
+    "The STUN server did not resolve to an IPv4 address." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "无法解析 STUN 服务器的 IPv4 地址。"
+          }
+        }
+      }
+    },
+    "The STUN server rejected the request (error %lld)." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "STUN 服务器拒绝了请求（错误 %lld）。"
+          }
+        }
+      }
+    },
+    "The STUN server replied from an unexpected address or port. Try another server." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "STUN 服务器从非预期地址或端口返回了响应。请更换服务器。"
+          }
+        }
+      }
+    },
+    "The STUN server’s alternate endpoint did not reply. Try another server." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "STUN 服务器的备用端点没有响应。请更换服务器。"
+          }
+        }
+      }
+    },
+    "The symbolic link must point to a folder or a text file." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "符号链接的目标必须是文件夹或文本文件。"
+          }
+        }
+      }
+    },
+    "The symbolic link target could not be resolved." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "无法解析符号链接的目标。链接可能已失效或形成循环。"
           }
         }
       }
@@ -8208,6 +8659,69 @@
         }
       }
     },
+    "Type 1" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "类型 1"
+          }
+        }
+      }
+    },
+    "Type 2" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "类型 2"
+          }
+        }
+      }
+    },
+    "Type 3" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "类型 3"
+          }
+        }
+      }
+    },
+    "Types 2–3" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "类型 2–3"
+          }
+        }
+      }
+    },
+    "UDP Firewall (No NAT)" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "UDP 防火墙（无 NAT）"
+          }
+        }
+      }
+    },
+    "UDP socket error: %@." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "UDP 套接字错误：%@。"
+          }
+        }
+      }
+    },
     "UEFI %lld-bit" : {
       "localizations" : {
         "zh-Hans" : {
@@ -8298,6 +8812,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "下划线"
+          }
+        }
+      }
+    },
+    "Undetermined" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "未判定"
           }
         }
       }
@@ -8786,6 +9310,9 @@
         }
       }
     },
+    "VoIPBuster" : {
+      "shouldTranslate" : false
+    },
     "Volume Name" : {
       "extractionState" : "stale",
       "localizations" : {
@@ -8987,6 +9514,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "X11 转发"
+          }
+        }
+      }
+    },
+    "Xiaomi MiWiFi" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "小米 MiWiFi"
           }
         }
       }
