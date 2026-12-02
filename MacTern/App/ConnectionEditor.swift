@@ -9,7 +9,7 @@ struct ConnectionEditor: View {
 
     let draft: ConnectionDraft
     let profiles: [HostProfile]
-    let save: (HostProfile, String?) throws -> Void
+    let save: (HostProfile, String?, String?) throws -> Void
     @Environment(\.dismiss) private var dismiss
     @State private var profile: HostProfile
     @State private var authentication: SSHAuthentication
@@ -17,12 +17,13 @@ struct ConnectionEditor: View {
     @State private var x11Mode: SSHX11Mode
     @State private var port: String
     @State private var password = ""
+    @State private var sudoPassword = ""
     @State private var removeSavedPassword = false
     @State private var devices: [SerialDevice] = []
     @State private var error: String?
     @State private var jumpRows: [JumpRow]
 
-    init(draft: ConnectionDraft, profiles: [HostProfile], save: @escaping (HostProfile, String?) throws -> Void) {
+    init(draft: ConnectionDraft, profiles: [HostProfile], save: @escaping (HostProfile, String?, String?) throws -> Void) {
         self.draft = draft
         self.profiles = profiles
         self.save = save
@@ -46,15 +47,21 @@ struct ConnectionEditor: View {
         edited.port = port.isEmpty ? nil : Int(port)
         edited.sshAuthentication = edited.kind == .ssh ? authentication : nil
         edited.sshX11Mode = edited.kind == .ssh && forwardsX11 ? x11Mode : nil
+        if edited.kind != .ssh { edited.sshFileProtocol = .sftp }
         if removeSavedPassword || !edited.hasSameSSHTarget(as: draft.profile) {
             edited.sshAuthentication?.passwordID = nil
         }
+        if !edited.hasSameSSHTarget(as: draft.profile) { edited.sudoPasswordID = nil }
         return edited
     }
 
     private var passwordToSave: String? {
         guard profile.kind == .ssh, authentication.method == .password, !password.isEmpty else { return nil }
         return password
+    }
+
+    private var sudoPasswordToSave: String? {
+        profile.kind == .ssh && !sudoPassword.isEmpty ? sudoPassword : nil
     }
 
     private var validation: String? {
@@ -67,6 +74,9 @@ struct ConnectionEditor: View {
         }
         if let passwordToSave, !SSHPasswordKeychain.isValid(passwordToSave) {
             return String(localized: "Enter an SSH password under 1,023 UTF-8 bytes with no line breaks or null characters.")
+        }
+        if let sudoPasswordToSave, !SSHPasswordKeychain.isValid(sudoPasswordToSave) {
+            return String(localized: "Enter a sudo password under 1,023 UTF-8 bytes with no line breaks or null characters.")
         }
         if profile.kind == .ssh, let index = jumpRows.firstIndex(where: { $0.hop == nil }) {
             return String(localized: "Select an available SSH connection for hop \(index + 1).")
@@ -128,6 +138,12 @@ struct ConnectionEditor: View {
                         TextField("Host", text: $profile.address, prompt: Text("Hostname, IP address"))
                         TextField("User", text: $profile.user, prompt: Text(verbatim: "root"))
                         TextField("Port", text: $port, prompt: Text(verbatim: "22"))
+                        Picker("File Protocol", selection: $profile.sshFileProtocol) {
+                            ForEach(SSHFileProtocol.allCases) { fileProtocol in
+                                Text(verbatim: fileProtocol.title).tag(fileProtocol)
+                            }
+                        }
+                        .help("Use SCP for hosts without an SFTP subsystem. SCP requires a remote shell and the scp command.")
                     }
                     jumpChain
                     sshAuthentication
@@ -178,7 +194,8 @@ struct ConnectionEditor: View {
                             .workspaceButtonStyle()
                             .keyboardShortcut(.cancelAction)
                         Button("Save") {
-                            do { try save(preparedProfile, passwordToSave) } catch { self.error = error.localizedDescription }
+                            do { try save(preparedProfile, passwordToSave, sudoPasswordToSave) }
+                            catch { self.error = error.localizedDescription }
                         }
                         .workspaceButtonStyle(prominent: true)
                         .keyboardShortcut(.defaultAction)
@@ -391,6 +408,21 @@ struct ConnectionEditor: View {
             if authentication.method == .certificate {
                 authenticationFile("User Certificate", path: $authentication.certificatePath,
                                    message: String(localized: "Choose an OpenSSH user certificate."))
+            }
+            LabeledContent("Administrator (sudo) Password") {
+                SecureField("Administrator (sudo) Password", text: $sudoPassword,
+                            prompt: Text(preparedProfile.sudoPasswordID == nil ? "Optional" : "Saved in Keychain"))
+                    .labelsHidden()
+                    .multilineTextAlignment(.trailing)
+                    .help("Used to elevate file management and similar operations.")
+                if preparedProfile.sudoPasswordID != nil {
+                    Button("Remove Saved sudo Password", systemImage: "xmark.circle") {
+                        profile.sudoPasswordID = nil
+                        sudoPassword = ""
+                    }
+                    .labelStyle(.iconOnly)
+                    .buttonStyle(.borderless)
+                }
             }
         } header: {
             Text("Authentication")

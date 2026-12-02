@@ -214,11 +214,11 @@ struct LocalHostDetails {
 enum LocalSecurityStatus {
     case enabled, disabled, unknown
 
-    var title: String {
+    var title: String? {
         switch self {
         case .enabled: String(localized: "Enabled")
         case .disabled: String(localized: "Disabled")
-        case .unknown: String(localized: "Unknown")
+        case .unknown: nil
         }
     }
 

@@ -24,7 +24,6 @@ struct LinuxVirtualizationDetails: Codable {
     private let iommu: IOMMU
     private let iommuDrivers: [String]
     private let iommuGroups: Int?
-    private let iommuDomain: String?
 
     init?(fields: [String: String], records: [String: [String]]) {
         guard fields["virtualizationScan"] == "1" else { return nil }
@@ -34,7 +33,6 @@ struct LinuxVirtualizationDetails: Codable {
         iommu = fields["iommu"].flatMap(IOMMU.init(rawValue:)) ?? .unknown
         iommuDrivers = Set(records["iommuDriver"] ?? []).sorted()
         iommuGroups = fields["iommuGroups"].flatMap(Int.init)
-        iommuDomain = fields["iommuDomain"]
 
         switch fields["virtKind"] {
         case "vm", "wsl":
@@ -60,54 +58,45 @@ struct LinuxVirtualizationDetails: Codable {
         }
     }
 
-    var cpuDescription: String {
+    var cpuDescription: String? {
         switch cpu {
         case .vmx: cpuTranslation == "ept" ? "Intel VT-x · EPT" : "Intel VT-x"
         case .svm: cpuTranslation == "npt" ? "AMD-V · NPT" : "AMD-V"
         case .armEL2: "Arm EL2"
-        case .notDetected: String(localized: "No CPU Virtualization Extensions Detected")
-        case .unknown: String(localized: "Unknown")
+        case .notDetected, .unknown: nil
         }
     }
 
-    var nestedDescription: String {
+    var nestedDescription: String? {
         switch nested {
         case .enabled: String(localized: "Enabled in KVM")
         case .disabled: String(localized: "Disabled in KVM")
         case .guestExposed: String(localized: "Virtualization Extensions Exposed by the Hypervisor")
         case .guestNotExposed: String(localized: "Virtualization Extensions Not Exposed by the Hypervisor")
         case .cpuExtensionsUnavailable: String(localized: "Unavailable with Current CPU Configuration")
-        case .configurationUnknown: String(localized: "KVM Nesting Setting Unknown")
-        case .unknown: String(localized: "Unknown")
+        case .configurationUnknown, .unknown: nil
         }
     }
 
     var kvmDescription: String? {
         switch kvmDevice {
         case .accessible, .present: String(localized: "Supported")
-        case .inaccessible, .notExposed, .notDetected: String(localized: "Not Supported")
-        case .unknown: nil
+        case .inaccessible, .notExposed: String(localized: "Not Supported")
+        case .notDetected, .unknown: nil
         }
     }
 
-    var iommuDescription: String {
+    var iommuDescription: String? {
         let status: String
         switch iommu {
         case .active: status = String(localized: "Enabled")
         case .registered: status = String(localized: "Registered Without Device Groups")
         case .disabledAtBoot: return String(localized: "Kernel Boot Option Requests IOMMU Off")
-        case .notDetected: return String(localized: "Not Detected")
-        case .unknown: return String(localized: "Unknown")
+        case .notDetected, .unknown: return nil
         }
         var details = [status] + iommuDrivers
         if let iommuGroups, iommuGroups > 0 {
             details.append(String(localized: "\(iommuGroups) device groups"))
-        }
-        switch iommuDomain {
-        case "translated": details.append(String(localized: "Default DMA Translation"))
-        case "identity": details.append(String(localized: "Default DMA Passthrough"))
-        case "mixed": details.append(String(localized: "Mixed Default DMA Domains"))
-        default: break
         }
         return details.joined(separator: " · ")
     }
@@ -214,28 +203,15 @@ struct LinuxVirtualizationDetails: Codable {
     done
 
     iommu_groups=0
-    iommu_dma=0
-    iommu_identity=0
     group_root=/sys/kernel/iommu_groups
     if [ -r "$group_root" ] && [ -x "$group_root" ]; then
         for group in "$group_root"/[0-9]*; do
             [ -d "$group/devices" ] || continue
             iommu_groups=$((iommu_groups + 1))
-            case "$(read_value "$group/type")" in
-                DMA|DMA-FQ) iommu_dma=$((iommu_dma + 1)) ;;
-                identity) iommu_identity=$((iommu_identity + 1)) ;;
-            esac
         done
     fi
     if [ "$iommu_groups" -gt 0 ]; then
         printf 'iommu=active\niommuGroups=%s\n' "$iommu_groups"
-        if [ "$iommu_dma" -eq "$iommu_groups" ]; then
-            printf 'iommuDomain=translated\n'
-        elif [ "$iommu_identity" -eq "$iommu_groups" ]; then
-            printf 'iommuDomain=identity\n'
-        elif [ "$((iommu_dma + iommu_identity))" -eq "$iommu_groups" ]; then
-            printf 'iommuDomain=mixed\n'
-        fi
     elif [ "$iommu_registered" -eq 1 ]; then
         printf 'iommu=registered\n'
     else

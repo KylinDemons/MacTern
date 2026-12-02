@@ -1,24 +1,7 @@
 import Darwin
 import Foundation
 
-struct RemoteFile: Identifiable, Sendable {
-    enum Kind: Sendable { case directory, file, other }
-
-    let name: String
-    let path: String
-    let kind: Kind
-    let size: UInt64?
-    let modified: Date?
-
-    var id: String { path }
-}
-
-struct RemoteDirectory: Sendable {
-    let path: String
-    let files: [RemoteFile]
-}
-
-struct SFTPClient {
+struct SFTPClient: RemoteFileClient {
     let host: HostProfile
     let ssh: OpenSSH
 
@@ -45,6 +28,8 @@ struct SFTPClient {
                         let session = try SFTPSession(invocation: ssh.sftpInvocation(for: host), cancellation: cancellation)
                         defer { session.close() }
                         continuation.resume(returning: try operation(session))
+                    } catch let status as SFTPStatus where status.code == 3 {
+                        continuation.resume(throwing: RemoteFileFailure.permissionDenied(status.localizedDescription))
                     } catch {
                         continuation.resume(throwing: error)
                     }
@@ -72,8 +57,10 @@ private final class SFTPSession {
         case initialize = 1, version, open, close, read, write, openDirectory = 11, readDirectory
         case remove, realPath = 16, rename = 18
         case status = 101, handle, data, names
+        case extended = 200, extendedReply
     }
 
+    private static let ownerLookupExtension = "users-groups-by-id@openssh.com"
     private let child = Process()
     private let input = Pipe()
     private let output = Pipe()
@@ -83,6 +70,7 @@ private final class SFTPSession {
     private let invocation: SSHInvocation
     private var nextRequest: UInt32 = 0
     private var wireUsable = true
+    private var supportsOwnerLookup = false
 
     init(invocation: SSHInvocation, cancellation: SFTPCancellation) throws {
         self.cancellation = cancellation
@@ -115,6 +103,12 @@ private final class SFTPSession {
             guard try reply.byte() == Message.version.rawValue, try reply.integer() == 3 else {
                 throw MacTernError(message: String(localized: "The server did not negotiate SFTP version 3."))
             }
+            while let name = try? reply.string(), let version = try? reply.string() {
+                if name == Self.ownerLookupExtension, version == "1" {
+                    supportsOwnerLookup = true
+                    break
+                }
+            }
         } catch {
             close()
             if error is CancellationError { throw error }
@@ -134,7 +128,7 @@ private final class SFTPSession {
         var resolved = try request(.realPath, payload: { $0.add(path) }, expecting: .names)
         guard try resolved.integer() == 1 else { throw invalidPacket }
         let directory = try resolved.string()
-        let entries = try withHandle(.openDirectory, payload: { $0.add(directory) }) { handle in
+        var entries = try withHandle(.openDirectory, payload: { $0.add(directory) }) { handle in
             var files: [RemoteFile] = []
             while true {
                 do {
@@ -147,8 +141,9 @@ private final class SFTPSession {
                         let attributes = try reply.attributes()
                         guard let name = String(data: bytes, encoding: .utf8), !name.isEmpty,
                               name != ".", name != "..", !name.contains("/"), !name.contains("\u{0}") else { continue }
-                        files.append(RemoteFile(name: name, path: join(directory, name), kind: attributes.kind,
-                                                size: attributes.size, modified: attributes.modified))
+                        files.append(RemoteFile(name: name, path: RemoteDirectory.itemPath(name, in: directory),
+                                                kind: attributes.kind, size: attributes.size, modified: attributes.modified,
+                                                permissions: attributes.permissions, ownerID: attributes.ownerID))
                     }
                     if files.count > 50_000 {
                         throw MacTernError(message: String(localized: "This folder exceeds the 50,000-item limit."))
@@ -158,10 +153,41 @@ private final class SFTPSession {
                 }
             }
         }
-        return RemoteDirectory(path: directory, files: entries.sorted {
-            if ($0.kind == .directory) != ($1.kind == .directory) { return $0.kind == .directory }
-            return $0.name.localizedStandardCompare($1.name) == .orderedAscending
-        })
+        if supportsOwnerLookup {
+            let names = try lookupOwnerNames(Set(entries.compactMap(\.ownerID)))
+            for index in entries.indices {
+                entries[index].ownerName = entries[index].ownerID.flatMap { names[$0] }
+            }
+        }
+        return RemoteDirectory(path: directory, files: entries)
+    }
+
+    private func lookupOwnerNames(_ owners: Set<UInt32>) throws -> [UInt32: String] {
+        let ids = owners.sorted()
+        let batchSize = 256
+        var names: [UInt32: String] = [:]
+        for start in stride(from: 0, to: ids.count, by: batchSize) {
+            let batch = ids[start..<min(start + batchSize, ids.count)]
+            var packedIDs = WireWriter()
+            for id in batch { packedIDs.add(id) }
+            do {
+                var reply = try request(.extended, payload: {
+                    $0.add(Self.ownerLookupExtension)
+                    $0.add(packedIDs.data)
+                    $0.add(Data()) // No group IDs are requested.
+                }, expecting: .extendedReply)
+                var usernames = WireReader(data: try reply.blob())
+                for id in batch {
+                    let bytes = try usernames.blob()
+                    names[id] = bytes.isEmpty ? nil : String(data: bytes, encoding: .utf8)
+                }
+            } catch {
+                // A server may deny this optional extension. Keep the numeric owners.
+                break
+            }
+        }
+        try cancellation.check()
+        return names
     }
 
     func upload(_ local: URL, into directory: String) throws {
@@ -171,8 +197,8 @@ private final class SFTPSession {
         }
         let source = try FileHandle(forReadingFrom: local)
         defer { try? source.close() }
-        let destination = join(directory, local.lastPathComponent)
-        let temporary = join(directory, ".mactern-\(UUID().uuidString).part")
+        let destination = RemoteDirectory.itemPath(local.lastPathComponent, in: directory)
+        let temporary = RemoteDirectory.itemPath(".mactern-\(UUID().uuidString).part", in: directory)
         var created = false
 
         do {
@@ -336,10 +362,6 @@ private final class SFTPSession {
     private func transportError() -> MacTernError {
         MacTernError(message: stderr.message ?? String(localized: "The SSH file session closed. Open the SSH terminal first if the host requires interactive authentication."))
     }
-
-    private func join(_ directory: String, _ name: String) -> String {
-        directory.hasSuffix("/") ? directory + name : directory + "/" + name
-    }
 }
 
 private let invalidPacket = MacTernError(message: String(localized: "The SFTP server returned an invalid packet."))
@@ -396,11 +418,14 @@ private struct WireReader {
         return value
     }
 
-    mutating func attributes() throws -> (kind: RemoteFile.Kind, size: UInt64?, modified: Date?) {
+    mutating func attributes() throws -> (kind: RemoteFile.Kind, size: UInt64?, modified: Date?,
+                                         permissions: RemoteFilePermissions?, ownerID: UInt32?) {
         let flags = try integer()
         let size = flags & 1 != 0 ? try number(UInt64.self) : nil
-        if flags & 2 != 0 { _ = try integer(); _ = try integer() }
-        let mode = flags & 4 != 0 ? try integer() & 0o170000 : 0
+        let ownerID = flags & 2 != 0 ? try integer() : nil
+        if ownerID != nil { _ = try integer() } // Group ID is not displayed.
+        let mode = flags & 4 != 0 ? try integer() : nil
+        let permissions = mode.map { RemoteFilePermissions(bits: $0 & 0o7777) }
         var modified: Date?
         if flags & 8 != 0 {
             _ = try integer()
@@ -411,8 +436,9 @@ private struct WireReader {
             guard count <= 1_024 else { throw invalidPacket }
             for _ in 0..<count { _ = try blob(); _ = try blob() }
         }
-        let kind: RemoteFile.Kind = mode == 0o040000 ? .directory : (mode == 0o100000 ? .file : .other)
-        return (kind, size, modified)
+        let type = (mode ?? 0) & 0o170000
+        let kind: RemoteFile.Kind = type == 0o040000 ? .directory : (type == 0o100000 ? .file : .other)
+        return (kind, size, modified, permissions, ownerID)
     }
 
     private mutating func number<T: FixedWidthInteger>(_ type: T.Type) throws -> T {

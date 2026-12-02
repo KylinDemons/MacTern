@@ -1,4 +1,5 @@
 import Foundation
+import LocalAuthentication
 import Network
 import Observation
 
@@ -79,6 +80,13 @@ enum SSHX11Mode: String, Codable, CaseIterable, Identifiable {
     }
 }
 
+enum SSHFileProtocol: String, Codable, CaseIterable, Identifiable {
+    case sftp, scp
+
+    var id: Self { self }
+    var title: String { rawValue.uppercased() }
+}
+
 enum SerialParity: String, Codable, CaseIterable {
     case none, even, odd
 
@@ -139,6 +147,8 @@ struct HostProfile: Identifiable, Codable, Hashable {
     var identityPath = ""
     var sshAuthentication: SSHAuthentication?
     var sshX11Mode: SSHX11Mode?
+    var sshFileProtocol = SSHFileProtocol.sftp
+    var sudoPasswordID: UUID?
     var serial = SerialSettings()
     private(set) var jumpProfiles: [UUID: HostProfile] = [:]
 
@@ -154,6 +164,7 @@ struct HostProfile: Identifiable, Codable, Hashable {
         guard kind == .ssh, authentication.method == .password else { return nil }
         return authentication.passwordID
     }
+    var savedPasswordIDs: [UUID] { [sshPasswordID, sudoPasswordID].compactMap { $0 } }
 
     func hasSameSSHTarget(as other: Self) -> Bool {
         kind == .ssh && other.kind == .ssh && address == other.address && user == other.user
@@ -283,7 +294,8 @@ struct HostProfile: Identifiable, Codable, Hashable {
 
 extension HostProfile {
     private enum CodingKeys: String, CodingKey {
-        case id, name, kind, address, user, port, jumpChain, identityPath, sshAuthentication, sshX11Mode, serial
+        case id, name, kind, address, user, port, jumpChain, identityPath, sshAuthentication, sshX11Mode
+        case sshFileProtocol, sudoPasswordID, serial
     }
 
     private enum LegacyCodingKeys: String, CodingKey {
@@ -312,6 +324,8 @@ extension HostProfile {
         }
         identityPath = try values.decode(String.self, forKey: .identityPath)
         sshX11Mode = try values.decodeIfPresent(SSHX11Mode.self, forKey: .sshX11Mode)
+        sshFileProtocol = try values.decodeIfPresent(SSHFileProtocol.self, forKey: .sshFileProtocol) ?? .sftp
+        sudoPasswordID = try values.decodeIfPresent(UUID.self, forKey: .sudoPasswordID)
         serial = try values.decode(SerialSettings.self, forKey: .serial)
 
         if values.contains(.sshAuthentication), try !values.decodeNil(forKey: .sshAuthentication) {
@@ -333,12 +347,20 @@ final class HostStore {
     private(set) var profiles: [HostProfile] = []
     private(set) var loadIssue: String?
     private(set) var isClearingPasswords = false
+    private(set) var isChangingCredentialStorage = false
+    private(set) var storageMode = CredentialStorageMode.keychain
+    private(set) var vaultUnlocked = false
+    private(set) var vaultTouchIDEnabled = false
+    private(set) var migrationCleanupPending = false
+    @ObservationIgnored let credentials: ConnectionCredentialStore
     private let defaults: UserDefaults
     private let key = "connectionProfiles.v1"
     private let passwordCleanupKey = "pendingSSHPasswordCleanup.v1"
 
-    init(defaults: UserDefaults = .standard) {
+    init(defaults: UserDefaults = .standard, credentials: ConnectionCredentialStore = ConnectionCredentialStore()) {
         self.defaults = defaults
+        self.credentials = credentials
+        refreshCredentialStorage()
         guard let data = defaults.data(forKey: key) else { return }
         do {
             profiles = try JSONDecoder().decode([HostProfile].self, from: data)
@@ -347,16 +369,22 @@ final class HostStore {
         }
     }
 
-    func save(_ profile: HostProfile, password: String?) throws -> HostProfile {
+    func save(_ profile: HostProfile, password: String?, sudoPassword: String? = nil) throws -> HostProfile {
         try checkPasswordMutation()
         var profile = profile
         let previous = profiles.first { $0.id == profile.id }
         let oldPasswordID = previous?.sshPasswordID
+        let sameTarget = previous.map { profile.hasSameSSHTarget(as: $0) } == true
+        if profile.kind == .ssh, sudoPassword != nil {
+            profile.sudoPasswordID = UUID()
+        } else if !sameTarget || profile.sudoPasswordID != previous?.sudoPasswordID {
+            profile.sudoPasswordID = nil
+        }
         if profile.kind == .ssh, profile.authentication.method == .password {
             var authentication = profile.authentication
-            let sameTarget = previous.map { profile.hasSameSSHTarget(as: $0) } == true
-            let canReuse = sameTarget && oldPasswordID != nil
-                && !profiles.contains { $0.id != profile.id && $0.sshPasswordID == oldPasswordID }
+            let canReuse = sameTarget && sudoPassword == nil && oldPasswordID.map { id in
+                !profiles.contains { $0.id != profile.id && $0.savedPasswordIDs.contains(id) }
+            } == true
             if password != nil {
                 authentication.passwordID = canReuse ? oldPasswordID : UUID()
                 authentication.passwordRevision = UUID()
@@ -379,12 +407,20 @@ final class HostStore {
         }
         let data = try encoded(updated)
         let passwordID = profile.sshPasswordID
-        if oldPasswordID != passwordID {
-            // Record both candidates before touching either store. Only unreferenced IDs may be deleted.
-            try queuePasswordCleanup([oldPasswordID, passwordID].compactMap { $0 })
+        let changedIDs = Set(previous?.savedPasswordIDs ?? []).symmetricDifference(profile.savedPasswordIDs)
+        if !changedIDs.isEmpty {
+            try queuePasswordCleanup(Array(changedIDs))
         }
-        if let password, let passwordID {
-            try SSHPasswordKeychain.save(password, id: passwordID, updating: passwordID == oldPasswordID)
+        do {
+            if let password, let passwordID {
+                try credentials.save(password, id: passwordID, updating: passwordID == oldPasswordID)
+            }
+            if let sudoPassword, let id = profile.sudoPasswordID {
+                try credentials.save(sudoPassword, id: id, updating: false)
+            }
+        } catch {
+            retryPasswordCleanup()
+            throw error
         }
         update(updated, data: data)
         retryPasswordCleanup()
@@ -395,33 +431,153 @@ final class HostStore {
         try checkPasswordMutation()
         let updated = profiles.filter { $0.id != profile.id }
         let data = try encoded(updated)
-        if let id = profiles.first(where: { $0.id == profile.id })?.sshPasswordID {
-            try queuePasswordCleanup([id])
+        if let ids = profiles.first(where: { $0.id == profile.id })?.savedPasswordIDs, !ids.isEmpty {
+            try queuePasswordCleanup(ids)
         }
         update(updated, data: data)
         retryPasswordCleanup()
     }
 
-    func clearPasswords() async throws {
+    var isCredentialStorageBusy: Bool { isClearingPasswords || isChangingCredentialStorage }
+
+    func changeCredentialStorage(to destination: CredentialStorageMode, masterPassword: String?) async throws {
+        try checkPasswordMutation()
+        if let loadIssue { throw MacTernError(message: loadIssue) }
+        guard defaults.synchronize() else {
+            throw MacTernError(message: String(localized: "Could not record the change to the saved SSH password."))
+        }
+        isChangingCredentialStorage = true
+        defer {
+            isChangingCredentialStorage = false
+            refreshCredentialStorage()
+        }
+        let ids = Set(profiles.flatMap(\.savedPasswordIDs))
+        let credentials = self.credentials
+        let source = storageMode
+        try await Task.detached {
+            if source == .encryptedVault, let masterPassword { try credentials.unlock(password: masterPassword) }
+            try credentials.migrate(to: destination, ids: ids, masterPassword: masterPassword)
+        }.value
+        defaults.removeObject(forKey: passwordCleanupKey)
+    }
+
+    func unlockCredentialVault(password: String) async throws {
+        try checkPasswordMutation()
+        isChangingCredentialStorage = true
+        defer {
+            isChangingCredentialStorage = false
+            refreshCredentialStorage()
+        }
+        let credentials = self.credentials
+        try await Task.detached { try credentials.unlock(password: password) }.value
+        retryPasswordCleanup()
+    }
+
+    func enableVaultTouchID(password: String) async throws {
+        try await authenticateWithTouchID(reason: String(localized: "enable Touch ID for the credential vault")) { credentials, context in
+            try credentials.enableTouchID(password: password, context: context)
+        }
+    }
+
+    func unlockCredentialVaultWithTouchID() async throws {
+        try await authenticateWithTouchID(reason: String(localized: "unlock the credential vault")) { credentials, context in
+            do { try credentials.unlockWithTouchID(context: context) }
+            catch let error as CredentialVaultError where error == .busy || error == .touchIDUnavailable { throw error }
+            catch {
+                if CredentialVaultTouchID.isCancellation(error) { throw CancellationError() }
+                throw CredentialVaultError.touchIDFailed
+            }
+        }
+        retryPasswordCleanup()
+    }
+
+    func disableVaultTouchID() throws {
+        try checkPasswordMutation()
+        try credentials.disableTouchID()
+        refreshCredentialStorage()
+    }
+
+    private func authenticateWithTouchID(
+        reason: String, operation: @escaping @Sendable (ConnectionCredentialStore, LAContext) throws -> Void
+    ) async throws {
+        try checkPasswordMutation()
+        try Task.checkCancellation()
+        let context = try CredentialVaultTouchID.context(reason: reason)
+        isChangingCredentialStorage = true
+        defer {
+            context.invalidate()
+            isChangingCredentialStorage = false
+            refreshCredentialStorage()
+        }
+        let credentials = self.credentials
+        do {
+            try await withTaskCancellationHandler {
+                try await Task.detached { try operation(credentials, context) }.value
+                try Task.checkCancellation()
+            } onCancel: {
+                context.invalidate()
+            }
+        } catch {
+            if Task.isCancelled || CredentialVaultTouchID.isCancellation(error) { throw CancellationError() }
+            throw error
+        }
+    }
+
+    func lockCredentialVault() {
+        guard !isCredentialStorageBusy else { return }
+        credentials.lock()
+        refreshCredentialStorage()
+    }
+
+    func retryCredentialMigrationCleanup() async throws {
+        try checkPasswordMutation()
+        isChangingCredentialStorage = true
+        defer {
+            isChangingCredentialStorage = false
+            refreshCredentialStorage()
+        }
+        let credentials = self.credentials
+        try await Task.detached { try credentials.retryMigrationCleanup() }.value
+    }
+
+    func clearPasswords(in mode: CredentialStorageMode = .keychain) async throws {
         try checkPasswordMutation()
         isClearingPasswords = true
-        defer { isClearingPasswords = false }
+        defer {
+            isClearingPasswords = false
+            refreshCredentialStorage()
+        }
+        let credentials = self.credentials
         let updated = profiles.map { profile in
             var profile = profile
             profile.sshAuthentication?.passwordID = nil
             profile.sshAuthentication?.passwordRevision = nil
+            profile.sudoPasswordID = nil
             return profile
         }
         let data = loadIssue == nil ? try encoded(updated) : nil
-        try await Task.detached { try SSHPasswordKeychain.removeAll() }.value
+        let clearedActiveStorage = try await Task.detached {
+            switch mode {
+            case .keychain: try credentials.clearKeychain()
+            case .encryptedVault: try credentials.resetVault()
+            case .plaintext: false
+            }
+        }.value
+        guard clearedActiveStorage else { return }
         if let data { update(updated, data: data) }
         defaults.removeObject(forKey: passwordCleanupKey)
     }
 
+    private func refreshCredentialStorage() {
+        guard let status = try? credentials.status() else { return }
+        storageMode = status.mode
+        vaultUnlocked = status.unlocked
+        vaultTouchIDEnabled = status.touchIDEnabled
+        migrationCleanupPending = status.cleanupPending
+    }
+
     private func checkPasswordMutation() throws {
-        if isClearingPasswords {
-            throw MacTernError(message: String(localized: "Wait for MacTern to finish clearing its Keychain items."))
-        }
+        if isCredentialStorageBusy { throw CredentialVaultError.busy }
     }
 
     private var pendingPasswordCleanup: Set<UUID> {
@@ -439,10 +595,10 @@ final class HostStore {
         let pending = pendingPasswordCleanup
         // Make the profile change durable before removing credentials from the previous snapshot.
         guard !pending.isEmpty, defaults.synchronize() else { return }
-        let referenced = Set(profiles.compactMap(\.sshPasswordID))
+        let referenced = Set(profiles.flatMap(\.savedPasswordIDs))
         var remaining: [String] = []
         for id in pending.subtracting(referenced) {
-            do { try SSHPasswordKeychain.remove(id: id) }
+            do { try credentials.remove(id: id) }
             catch { remaining.append(id.uuidString) }
         }
         defaults.set(remaining, forKey: passwordCleanupKey)

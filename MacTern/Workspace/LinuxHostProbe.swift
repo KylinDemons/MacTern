@@ -7,6 +7,15 @@ extension LinuxHostDetails {
         [ -r "$1" ] && head -n 1 "$1" 2>/dev/null
     }
 
+    (
+        \#(LinuxGraphicsAPIs.remoteProbe)
+    ) &
+    graphics_inventory=$!
+    (
+        \#(LinuxHostResources.remoteProbe)
+    ) &
+    resources_inventory=$!
+
     printf 'linuxRelease=%s\n' "$release_version"
     awk '
         /^MemTotal:/  && $2 ~ /^[0-9]+$/ { printf "memory=%.0f\n", $2 * 1024 }
@@ -61,22 +70,7 @@ extension LinuxHostDetails {
         ' "$session" 2>/dev/null
     done
 
-    # Read the installed engine version without contacting or starting a daemon.
-    daemon=$(command -v dockerd 2>/dev/null)
-    if [ -z "$daemon" ]; then
-        for candidate in "$HOME/bin/dockerd" /snap/docker/current/bin/dockerd /var/lib/snapd/snap/docker/current/bin/dockerd; do
-            [ -x "$candidate" ] || continue
-            daemon=$candidate
-            break
-        done
-    fi
-    if [ -n "$daemon" ]; then
-        version=$("$daemon" --version 2>/dev/null |
-            awk '/^Docker version [0-9]/ { sub(/,$/, "", $3); print $3; exit }')
-        printf 'dockerEngine=%s\n' "${version:-unknown}"
-    else
-        printf 'dockerEngine=none\n'
-    fi
+    \#(LinuxContainerPlatform.remoteProbe)
 
     dmi=/sys/class/dmi/id
     for field in board_vendor board_name board_version bios_vendor bios_version bios_date; do
@@ -212,14 +206,35 @@ extension LinuxHostDetails {
             END { emit() }
         '
     fi
+    report_gpu_driver() {
+        case "$1" in
+            ''|vfio-pci|pci-stub|uio_pci_generic|virtio-pci|simpledrm|simple-framebuffer|efi-framebuffer|vesa-framebuffer)
+                return 0
+                ;;
+        esac
+        gpu_module=$(readlink "$2/driver/module" 2>/dev/null)
+        gpu_module=${gpu_module##*/}
+        printf 'gpuDriver=%s\t%s\n' "$1" "$(read_value "/sys/module/${gpu_module:-$1}/version")"
+    }
+
     if [ -r /sys/bus/pci/devices ] && [ -x /sys/bus/pci/devices ]; then
-        printf 'gpuScan=1\n'
+        printf 'gpuScan=1\ngpuDriverScan=1\n'
         for pci in /sys/bus/pci/devices/*; do
             case "$(read_value "$pci/class")" in
                 0x03*)
                     vendor=$(read_value "$pci/vendor")
                     device=$(read_value "$pci/device")
                     printf 'gpuID=%s\t%s\t%s\n' "${pci##*/}" "${vendor#0x}" "${device#0x}"
+                    vram=$(read_value "$pci/mem_info_vram_total")
+                    if [ -n "$vram" ]; then printf 'gpuMemory=%s\t%s\n' "${pci##*/}" "$vram"; fi
+                    driver=$(readlink "$pci/driver" 2>/dev/null)
+                    report_gpu_driver "${driver##*/}" "$pci"
+                    ;;
+                0x12*)
+                    driver=$(readlink "$pci/driver" 2>/dev/null)
+                    case "${driver##*/}" in
+                        nvidia|nouveau|amdgpu|radeon|i915|xe) report_gpu_driver "${driver##*/}" "$pci" ;;
+                    esac
                     ;;
             esac
         done
@@ -240,16 +255,51 @@ extension LinuxHostDetails {
             END { emit() }
         '
     fi
-    # The NVIDIA driver can supply a marketing name or list accelerators outside the PCI display class.
+    # NVML supplies GPU names and the CUDA version supported by the loaded driver.
     if command -v nvidia-smi >/dev/null 2>&1 && command -v timeout >/dev/null 2>&1; then
-        timeout -k 1 3 nvidia-smi --query-gpu=pci.bus_id,name --format=csv,noheader 2>/dev/null | awk -F, '
-            NF >= 2 {
-                slot = $1; sub(/^[^,]*,[[:space:]]*/, "")
-                printf "gpuNVIDIA=%s\t%s\n", slot, $0
+        (
+            includes_vram=1
+            if ! nvidia_devices=$(timeout -k 1 3 nvidia-smi --query-gpu=pci.bus_id,name,memory.total --format=csv,noheader,nounits 2>/dev/null); then
+                includes_vram=0
+                nvidia_devices=$(timeout -k 1 3 nvidia-smi --query-gpu=pci.bus_id,name --format=csv,noheader 2>/dev/null)
+            fi
+            printf '%s\n' "$nvidia_devices" | awk -F, -v includes_vram="$includes_vram" '
+                NF >= (includes_vram ? 3 : 2) {
+                    slot = $1
+                    memory = $NF
+                    sub(/^[^,]*,[[:space:]]*/, "")
+                    if (includes_vram) sub(/,[^,]*$/, "")
+                    printf "gpuNVIDIA=%s\t%s\n", slot, $0
+                    gsub(/[[:space:]]/, "", memory)
+                    if (includes_vram && memory ~ /^[0-9]+$/ && memory > 0) {
+                        printf "gpuMemory=%s\t%.0f\n", slot, memory * 1048576
+                    }
+                }
+            '
+        ) &
+        nvidia_inventory=$!
+        timeout -k 1 3 nvidia-smi -q 2>/dev/null | awk -F: '
+            $1 ~ /^[[:space:]]*(Driver Version|KMD Version|CUDA Version|CUDA UMD Version)[[:space:]]*$/ {
+                label = $1
+                value = $2
+                gsub(/^[[:space:]]+|[[:space:]]+$/, "", value)
+                if (value !~ /^[0-9]+\.[0-9]+(\.[0-9]+)*$/) next
+                if (label ~ /KMD Version/) kmd = value
+                else if (label ~ /Driver Version/) driver = value
+                else if (label ~ /CUDA UMD Version/) umd = value
+                else cuda = value
+            }
+            END {
+                if (kmd || driver) printf "nvidiaDriverVersion=%s\n", (kmd ? kmd : driver)
+                if (umd || cuda) printf "nvidiaCUDAVersion=%s\n", (umd ? umd : cuda)
             }
         '
+        wait "$nvidia_inventory"
     fi
     # Platform GPUs on ARM systems can expose DRM devices without a PCI address.
+    if [ -r /sys/class/drm ] && [ -x /sys/class/drm ]; then
+        printf 'gpuDriverScan=1\n'
+    fi
     for card in /sys/class/drm/card*; do
         case "${card##*/}" in *-*) continue ;; esac
         dev=$(readlink "$card/device" 2>/dev/null) || continue
@@ -258,6 +308,7 @@ extension LinuxHostDetails {
         case "${driver##*/}" in ''|simple-framebuffer|efi-framebuffer|vesa-framebuffer) continue ;; esac
         model=$(read_value "$card/device/of_node/compatible" | tr '\000' '\n' | head -n 1)
         printf 'gpuPlatform=%s\t%s\n' "$dev" "${model:-${driver##*/}}"
+        report_gpu_driver "${driver##*/}" "$card/device"
     done
 
     if [ -r /sys/block ] && [ -x /sys/block ]; then
@@ -275,5 +326,7 @@ extension LinuxHostDetails {
             printf 'disk=%s\t%s\t%s\t%s\t%s\n' "$name" "$model" "$sectors" "$(read_value "$disk/queue/rotational")" "$virtual"
         done
     fi
+    wait "$graphics_inventory"
+    wait "$resources_inventory"
     """#
 }

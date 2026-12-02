@@ -20,17 +20,22 @@ final class SSHWorkspaceConnection: SSHConnectionProgress {
     private struct Snapshot: Codable {
         let identity: String
         let details: HostDetails
+        let collectedAt: Date?
     }
 
     private(set) var host: HostProfile
     private(set) var status = SSHConnectionStatus.idle
     private var phase = Phase.configuration
+    private var includesHostDetailsPhase = false
     private(set) var details: HostDetails?
+    private(set) var collectedAt: Date?
     private(set) var uptime: TimeInterval?
     private(set) var swapUsed: UInt64?
     private(set) var isConnected = false
+    private(set) var hasRefreshedDetails = false
     private let defaults: UserDefaults
     @ObservationIgnored private var healthCheck: Task<Void, Never>?
+    @ObservationIgnored private var backgroundDetails: Task<Void, Never>?
     @ObservationIgnored private var display: X11Display?
     private(set) var issue: String?
     private(set) var logs: [String] = []
@@ -41,7 +46,9 @@ final class SSHWorkspaceConnection: SSHConnectionProgress {
     @ObservationIgnored private var decision: CheckedContinuation<SSHHostTrustDecision, Never>?
 
     var endpoint: String { host.endpoint }
-    var phaseTitles: [String] { Phase.allCases.map(\.title) }
+    var phaseTitles: [String] {
+        Phase.allCases.filter { includesHostDetailsPhase || $0 != .hostDetails }.map(\.title)
+    }
     var phaseIndex: Int { phase.rawValue }
 
     init(host: HostProfile, defaults: UserDefaults = .standard) {
@@ -51,13 +58,16 @@ final class SSHWorkspaceConnection: SSHConnectionProgress {
            let snapshot = try? JSONDecoder().decode(Snapshot.self, from: bytes),
            snapshot.identity == OpenSSH.profileIdentity(host) {
             details = snapshot.details
+            collectedAt = snapshot.collectedAt
         }
     }
 
     func connect(using workspace: WorkspaceModel, refresh: Bool, onConnected: (() -> Void)? = nil) {
         guard status != .running else { return }
+        if refresh { cancelBackgroundDetails() }
         status = .running
         phase = .configuration
+        includesHostDetailsPhase = refresh
         issue = nil
         logs.removeAll()
         logRevision = 0
@@ -65,35 +75,32 @@ final class SSHWorkspaceConnection: SSHConnectionProgress {
         task = Task {
             do {
                 try Task.checkCancellation()
-                if await workspace.ssh.isConnected(to: host) {
+                let alreadyConnected = await workspace.ssh.isConnected(to: host)
+                try Task.checkCancellation()
+                if alreadyConnected {
                     isConnected = true
                     append(String(localized: "Reusing the SSH connection."))
                 } else {
                     resetConnection()
-                    let approval = try await workspace.authorizeSSH(for: host)
+                    try workspace.checkSSHCredentialStorage()
                     let x11Configuration = try await prepareDisplay()
-                    try await establish(using: workspace.ssh, approval: approval, x11Display: x11Configuration)
+                    try await establish(using: workspace.ssh, x11Display: x11Configuration)
                     isConnected = true
                     watchConnection(using: workspace.ssh)
                 }
-                advance(to: .hostDetails)
-                append(String(localized: "Reading host details…"))
-                do {
+                if refresh {
+                    advance(to: .hostDetails)
+                    append(String(localized: "Reading host details…"))
                     let result = try await HostDetails.decode(workspace.ssh.run(HostDetails.remoteCommand, on: host))
                     try Task.checkCancellation()
                     save(result)
-                    if refresh {
-                        uptime = result.uptime
-                        swapUsed = result.swapUsed
-                    }
-                } catch {
-                    // Restricted accounts may offer SFTP or a forced command without a system shell.
-                    guard !refresh, !Task.isCancelled, await workspace.ssh.isConnected(to: host) else { throw error }
-                    append(error.localizedDescription)
+                    uptime = result.uptime
+                    swapUsed = result.swapUsed
                 }
                 try Task.checkCancellation()
                 status = .succeeded
                 onConnected?()
+                if !refresh { refreshDetailsInBackground(using: workspace.ssh) }
             } catch {
                 if !isConnected { resetConnection() }
                 if Task.isCancelled || error is CancellationError {
@@ -146,10 +153,28 @@ final class SSHWorkspaceConnection: SSHConnectionProgress {
     func resetConnection() {
         healthCheck?.cancel()
         healthCheck = nil
+        cancelBackgroundDetails()
         isConnected = false
+        hasRefreshedDetails = false
         clearLiveDetails()
         display?.stop()
         display = nil
+    }
+
+    private func refreshDetailsInBackground(using ssh: OpenSSH) {
+        cancelBackgroundDetails()
+        backgroundDetails = Task { [weak self, host] in
+            let result = try? await HostDetails.decode(ssh.run(HostDetails.remoteCommand, on: host))
+            guard !Task.isCancelled, let self else { return }
+            backgroundDetails = nil
+            // Some accounts allow SFTP or a forced command without a system shell.
+            if let result, isConnected { save(result) }
+        }
+    }
+
+    private func cancelBackgroundDetails() {
+        backgroundDetails?.cancel()
+        backgroundDetails = nil
     }
 
     private func watchConnection(using ssh: OpenSSH) {
@@ -174,14 +199,17 @@ final class SSHWorkspaceConnection: SSHConnectionProgress {
     }
 
     private func save(_ result: HostDetails) {
+        let timestamp = Date.now
         details = result
-        let snapshot = Snapshot(identity: OpenSSH.profileIdentity(host), details: result)
+        collectedAt = timestamp
+        hasRefreshedDetails = isConnected
+        let snapshot = Snapshot(identity: OpenSSH.profileIdentity(host), details: result, collectedAt: timestamp)
         if let data = try? JSONEncoder().encode(snapshot) {
             defaults.set(data, forKey: Self.detailsPreference(for: host.id))
         }
     }
 
-    private func establish(using ssh: OpenSSH, approval: UUID?, x11Display: X11DisplayConfiguration?) async throws {
+    private func establish(using ssh: OpenSSH, x11Display: X11DisplayConfiguration?) async throws {
         let preference = Self.trustPreference(for: host.id)
         var trusted = defaults.data(forKey: preference)
             .flatMap { try? JSONDecoder().decode([SSHHostKey].self, from: $0) } ?? []
@@ -208,7 +236,7 @@ final class SSHWorkspaceConnection: SSHConnectionProgress {
             }
             let output: CommandOutput
             do {
-                output = try await ssh.connect(host, approval: approval, attempt: attempt, x11Display: x11Display) {
+                output = try await ssh.connect(host, attempt: attempt, x11Display: x11Display) {
                     continuation.yield(.log($0))
                 }
             } catch {
@@ -253,8 +281,6 @@ final class SSHWorkspaceConnection: SSHConnectionProgress {
             advance(to: .handshake)
         } else if line.contains("Authentications that can continue:") || line.contains("Authenticated to ") {
             advance(to: .authentication)
-        } else if line.hasPrefix("debug1: Sending command:") || line.contains("mux_client_request_session: session request sent") {
-            advance(to: .hostDetails)
         }
         append(line)
     }

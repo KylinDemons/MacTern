@@ -64,7 +64,6 @@ struct SSHDiagnosticsPresentation: Identifiable {
 @MainActor @Observable
 final class WorkspaceModel {
     let store = HostStore()
-    let connectionSecurity = ConnectionSecurity()
     let ssh: OpenSSH
     let localTraffic = MacTrafficHistory()
     let localMonitor = MonitorHistory()
@@ -74,6 +73,8 @@ final class WorkspaceModel {
     private(set) var section = WorkspaceSection.overview
     var editor: ConnectionDraft?
     var sshDiagnostics: SSHDiagnosticsPresentation?
+    var showsCredentialUnlock = false
+    private(set) var credentialUnlockNotice: String?
     var problem: String?
     private(set) var sessions: [TerminalSession] = []
     private(set) var terminalTheme = TerminalTheme.defaultDark
@@ -84,9 +85,11 @@ final class WorkspaceModel {
     private var started = false
     @ObservationIgnored private var monitorHistories: [HostProfile: MonitorHistory] = [:]
     @ObservationIgnored private var sshConnections: [String: SSHWorkspaceConnection] = [:]
+    @ObservationIgnored private var afterCredentialUnlock: (() -> Void)?
+    @ObservationIgnored private var vaultUnlockTask: Task<Void, Never>?
 
     init() {
-        ssh = OpenSSH(requiresVerification: connectionSecurity.isRequired)
+        ssh = OpenSSH(credentials: store.credentials)
     }
 
     var host: HostProfile {
@@ -128,8 +131,8 @@ final class WorkspaceModel {
         editor = ConnectionDraft(profile: host, isNew: false)
     }
 
-    func save(_ host: HostProfile, password: String?) throws {
-        let host = try store.save(host, password: password)
+    func save(_ host: HostProfile, password: String?, sudoPassword: String?) throws {
+        let host = try store.save(host, password: password, sudoPassword: sudoPassword)
         reconcileSSHConnections()
         showHost(host.id)
         editor = nil
@@ -265,17 +268,52 @@ final class WorkspaceModel {
         }
     }
 
-    func setConnectionVerification(_ required: Bool) async throws {
-        let wasRequired = connectionSecurity.isRequired
-        try await connectionSecurity.setRequired(required)
-        guard wasRequired != connectionSecurity.isRequired else { return }
-        closeSSHConnections()
-        ssh.setVerificationRequired(connectionSecurity.isRequired)
-    }
-
     func clearSavedSSHPasswords() async throws {
         try await store.clearPasswords()
         reconcileSSHConnections()
+    }
+
+    func resetCredentialVault() async throws {
+        try await store.clearPasswords(in: .encryptedVault)
+        reconcileSSHConnections()
+    }
+
+    func requestCredentialUnlock(then action: (() -> Void)? = nil) {
+        guard !showsCredentialUnlock, vaultUnlockTask == nil else { return }
+        if store.vaultUnlocked {
+            action?()
+            return
+        }
+        guard !store.isCredentialStorageBusy else {
+            problem = CredentialVaultError.busy.localizedDescription
+            return
+        }
+        afterCredentialUnlock = action
+        credentialUnlockNotice = nil
+        guard store.vaultTouchIDEnabled else {
+            showsCredentialUnlock = true
+            return
+        }
+        vaultUnlockTask = Task { [weak self] in
+            guard let self else { return }
+            defer { vaultUnlockTask = nil }
+            do {
+                try await store.unlockCredentialVaultWithTouchID()
+                finishCredentialUnlock()
+            } catch is CancellationError {
+                afterCredentialUnlock = nil
+            } catch {
+                credentialUnlockNotice = error.localizedDescription
+                showsCredentialUnlock = true
+            }
+        }
+    }
+
+    func finishCredentialUnlock() {
+        let action = afterCredentialUnlock
+        afterCredentialUnlock = nil
+        credentialUnlockNotice = nil
+        if store.vaultUnlocked { action?() }
     }
 
     private func authorizeConnection(for host: HostProfile, then action: @escaping () -> Void) {
@@ -291,46 +329,31 @@ final class WorkspaceModel {
             action()
             return
         }
-        guard !store.isClearingPasswords else {
-            problem = String(localized: "Wait for MacTern to finish clearing its Keychain items.")
-            return
-        }
-        guard let approval = ssh.verificationGeneration else {
+        guard store.vaultTouchIDEnabled, !store.vaultUnlocked else {
             action()
             return
         }
-        guard !connectionSecurity.isAuthenticating else { return }
-        Task {
-            do {
-                try await verifyConnection(to: host, approval: approval)
-                action()
-            } catch is CancellationError {
-                return
-            } catch {
-                problem = error.localizedDescription
-            }
+        requestCredentialUnlock { [weak self] in
+            guard self?.store.profiles.contains(host) == true else { return }
+            action()
         }
     }
 
-    func authorizeSSH(for host: HostProfile) async throws -> UUID? {
-        guard !store.isClearingPasswords else {
-            throw MacTernError(message: String(localized: "Wait for MacTern to finish clearing its Keychain items."))
-        }
-        guard let approval = ssh.verificationGeneration else { return nil }
-        try await verifyConnection(to: host, approval: approval)
-        return approval
-    }
-
-    private func verifyConnection(to host: HostProfile, approval: UUID) async throws {
-        try await connectionSecurity.verify(reason: String(localized: "connect to “\(host.name)”",
-                                                            comment: "Fragment without final punctuation for the macOS authentication dialog title."))
-        guard !store.isClearingPasswords, ssh.verificationGeneration == approval,
-              store.profiles.first(where: { $0.id == host.id })?.resolvingJumpProfiles(in: store.profiles) == host else {
-            throw MacTernError(message: String(localized: "The connection changed while you were verifying your identity. Try again."))
-        }
+    func checkSSHCredentialStorage() throws {
+        guard !store.isCredentialStorageBusy else { throw CredentialVaultError.busy }
+        try store.credentials.requireTouchIDVaultUnlocked()
     }
 
     func connectSSH(for host: HostProfile, refresh: Bool = false, onConnected: (() -> Void)? = nil) {
+        if store.storageMode == .encryptedVault, !store.vaultUnlocked,
+           store.vaultTouchIDEnabled || host.sshPasswordID != nil || host.jumpProfiles.values.contains(where: { $0.sshPasswordID != nil }) {
+            requestCredentialUnlock { [weak self] in
+                guard let self, store.profiles.first(where: { $0.id == host.id })?
+                    .resolvingJumpProfiles(in: store.profiles) == host else { return }
+                connectSSH(for: host, refresh: refresh, onConnected: onConnected)
+            }
+            return
+        }
         let connection = sshConnection(for: host)
         guard connection.status != .running else { return }
         sshDiagnostics = SSHDiagnosticsPresentation(connection: connection, dismissOnSuccess: true)
@@ -379,7 +402,8 @@ final class WorkspaceModel {
     }
 
     func closeAllTerminals() {
-        connectionSecurity.cancelVerification()
+        vaultUnlockTask?.cancel()
+        afterCredentialUnlock = nil
         closeSSHConnections()
         for session in sessions { session.stop() }
         sessions.removeAll()

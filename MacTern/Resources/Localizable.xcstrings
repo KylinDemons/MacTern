@@ -7,30 +7,12 @@
     "—" : {
       "shouldTranslate" : false
     },
-    "%lld device groups" : {
+    "%@ available of %@" : {
       "localizations" : {
-        "en" : {
-          "variations" : {
-            "plural" : {
-              "one" : {
-                "stringUnit" : {
-                  "state" : "translated",
-                  "value" : "%lld device group"
-                }
-              },
-              "other" : {
-                "stringUnit" : {
-                  "state" : "translated",
-                  "value" : "%lld device groups"
-                }
-              }
-            }
-          }
-        },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%lld 个设备组"
+            "value" : "可用 %1$@ / 共 %2$@"
           }
         }
       }
@@ -268,6 +250,16 @@
         }
       }
     },
+    "%@, temporary" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@，临时"
+          }
+        }
+      }
+    },
     "%@/s" : {
       "localizations" : {
         "zh-Hans" : {
@@ -332,6 +324,34 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "检测到 %lld 个"
+          }
+        }
+      }
+    },
+    "%lld device groups" : {
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld device group"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld device groups"
+                }
+              }
+            }
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld 个设备组"
           }
         }
       }
@@ -573,6 +593,26 @@
         }
       }
     },
+    "A folder cannot be copied or moved into itself." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "不能将文件夹复制或移动到其自身或子文件夹中。"
+          }
+        }
+      }
+    },
+    "A saved connection credential is missing. Re-enter it or remove its saved reference before migrating." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "有一条已保存的连接凭据缺失。请重新输入该凭据，或移除其保存引用后再迁移。"
+          }
+        }
+      }
+    },
     "AC Power" : {
       "localizations" : {
         "zh-Hans" : {
@@ -633,12 +673,32 @@
         }
       }
     },
+    "Administrator (sudo) Password" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "管理员（Sudo）密码"
+          }
+        }
+      }
+    },
     "Administrator access stays available until MacTern quits." : {
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "管理员权限在退出 MacTern 前持续有效。"
+          }
+        }
+      }
+    },
+    "Administrator Permissions" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "管理员权限"
           }
         }
       }
@@ -693,12 +753,42 @@
         }
       }
     },
+    "An executable runs with the file’s group as its effective group. New items in a directory inherit the directory’s group." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "运行可执行文件时，程序使用文件的属组权限。目录中的新建项目会继承目录的属组。"
+          }
+        }
+      }
+    },
+    "An item with that name already exists." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "已存在同名项目。"
+          }
+        }
+      }
+    },
     "Animate Large Cursor Movements" : {
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "大幅移动时使用动画"
+          }
+        }
+      }
+    },
+    "Another MacTern operation is using the credential store. Try again." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "MacTern 的另一项操作正在使用凭据存储，请重试。"
           }
         }
       }
@@ -729,6 +819,26 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "外观"
+          }
+        }
+      }
+    },
+    "Apply" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "应用"
+          }
+        }
+      }
+    },
+    "Apply the permissions to this folder and all its contents. Symbolic links are skipped." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "将权限应用到此文件夹及其所有子项，跳过符号链接。"
           }
         }
       }
@@ -890,6 +1000,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "根据 SSD 报告的 NVMe 寿命消耗估算。"
+          }
+        }
+      }
+    },
+    "Basic System Information" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "基本系统信息"
           }
         }
       }
@@ -1095,12 +1215,72 @@
         }
       }
     },
+    "Change Owner" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "修改所有者"
+          }
+        }
+      }
+    },
+    "Change Owner…" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "修改所有者…"
+          }
+        }
+      }
+    },
+    "Change Permissions" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "修改权限"
+          }
+        }
+      }
+    },
+    "Change Permissions…" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "修改权限…"
+          }
+        }
+      }
+    },
     "Charging" : {
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "充电中"
+          }
+        }
+      }
+    },
+    "Check that the software packages containing the commands above are installed correctly." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "请检查包含上述命令的软件包是否已经正确安装"
+          }
+        }
+      }
+    },
+    "Check whether openssh-sftp-server or a similar package is installed, or switch to SCP." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "请检查是否安装了“openssh-sftp-server”等相关软件包，或者切换到SCP。"
           }
         }
       }
@@ -1201,6 +1381,27 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "请选择其他保存位置。导出清单会覆盖已校验的文件。"
+          }
+        }
+      }
+    },
+    "Choose a master password of at least 12 characters. Keep it for unlock and recovery, even if you set up Touch ID." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "请设置至少 12 个字符的主密码。即使启用 Touch ID，也请保留主密码以便解锁和恢复。"
+          }
+        }
+      }
+    },
+    "Choose a master password of at least 12 characters. You’ll need it each time MacTern relaunches. If you forget it, the saved credentials cannot be recovered." : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "请设置至少 12 个字符的主密码。MacTern 重新启动后需要用它解锁。忘记主密码将无法恢复已保存的凭据。"
           }
         }
       }
@@ -1415,6 +1616,16 @@
         }
       }
     },
+    "Confirm Master Password" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "确认主密码"
+          }
+        }
+      }
+    },
     "Connect" : {
       "localizations" : {
         "zh-Hans" : {
@@ -1449,6 +1660,7 @@
     },
     "connect to “%@”" : {
       "comment" : "Fragment without final punctuation for the macOS authentication dialog title.",
+      "extractionState" : "stale",
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
@@ -1572,6 +1784,16 @@
         }
       }
     },
+    "Connection Credential Storage" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "连接凭据的保存方式"
+          }
+        }
+      }
+    },
     "Connection Details" : {
       "localizations" : {
         "zh-Hans" : {
@@ -1629,6 +1851,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "容器"
+          }
+        }
+      }
+    },
+    "Container Platforms" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "容器平台"
           }
         }
       }
@@ -1709,6 +1941,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "复制 MD5"
+          }
+        }
+      }
+    },
+    "Copy Path" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "复制路径"
           }
         }
       }
@@ -1973,12 +2215,32 @@
         }
       }
     },
+    "CPU Topology" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "CPU 拓扑"
+          }
+        }
+      }
+    },
     "CPU Virtualization" : {
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "CPU 虚拟化"
+          }
+        }
+      }
+    },
+    "Credential Vault" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "凭据保险库"
           }
         }
       }
@@ -2053,6 +2315,16 @@
         }
       }
     },
+    "Cut" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "剪切"
+          }
+        }
+      }
+    },
     "Dark" : {
       "localizations" : {
         "zh-Hans" : {
@@ -2083,22 +2355,25 @@
         }
       }
     },
-    "Default DMA Passthrough" : {
+    "Delete" : {
+
+    },
+    "Delete Encrypted Credential Vault?" : {
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "默认 DMA 旁路"
+            "value" : "删除加密凭据保险库？"
           }
         }
       }
     },
-    "Default DMA Translation" : {
+    "Delete Encrypted Vault…" : {
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "默认 DMA 地址转换"
+            "value" : "删除加密保险库…"
           }
         }
       }
@@ -2133,12 +2408,52 @@
         }
       }
     },
+    "Delete Remote Item?" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "删除远程项目？"
+          }
+        }
+      }
+    },
+    "Delete Vault" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "删除保险库"
+          }
+        }
+      }
+    },
+    "Delete…" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "删除…"
+          }
+        }
+      }
+    },
     "Deleting Keychain items…" : {
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "正在删除钥匙串信息…"
+          }
+        }
+      }
+    },
+    "Deleting remote item…" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "正在删除远程项目…"
           }
         }
       }
@@ -2283,16 +2598,6 @@
         }
       }
     },
-    "Docker Engine" : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Docker 引擎"
-          }
-        }
-      }
-    },
     "Done" : {
       "localizations" : {
         "zh-Hans" : {
@@ -2393,6 +2698,16 @@
         }
       }
     },
+    "Edit" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "编辑"
+          }
+        }
+      }
+    },
     "Edit Connection" : {
       "localizations" : {
         "zh-Hans" : {
@@ -2439,6 +2754,36 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "空文件夹"
+          }
+        }
+      }
+    },
+    "Enable" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "开启"
+          }
+        }
+      }
+    },
+    "Enable Administrator Permissions?" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "开启管理员权限？"
+          }
+        }
+      }
+    },
+    "enable Touch ID for the credential vault" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "为凭据保险库启用 Touch ID"
           }
         }
       }
@@ -2573,6 +2918,27 @@
         }
       }
     },
+    "Enter a sudo password under 1,023 UTF-8 bytes with no line breaks or null characters." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "请输入少于 1,023 个 UTF-8 字节且不含换行符或空字符的 sudo 密码。"
+          }
+        }
+      }
+    },
+    "Enter a three- or four-digit octal permission mode." : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "请输入三位或四位八进制权限值。"
+          }
+        }
+      }
+    },
     "Enter a username without spaces or an @ sign." : {
       "localizations" : {
         "zh-Hans" : {
@@ -2593,6 +2959,16 @@
         }
       }
     },
+    "Enter a valid file name." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "请输入有效的文件名称。"
+          }
+        }
+      }
+    },
     "Enter a valid IPv4 address, such as 192.168.1.42." : {
       "localizations" : {
         "zh-Hans" : {
@@ -2609,6 +2985,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "请输入有效的远程文件夹路径。"
+          }
+        }
+      }
+    },
+    "Enter a valid remote user name or UID." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "请输入有效的远程用户名或 UID。"
           }
         }
       }
@@ -2639,6 +3025,46 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "请输入 1 到 65535 之间的端口或升序范围，各项用逗号分隔。"
+          }
+        }
+      }
+    },
+    "Enter the master password to use your saved connection credentials." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "输入主密码后即可使用已保存的连接凭据。"
+          }
+        }
+      }
+    },
+    "Enter the vault master password to move your credentials to unencrypted storage. Anyone who can read the credential file can see your saved passwords." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "请输入保险库主密码，将凭据迁移到无加密存储。任何能读取凭据文件的人或程序都可以看到已保存的密码。"
+          }
+        }
+      }
+    },
+    "Enter the vault master password, then verify your fingerprint. Touch ID unlock will be available on this Mac." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "请输入保险库主密码，然后验证指纹。设置后可在这台 Mac 上使用 Touch ID 解锁。"
+          }
+        }
+      }
+    },
+    "Enter the vault master password. MacTern will move your saved credentials to macOS Keychain and delete the encrypted vault." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "输入保险库主密码。MacTern 会将凭据迁移到 macOS 钥匙串，并删除加密保险库。"
           }
         }
       }
@@ -2719,6 +3145,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "偶校验"
+          }
+        }
+      }
+    },
+    "Execute" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "执行"
           }
         }
       }
@@ -2833,12 +3269,42 @@
         }
       }
     },
+    "File Group" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "属组"
+          }
+        }
+      }
+    },
     "File Missing" : {
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "文件缺失"
+          }
+        }
+      }
+    },
+    "File Operation Failed" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "文件操作失败"
+          }
+        }
+      }
+    },
+    "File operations will run as root on this host. Use administrator permissions with caution." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "开启后，此主机上的文件操作将以 root 身份执行，请谨慎操作。"
           }
         }
       }
@@ -2853,12 +3319,32 @@
         }
       }
     },
+    "File Owner" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "属主"
+          }
+        }
+      }
+    },
     "File Path" : {
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "文件路径"
+          }
+        }
+      }
+    },
+    "File Protocol" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "文件协议"
           }
         }
       }
@@ -3054,6 +3540,26 @@
         }
       }
     },
+    "GPU and Drivers" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "GPU 和驱动"
+          }
+        }
+      }
+    },
+    "GPU Drivers" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "GPU 驱动"
+          }
+        }
+      }
+    },
     "GPU Memory" : {
       "localizations" : {
         "zh-Hans" : {
@@ -3065,6 +3571,7 @@
       }
     },
     "Graphical Session" : {
+      "extractionState" : "stale",
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
@@ -3331,6 +3838,16 @@
         }
       }
     },
+    "In a writable directory, only the item owner, the directory owner, or a privileged user can delete or rename the item." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "在可写目录中，只有项目属主、目录属主或具有相应特权的用户才能删除或重命名该项目。"
+          }
+        }
+      }
+    },
     "In Progress" : {
       "localizations" : {
         "zh-Hans" : {
@@ -3391,6 +3908,16 @@
         }
       }
     },
+    "Invalid input" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "输入有误"
+          }
+        }
+      }
+    },
     "IOMMU" : {
       "localizations" : {
         "zh-Hans" : {
@@ -3426,6 +3953,16 @@
     },
     "IPv6" : {
       "shouldTranslate" : false
+    },
+    "IPv6 Address" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "IPv6 地址"
+          }
+        }
+      }
     },
     "Journal" : {
       "localizations" : {
@@ -3508,6 +4045,7 @@
       }
     },
     "KVM Nesting Setting Unknown" : {
+      "extractionState" : "stale",
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
@@ -3533,6 +4071,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "近 7 天"
+          }
+        }
+      }
+    },
+    "Last Refreshed: %@" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "上次刷新：%@"
           }
         }
       }
@@ -3749,6 +4297,26 @@
         }
       }
     },
+    "Lock Vault" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "锁定保险库"
+          }
+        }
+      }
+    },
+    "Locked" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "已锁定"
+          }
+        }
+      }
+    },
     "Logical Cores" : {
       "extractionState" : "stale",
       "localizations" : {
@@ -3790,7 +4358,18 @@
         }
       }
     },
+    "MAC Address" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "MAC 地址"
+          }
+        }
+      }
+    },
     "macOS could not verify your identity." : {
+      "extractionState" : "stale",
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
@@ -3810,6 +4389,16 @@
         }
       }
     },
+    "macOS Keychain" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "macOS 钥匙串"
+          }
+        }
+      }
+    },
     "macOS returned an unreadable port list." : {
       "localizations" : {
         "zh-Hans" : {
@@ -3822,6 +4411,56 @@
     },
     "MacTern" : {
       "shouldTranslate" : false
+    },
+    "MacTern Encrypted Vault" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "MacTern加密保险库"
+          }
+        }
+      }
+    },
+    "MacTern will move your credentials to macOS Keychain and delete the previous unencrypted copy." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "MacTern 会将凭据迁移到 macOS 钥匙串，并删除原来的明文副本。"
+          }
+        }
+      }
+    },
+    "MacTern will move your credentials to the encrypted vault and delete the previous unencrypted copy." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "MacTern 会将凭据迁移到加密保险库，并删除原来的明文副本。"
+          }
+        }
+      }
+    },
+    "MacTern will move your credentials to the encrypted vault and delete the related password entries from macOS Keychain." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "MacTern 会将凭据迁移到加密保险库，并删除 macOS 钥匙串中的相关密码条目。"
+          }
+        }
+      }
+    },
+    "MacTern will save your passwords in plain text and delete its old password entries from macOS Keychain. Anyone who can read the credential file can see your saved passwords." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "MacTern 会以明文保存密码，并删除它在系统钥匙串中的旧密码条目。任何能读取凭据文件的人或程序都可以看到已保存的密码。"
+          }
+        }
+      }
     },
     "MacTern will use administrator access to read and quit local processes." : {
       "localizations" : {
@@ -3849,6 +4488,26 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "已删除 MacTern 在系统钥匙串中的信息。"
+          }
+        }
+      }
+    },
+    "Manage host files" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "管理主机文件。"
+          }
+        }
+      }
+    },
+    "Master Password" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "主密码"
           }
         }
       }
@@ -3913,6 +4572,16 @@
         }
       }
     },
+    "Memory Type and Speed" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "内存类型与速率"
+          }
+        }
+      }
+    },
     "Metal 2 or earlier" : {
       "localizations" : {
         "zh-Hans" : {
@@ -3940,16 +4609,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "不匹配"
-          }
-        }
-      }
-    },
-    "Mixed Default DMA Domains" : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "默认 DMA 域模式混合"
           }
         }
       }
@@ -3990,6 +4649,36 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "主板"
+          }
+        }
+      }
+    },
+    "Mount Points" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "挂载点"
+          }
+        }
+      }
+    },
+    "Move Credentials" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "迁移凭据"
+          }
+        }
+      }
+    },
+    "Move Credentials to macOS Keychain" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "将凭据迁移到 macOS 钥匙串"
           }
         }
       }
@@ -4064,6 +4753,16 @@
         }
       }
     },
+    "Network Interfaces" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "网络接口"
+          }
+        }
+      }
+    },
     "Neural Engine" : {
       "localizations" : {
         "zh-Hans" : {
@@ -4134,7 +4833,18 @@
         }
       }
     },
+    "No administrator password is set. Edit the connection and enter an administrator password." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "未设置管理员密码，无法使用，请编辑连接并键入管理员密码。"
+          }
+        }
+      }
+    },
     "No CPU Virtualization Extensions Detected" : {
+      "extractionState" : "stale",
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
@@ -4306,6 +5016,7 @@
       }
     },
     "Not Detected" : {
+      "extractionState" : "stale",
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
@@ -4321,6 +5032,27 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "不支持"
+          }
+        }
+      }
+    },
+    "Octal mode (e.g. 0755)" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "八进制权限（如 0755）"
+          }
+        }
+      }
+    },
+    "Octal Permissions" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "八进制权限"
           }
         }
       }
@@ -4455,12 +5187,38 @@
         }
       }
     },
+    "Open the target to change the permissions of a symbolic link." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "请打开符号链接的目标来修改权限。"
+          }
+        }
+      }
+    },
+    "OpenCL" : {
+
+    },
+    "OpenGL" : {
+
+    },
     "OpenSSH Log" : {
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "OpenSSH 日志"
+          }
+        }
+      }
+    },
+    "Operate on remote files as an administrator." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "以管理员身份操作远程文件。"
           }
         }
       }
@@ -4475,6 +5233,16 @@
         }
       }
     },
+    "Operating System and CPU" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "操作系统和 CPU"
+          }
+        }
+      }
+    },
     "Optional" : {
       "localizations" : {
         "zh-Hans" : {
@@ -4485,12 +5253,32 @@
         }
       }
     },
+    "Others" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "其他"
+          }
+        }
+      }
+    },
     "Overview" : {
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "概览"
+          }
+        }
+      }
+    },
+    "Owner" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "所有者"
           }
         }
       }
@@ -4555,6 +5343,16 @@
         }
       }
     },
+    "Pasting remote item…" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "正在粘贴远程项目…"
+          }
+        }
+      }
+    },
     "Peak" : {
       "localizations" : {
         "zh-Hans" : {
@@ -4601,6 +5399,26 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "性能核 %lld · %@"
+          }
+        }
+      }
+    },
+    "Permanently delete “%@” and any contents from the remote host?" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "要从远程主机永久删除“%@”及其内容吗？"
+          }
+        }
+      }
+    },
+    "Permissions" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "权限"
           }
         }
       }
@@ -4761,6 +5579,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "私钥"
+          }
+        }
+      }
+    },
+    "Probe Timeout" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "探测超时控制"
           }
         }
       }
@@ -4996,6 +5824,26 @@
         }
       }
     },
+    "Recursive" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "递归"
+          }
+        }
+      }
+    },
+    "Recursive permission changes require a folder." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "只能对文件夹递归修改权限。"
+          }
+        }
+      }
+    },
     "Refresh" : {
       "localizations" : {
         "zh-Hans" : {
@@ -5066,6 +5914,16 @@
         }
       }
     },
+    "Remote user name or UID" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "远程用户名或 UID"
+          }
+        }
+      }
+    },
     "Remote X11 Window" : {
       "localizations" : {
         "zh-Hans" : {
@@ -5126,12 +5984,42 @@
         }
       }
     },
+    "Remove Saved sudo Password" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "移除已保存的 sudo 密码"
+          }
+        }
+      }
+    },
     "Remove this connection?" : {
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "移除此连接？"
+          }
+        }
+      }
+    },
+    "Rename" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "重命名"
+          }
+        }
+      }
+    },
+    "Rename…" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "重命名…"
           }
         }
       }
@@ -5216,6 +6104,16 @@
         }
       }
     },
+    "Retry Keychain Cleanup" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "重试清理钥匙串"
+          }
+        }
+      }
+    },
     "Retrying with the confirmed host fingerprint." : {
       "localizations" : {
         "zh-Hans" : {
@@ -5231,7 +6129,7 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "正在复用 SSH 连接。"
+            "value" : "SSH 已经连接"
           }
         }
       }
@@ -5286,6 +6184,16 @@
         }
       }
     },
+    "Saved SSH login and remote administrator passwords are stored in plain text. Anyone who can read the credential file can see them." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "已保存的 SSH 登录密码和远程管理员密码以明文存储。任何能读取凭据文件的人或程序都可以看到这些密码。"
+          }
+        }
+      }
+    },
     "Scan" : {
       "localizations" : {
         "zh-Hans" : {
@@ -5312,6 +6220,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "扫描已停止"
+          }
+        }
+      }
+    },
+    "SCP cannot transfer a file with a newline in its name." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "SCP 无法传输文件名含换行符的文件。"
           }
         }
       }
@@ -5536,7 +6454,68 @@
         }
       }
     },
+    "Set a Vault Master Password" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "设置保险库主密码"
+          }
+        }
+      }
+    },
+    "Set an administrator password in the connection editor." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "请在编辑连接时设置管理员密码。"
+          }
+        }
+      }
+    },
+    "Set Up Touch ID" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "设置 Touch ID"
+          }
+        }
+      }
+    },
+    "Set Up Touch ID for the Vault" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "为保险库设置 Touch ID"
+          }
+        }
+      }
+    },
+    "Setgid" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Setgid"
+          }
+        }
+      }
+    },
+    "Setuid" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Setuid"
+          }
+        }
+      }
+    },
     "SFTP Files" : {
+      "extractionState" : "stale",
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
@@ -5632,6 +6611,36 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "平滑输入动画"
+          }
+        }
+      }
+    },
+    "Sockets %@ · Physical cores %@ · Logical cores %@ · NUMA nodes %@" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "路数 %1$@ · 物理核心 %2$@ · 逻辑核心 %3$@ · NUMA 节点 %4$@"
+          }
+        }
+      }
+    },
+    "Some temporary or migrated Keychain items could not be removed. Retry cleanup in Settings → Security." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "部分临时或已迁移的钥匙串条目无法删除。请在「设置 → 安全」中重试清理。"
+          }
+        }
+      }
+    },
+    "Special Permissions" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "特殊权限位"
           }
         }
       }
@@ -5739,6 +6748,16 @@
         }
       }
     },
+    "Sticky Bit" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "粘滞位"
+          }
+        }
+      }
+    },
     "Stop" : {
       "localizations" : {
         "zh-Hans" : {
@@ -5779,6 +6798,16 @@
         }
       }
     },
+    "sudo is not installed or is unavailable on the remote host." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "远程主机未安装 sudo，或 sudo 不可用。"
+          }
+        }
+      }
+    },
     "Super" : {
       "localizations" : {
         "zh-Hans" : {
@@ -5814,7 +6843,7 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "交换空间"
+            "value" : "Swap"
           }
         }
       }
@@ -5825,6 +6854,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "交换机控制台"
+          }
+        }
+      }
+    },
+    "Switch to Unencrypted Storage?" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "切换到无加密存储？"
           }
         }
       }
@@ -5891,6 +6930,16 @@
     },
     "Telnet" : {
       "shouldTranslate" : false
+    },
+    "Temporary IPv6 Address" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "临时"
+          }
+        }
+      }
     },
     "Terminal" : {
       "localizations" : {
@@ -6033,11 +7082,22 @@
       }
     },
     "The connection changed while you were verifying your identity. Try again." : {
+      "extractionState" : "stale",
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "验证身份期间连接配置已更改，请重试。"
+          }
+        }
+      }
+    },
+    "The credential vault could not be read or uses an unsupported format." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "无法读取凭据保险库，或其格式不受支持。"
           }
         }
       }
@@ -6058,6 +7118,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "主机返回的 Linux 指标不完整。"
+          }
+        }
+      }
+    },
+    "The Keychain already contains a matching credential. Migration did not replace it." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "钥匙串中已存在对应的凭据，迁移没有覆盖它。"
           }
         }
       }
@@ -6092,6 +7162,16 @@
         }
       }
     },
+    "The master password is incorrect or the vault was modified." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "主密码不正确，或者保险库文件已被修改。"
+          }
+        }
+      }
+    },
     "The previous fingerprint could not be read." : {
       "localizations" : {
         "zh-Hans" : {
@@ -6108,6 +7188,76 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "进程已退出，状态码为 %d。"
+          }
+        }
+      }
+    },
+    "The remote folder cannot be read." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "无法读取远程文件夹。"
+          }
+        }
+      }
+    },
+    "The remote host rejected the sudo password." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "远程主机拒绝了 sudo 密码，请检查密码是否正确。"
+          }
+        }
+      }
+    },
+    "The remote item is no longer a regular file." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "远程项目已不是普通文件。"
+          }
+        }
+      }
+    },
+    "The remote shell returned an invalid directory listing." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "远程 Shell 返回了无效的目录列表。"
+          }
+        }
+      }
+    },
+    "The remote sudo policy did not authorize administrator file operations." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "远程主机的 sudo 策略未授权管理员文件操作。"
+          }
+        }
+      }
+    },
+    "The remote sudo policy did not request a password, so the saved password could not be verified." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "远程 sudo 策略未要求输入密码，无法验证所保存的密码。"
+          }
+        }
+      }
+    },
+    "The SCP server did not return the requested file." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "SCP 服务器未返回所请求的文件。"
           }
         }
       }
@@ -6192,6 +7342,16 @@
         }
       }
     },
+    "The SFTP subsystem could not read files" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "SFTP子系统无法读取文件"
+          }
+        }
+      }
+    },
     "The solid line shows downloads and the dashed line shows uploads. Totals combine both directions on physical interfaces while MacTern is recording." : {
       "localizations" : {
         "zh-Hans" : {
@@ -6272,6 +7432,16 @@
         }
       }
     },
+    "This folder exceeds the directory listing limit." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "此文件夹超出目录列表的读取上限。"
+          }
+        }
+      }
+    },
     "This host key has not been saved. Verify the SHA256 fingerprint with your server administrator before continuing." : {
       "localizations" : {
         "zh-Hans" : {
@@ -6302,6 +7472,16 @@
         }
       }
     },
+    "This permanently deletes the encrypted credentials and switches storage to macOS Keychain. Connection profiles and private key files are kept. You will need to enter the passwords again." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "这会永久删除加密保存的凭据，并切换回 macOS 钥匙串。连接配置和私钥文件会保留。下次连接时需要重新输入密码。"
+          }
+        }
+      }
+    },
     "This process has already exited." : {
       "localizations" : {
         "zh-Hans" : {
@@ -6328,6 +7508,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "这会移除已保存的配置，并关闭该连接下打开的终端会话。"
+          }
+        }
+      }
+    },
+    "This setting applies to saved SSH login and remote administrator passwords." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "此设置适用于已保存的 SSH 登录密码和远程管理员密码。"
           }
         }
       }
@@ -6402,6 +7592,26 @@
         }
       }
     },
+    "Touch ID couldn’t unlock this vault. Use the master password. If your fingerprints changed, turn Touch ID off and set it up again." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Touch ID 无法解锁此保险库，请使用主密码。如果指纹设置有变，请关闭 Touch ID 解锁后重新设置。"
+          }
+        }
+      }
+    },
+    "Touch ID is unavailable on this Mac. You can use the vault master password." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "这台 Mac 当前无法使用 Touch ID。可以使用保险库主密码解锁。"
+          }
+        }
+      }
+    },
     "TPM" : {
       "localizations" : {
         "zh-Hans" : {
@@ -6452,8 +7662,19 @@
         }
       }
     },
+    "Try enabling Administrator Permissions and retrying." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "请尝试开启「管理员权限」后重试。"
+          }
+        }
+      }
+    },
     "turn off identity verification for new connections" : {
       "comment" : "Fragment without final punctuation for the macOS authentication dialog title.",
+      "extractionState" : "stale",
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
@@ -6474,6 +7695,7 @@
       }
     },
     "UEFI Boot Not Detected" : {
+      "extractionState" : "stale",
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
@@ -6499,6 +7721,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "极细"
+          }
+        }
+      }
+    },
+    "Unable to Get Some Information?" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "无法获取某些信息？"
           }
         }
       }
@@ -6543,7 +7775,18 @@
         }
       }
     },
+    "Unencrypted (Not Recommended)" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "无加密（不推荐）"
+          }
+        }
+      }
+    },
     "Unknown" : {
+      "extractionState" : "stale",
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
@@ -6564,11 +7807,102 @@
       }
     },
     "Unknown Type" : {
+      "extractionState" : "stale",
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "类型未知"
+          }
+        }
+      }
+    },
+    "Unlock" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "解锁"
+          }
+        }
+      }
+    },
+    "Unlock Credential Vault" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "解锁凭据保险库"
+          }
+        }
+      }
+    },
+    "Unlock once before the first remote connection after launch. The vault stays unlocked until you lock it or quit MacTern." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "启动后首次连接远程主机前验证一次。保险库会保持解锁，直到手动锁定或退出 MacTern。"
+          }
+        }
+      }
+    },
+    "unlock the credential vault" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "解锁凭据保险库"
+          }
+        }
+      }
+    },
+    "Unlock the credential vault in Settings → Security." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "请在「设置 → 安全」中解锁凭据保险库。"
+          }
+        }
+      }
+    },
+    "Unlock Vault…" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "解锁保险库…"
+          }
+        }
+      }
+    },
+    "Unlock with Master Password…" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "使用主密码解锁…"
+          }
+        }
+      }
+    },
+    "Unlock with Touch ID…" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "使用 Touch ID 解锁…"
+          }
+        }
+      }
+    },
+    "Unlocked" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "已解锁"
           }
         }
       }
@@ -6589,6 +7923,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "不受信任（−X）"
+          }
+        }
+      }
+    },
+    "Updating remote item…" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "正在更新远程项目…"
           }
         }
       }
@@ -6693,12 +8037,43 @@
         }
       }
     },
+    "Use SCP for hosts without an SFTP subsystem. SCP requires a remote shell and the scp command." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "如果主机没有 SFTP 子系统，可选择 SCP。SCP 需要远程 Shell 和 scp 命令。"
+          }
+        }
+      }
+    },
+    "Use Touch ID to Unlock the Vault" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "使用 Touch ID 解锁保险库"
+          }
+        }
+      }
+    },
     "Use Touch ID, Apple Watch, or your Mac login password before opening a new SSH or Telnet connection." : {
+      "extractionState" : "stale",
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "新建 SSH 或 Telnet 连接前，使用 Touch ID、Apple Watch 或 Mac 登录密码验证身份。"
+          }
+        }
+      }
+    },
+    "Used to elevate file management and similar operations." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "供文件管理等操作提权使用。"
           }
         }
       }
@@ -6774,11 +8149,22 @@
       }
     },
     "Verify Identity Before Connecting" : {
+      "extractionState" : "stale",
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "连接前验证身份"
+          }
+        }
+      }
+    },
+    "Verifying sudo password…" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "正在验证 sudo 密码…"
           }
         }
       }
@@ -6854,7 +8240,21 @@
         }
       }
     },
+    "VRAM per card %@" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "每卡显存 %@"
+          }
+        }
+      }
+    },
+    "Vulkan" : {
+
+    },
     "Wait for MacTern to finish clearing its Keychain items." : {
+      "extractionState" : "stale",
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
@@ -6880,6 +8280,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "警告"
+          }
+        }
+      }
+    },
+    "When an executable runs, its effective user ID is set to the file owner’s user ID." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "运行可执行文件时，程序以文件属主的身份运行。"
           }
         }
       }

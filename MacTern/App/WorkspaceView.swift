@@ -38,7 +38,6 @@ struct WorkspaceView: View {
             VStack(spacing: 0) {
                 if !showsUtility { header }
                 activeWorkspace
-                    .id(host.kind == .ssh && workspace.section != .terminal && workspace.connectionSecurity.isRequired)
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
             }
             .background {
@@ -61,6 +60,10 @@ struct WorkspaceView: View {
         }
         .sheet(item: $workspace.sshDiagnostics) { presentation in
             SSHConnectionDetails(connection: presentation.connection, dismissOnSuccess: presentation.dismissOnSuccess)
+        }
+        .sheet(isPresented: $workspace.showsCredentialUnlock, onDismiss: workspace.finishCredentialUnlock) {
+            CredentialPasswordSheet(purpose: .unlock, notice: workspace.credentialUnlockNotice,
+                                    action: workspace.store.unlockCredentialVault)
         }
         .alert("MacTern", isPresented: Binding(
             get: { workspace.problem != nil },
@@ -188,6 +191,11 @@ struct WorkspaceView: View {
                     .lineLimit(1)
                     .help("Connection")
             } else if host.kind != .local {
+                if host.kind == .ssh, workspace.store.storageMode == .encryptedVault, !workspace.store.vaultUnlocked {
+                    Button("Unlock Vault…") { workspace.requestCredentialUnlock() }
+                        .workspaceButtonStyle()
+                        .disabled(workspace.store.isCredentialStorageBusy)
+                }
                 Button {
                     workspace.edit(host)
                 } label: {
@@ -248,7 +256,11 @@ struct WorkspaceView: View {
             ContentUnavailableView {
                 Label(workspace.section.title, systemImage: workspace.section.icon)
             } description: {
-                Text("Connect to the host to use its SSH tools.")
+                if workspace.section == .files {
+                    Text("Manage host files")
+                } else {
+                    Text("Connect to the host to use its SSH tools.")
+                }
             } actions: {
                 Button("Connect") { workspace.connectSSH(for: host) }
                     .workspaceButtonStyle(prominent: true)
@@ -275,7 +287,7 @@ struct WorkspaceView: View {
             TerminalWorkspace(workspace: workspace, host: host, close: requestTerminalClose)
         case .files:
             if host.kind == .ssh {
-                FileWorkspace(client: SFTPClient(host: host, ssh: workspace.ssh))
+                FileWorkspace(host: host, ssh: workspace.ssh)
                     .id(host)
             }
         case .monitor:

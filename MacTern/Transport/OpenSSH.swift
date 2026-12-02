@@ -1,7 +1,6 @@
 import CryptoKit
 import Darwin
 import Foundation
-import os
 
 struct SSHInvocation: Sendable {
     let arguments: [String]
@@ -28,12 +27,13 @@ final class OpenSSH: Sendable {
     static let executable = "/usr/bin/ssh"
 
     private let configurationFile: URL?
+    let credentials: ConnectionCredentialStore
     private let controlDirectory: URL?
-    private let verification: OSAllocatedUnfairLock<UUID?>
 
-    init(configurationFile: URL? = nil, requiresVerification: Bool = false) {
+    init(configurationFile: URL? = nil,
+         credentials: ConnectionCredentialStore = ConnectionCredentialStore()) {
         self.configurationFile = configurationFile
-        verification = OSAllocatedUnfairLock(initialState: requiresVerification ? UUID() : nil)
+        self.credentials = credentials
         let directory = FileManager.default.temporaryDirectory
             .appendingPathComponent("mt-\(UUID().uuidString.prefix(8))", isDirectory: true)
         do {
@@ -47,18 +47,9 @@ final class OpenSSH: Sendable {
         }
     }
 
-    var verificationGeneration: UUID? { verification.withLock { $0 } }
-
-    func setVerificationRequired(_ required: Bool) {
-        verification.withLock { generation in
-            if required != (generation != nil) { generation = required ? UUID() : nil }
-        }
-    }
-
     func terminalInvocation(for host: HostProfile) throws -> SSHInvocation {
-        let path = try sharedPath(for: host)
         // Keep the profile's shell options, but never allow this channel to authenticate independently.
-        var args = reuseArguments(path) + ["-tt", "-o", "SessionType=default", "-o", "ForkAfterAuthentication=no"]
+        var args = try reuseArguments(for: host) + ["-tt", "-o", "SessionType=default", "-o", "ForkAfterAuthentication=no"]
         if let configurationFile { args += ["-F", configurationFile.path] }
         args += host.sshX11Mode == nil ? ["-x"] : ["-X"]
         args += endpointArguments(for: host) + ["--", host.address]
@@ -67,6 +58,10 @@ final class OpenSSH: Sendable {
 
     func sftpInvocation(for host: HostProfile) throws -> SSHInvocation {
         try commandInvocation(on: host, command: "sftp", subsystem: true)
+    }
+
+    func scpArguments(for host: HostProfile) throws -> [String] {
+        try ["-O", "-B", "-S", Self.executable] + fileChannelArguments(for: host)
     }
 
     func run(_ command: String, on host: HostProfile, unavailableMessage: String? = nil) async throws -> String {
@@ -85,11 +80,11 @@ final class OpenSSH: Sendable {
         return await checkMaster(at: path)
     }
 
-    func connect(_ host: HostProfile, approval: UUID?, attempt: SSHDiagnosticAttempt,
+    func connect(_ host: HostProfile, attempt: SSHDiagnosticAttempt,
                  x11Display: X11DisplayConfiguration?, progress: @escaping @Sendable (String) -> Void) async throws -> CommandOutput {
         if let message = host.validationMessage { throw MacTernError(message: message) }
-        guard approval == verificationGeneration else { throw Self.connectionRequired }
-        guard let controlDirectory, let path = controlPath(for: host, generation: approval) else {
+        try credentials.requireTouchIDVaultUnlocked()
+        guard let controlDirectory, let path = controlPath(for: host) else {
             throw MacTernError(message: String(localized: "Could not prepare the shared SSH connection."))
         }
         if FileManager.default.fileExists(atPath: path) {
@@ -111,7 +106,7 @@ final class OpenSSH: Sendable {
         }
         try attempt.prepareHostKeys(in: controlDirectory, usingOpenSSHProvider: hasHostKeyProvider)
         try Task.checkCancellation()
-        guard approval == verificationGeneration else { throw Self.connectionRequired }
+        try credentials.requireTouchIDVaultUnlocked()
         let invocation = try masterInvocation(for: host, path: path, attempt: attempt, x11Display: x11Display)
         let logFile = controlDirectory.appendingPathComponent("log-\(UUID().uuidString)")
         do {
@@ -119,7 +114,7 @@ final class OpenSSH: Sendable {
                                                      sshInvocation: invocation, stderrLine: progress, stderrFile: logFile)
             try Task.checkCancellation()
             if output.status == 0 {
-                guard approval == verificationGeneration, await checkMaster(at: path) else {
+                guard await checkMaster(at: path) else {
                     throw Self.connectionRequired
                 }
             }
@@ -131,7 +126,7 @@ final class OpenSSH: Sendable {
     }
 
     func disconnect(_ host: HostProfile) {
-        if let path = controlPath(for: host, generation: verificationGeneration) { endMaster(at: path) }
+        if let path = controlPath(for: host) { endMaster(at: path) }
     }
 
     func disconnectAll(wait: Bool = false) {
@@ -169,10 +164,9 @@ final class OpenSSH: Sendable {
         try? FileManager.default.removeItem(at: controlDirectory)
     }
 
-    private func controlPath(for host: HostProfile, generation: UUID?) -> String? {
+    private func controlPath(for host: HostProfile) -> String? {
         guard let controlDirectory else { return nil }
-        let identity = [Self.profileIdentity(host), generation?.uuidString ?? ""].joined(separator: "\u{0}")
-        let path = controlDirectory.appendingPathComponent("c-\(SHA256Digest.shortHex(for: identity))").path
+        let path = controlDirectory.appendingPathComponent("c-\(Self.profileIdentity(host))").path
         // OpenSSH appends a temporary suffix while creating its control listener.
         return path.utf8.count + 17 < 104 ? path : nil
     }
@@ -231,20 +225,25 @@ final class OpenSSH: Sendable {
     }
 
     private func sharedPath(for host: HostProfile) throws -> String {
-        guard let path = controlPath(for: host, generation: verificationGeneration),
+        guard let path = controlPath(for: host),
               FileManager.default.fileExists(atPath: path) else { throw Self.connectionRequired }
         return path
     }
 
-    private func reuseArguments(_ path: String) -> [String] {
+    private func reuseArguments(for host: HostProfile) throws -> [String] {
+        let path = try sharedPath(for: host)
         // A dead socket must never trigger a direct connection.
-        ["-S", path, "-o", "ControlMaster=no", "-o", "ProxyCommand=/usr/bin/false",
-         "-o", "BatchMode=yes", "-o", "ForwardAgent=no"]
+        return ["-o", "ControlPath=\(path)", "-o", "ControlMaster=no", "-o", "ProxyCommand=/usr/bin/false",
+                "-o", "BatchMode=yes", "-o", "ForwardAgent=no"]
     }
 
-    private func commandInvocation(on host: HostProfile, command: String, subsystem: Bool = false) throws -> SSHInvocation {
-        let path = try sharedPath(for: host)
-        var args = reuseArguments(path) + ["-F", "/dev/null", "-o", "ClearAllForwardings=yes", "-T", "-x"]
+    private func fileChannelArguments(for host: HostProfile) throws -> [String] {
+        try reuseArguments(for: host) + ["-F", "/dev/null", "-o", "ClearAllForwardings=yes",
+                                        "-o", "RequestTTY=no", "-o", "ForwardX11=no"]
+    }
+
+    func commandInvocation(on host: HostProfile, command: String, subsystem: Bool = false) throws -> SSHInvocation {
+        var args = try fileChannelArguments(for: host)
         if subsystem { args.append("-s") }
         args += ["--", "localhost", command]
         return SSHInvocation(arguments: args, passwordPrompt: nil, hopPrompts: [], proxyScripts: nil, x11Display: nil)
@@ -300,7 +299,7 @@ final class OpenSSH: Sendable {
                                 diagnostic: SSHDiagnosticAttempt) throws -> SSHPasswordPrompt {
         guard let controlDirectory else { throw Self.connectionRequired }
         let password = try host.sshPasswordID.flatMap {
-            try SSHPasswordKeychain.read(id: $0, allowInteraction: true)
+            try credentials.read(id: $0, allowInteraction: true)
         }
         guard let prompt = SSHPasswordPrompt(password: password, directory: controlDirectory, terminal: false,
                                              proxyDepth: proxyDepth, diagnostic: diagnostic) else {
@@ -431,9 +430,15 @@ struct CommandOutput: Sendable {
 }
 
 enum CommandRunner {
+    enum Input: Sendable {
+        case data(Data)
+        case file(URL)
+    }
+
     static func run(_ executable: String, arguments: [String], timeout: TimeInterval = 20,
                     outputLimit: Int? = 1_048_576, sshInvocation: SSHInvocation? = nil,
-                    stderrLine: (@Sendable (String) -> Void)? = nil, stderrFile: URL? = nil) async throws -> CommandOutput {
+                    stderrLine: (@Sendable (String) -> Void)? = nil, stderrFile: URL? = nil,
+                    input: Input? = nil, outputFile: URL? = nil) async throws -> CommandOutput {
         let job = CommandJob()
         return try await withTaskCancellationHandler {
             try await withCheckedThrowingContinuation { continuation in
@@ -441,7 +446,8 @@ enum CommandRunner {
                     do {
                         continuation.resume(returning: try job.run(executable, arguments: arguments, timeout: timeout,
                                                                   outputLimit: outputLimit, sshInvocation: sshInvocation,
-                                                                  stderrLine: stderrLine, stderrFile: stderrFile))
+                                                                  stderrLine: stderrLine, stderrFile: stderrFile,
+                                                                  input: input, outputFile: outputFile))
                     } catch {
                         continuation.resume(throwing: error)
                     }
@@ -466,15 +472,36 @@ private final class CommandJob: @unchecked Sendable {
     }
 
     func run(_ executable: String, arguments: [String], timeout: TimeInterval, outputLimit: Int?,
-             sshInvocation: SSHInvocation?, stderrLine: (@Sendable (String) -> Void)?, stderrFile: URL?) throws -> CommandOutput {
+             sshInvocation: SSHInvocation?, stderrLine: (@Sendable (String) -> Void)?, stderrFile: URL?,
+             input: CommandRunner.Input?, outputFile: URL?) throws -> CommandOutput {
         let child = Process()
         let output = Pipe()
         let errors = Pipe()
         child.executableURL = URL(fileURLWithPath: executable)
         child.arguments = arguments
         if let sshInvocation { child.environment = sshInvocation.environment(ProcessInfo.processInfo.environment) }
-        child.standardInput = FileHandle.nullDevice
-        child.standardOutput = output
+        let inputPipe = Pipe()
+        var source: FileHandle?
+        var destination: FileHandle?
+        defer {
+            try? source?.close()
+            try? destination?.close()
+        }
+        switch input {
+        case .data:
+            child.standardInput = inputPipe
+        case .file(let file):
+            source = try FileHandle(forReadingFrom: file)
+            child.standardInput = source
+        case nil:
+            child.standardInput = FileHandle.nullDevice
+        }
+        if let outputFile {
+            destination = try FileHandle(forWritingTo: outputFile)
+            child.standardOutput = destination
+        } else {
+            child.standardOutput = output
+        }
         let errorReader: FileHandle
         let finished: DispatchSemaphore?
         defer { if let stderrFile { try? FileManager.default.removeItem(at: stderrFile) } }
@@ -499,8 +526,18 @@ private final class CommandJob: @unchecked Sendable {
         let stdout = PipeCapture(output.fileHandleForReading, limit: outputLimit)
         let stderr = PipeCapture(errorReader, limit: outputLimit, line: stderrLine)
         let readers = DispatchGroup()
-        DispatchQueue.global(qos: .userInitiated).async(group: readers) { stdout.read() }
+        if outputFile == nil {
+            DispatchQueue.global(qos: .userInitiated).async(group: readers) { stdout.read() }
+        }
         DispatchQueue.global(qos: .userInitiated).async(group: readers) { stderr.read(followUntil: finished) }
+        if case .data(let bytes) = input {
+            let writer = inputPipe.fileHandleForWriting
+            _ = fcntl(writer.fileDescriptor, F_SETNOSIGPIPE, 1)
+            DispatchQueue.global(qos: .userInitiated).async(group: readers) {
+                defer { try? writer.close() }
+                try? writer.write(contentsOf: bytes)
+            }
+        }
         let timeoutTask = DispatchWorkItem { [weak self] in self?.stop() }
         DispatchQueue.global().asyncAfter(deadline: .now() + timeout, execute: timeoutTask)
         child.waitUntilExit()

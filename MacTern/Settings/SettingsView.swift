@@ -14,6 +14,9 @@ struct SettingsView: View {
     @State private var confirmsKeychainDeletion = false
     @State private var securityError: String?
     @State private var keychainCleared = false
+    @State private var credentialPrompt: CredentialPasswordSheet.Purpose?
+    @State private var confirmsVaultReset = false
+    @State private var storageConfirmation: CredentialStorageMode?
 
     private enum Pane: CaseIterable, Identifiable {
         case general, appearance, security
@@ -92,6 +95,48 @@ struct SettingsView: View {
         } message: {
             Text("This permanently deletes the credentials MacTern saved in the system Keychain, including SSH login passwords. Your saved connections and private key files are kept. You may need to enter passwords again.")
         }
+        .sheet(item: $credentialPrompt) { purpose in
+            CredentialPasswordSheet(purpose: purpose, migrationSource: workspace.store.storageMode) { password in
+                switch purpose {
+                case .create:
+                    try await workspace.store.changeCredentialStorage(to: .encryptedVault, masterPassword: password)
+                case .unlock:
+                    try await workspace.store.unlockCredentialVault(password: password)
+                case .moveToKeychain:
+                    try await workspace.store.changeCredentialStorage(to: .keychain, masterPassword: password)
+                case .moveToPlaintext:
+                    try await workspace.store.changeCredentialStorage(to: .plaintext, masterPassword: password)
+                case .setUpTouchID:
+                    try await workspace.store.enableVaultTouchID(password: password)
+                }
+                keychainCleared = false
+            }
+        }
+        .alert(storageConfirmation == .plaintext ? String(localized: "Switch to Unencrypted Storage?")
+            : String(localized: "Move Credentials to macOS Keychain"), isPresented: Binding(
+                get: { storageConfirmation != nil },
+                set: { if !$0 { storageConfirmation = nil } }
+            ), presenting: storageConfirmation) { mode in
+            Button("Cancel", role: .cancel) {}
+            Button("Move Credentials", role: mode == .plaintext ? .destructive : nil) { migrateWithoutMasterPassword(to: mode) }
+        } message: { mode in
+            if mode == .plaintext {
+                Text("MacTern will save your passwords in plain text and delete its old password entries from macOS Keychain. Anyone who can read the credential file can see your saved passwords.")
+            } else {
+                Text("MacTern will move your credentials to macOS Keychain and delete the previous unencrypted copy.")
+            }
+        }
+        .alert("Delete Encrypted Credential Vault?", isPresented: $confirmsVaultReset) {
+            Button("Cancel", role: .cancel) {}
+            Button("Delete Vault", role: .destructive) {
+                Task {
+                    do { try await workspace.resetCredentialVault() }
+                    catch { securityError = error.localizedDescription }
+                }
+            }
+        } message: {
+            Text("This permanently deletes the encrypted credentials and switches storage to macOS Keychain. Connection profiles and private key files are kept. You will need to enter the passwords again.")
+        }
         .alert("Security", isPresented: Binding(
             get: { securityError != nil },
             set: { if !$0 { securityError = nil } }
@@ -128,22 +173,37 @@ struct SettingsView: View {
     }
 
     @ViewBuilder private var securitySettings: some View {
+        if workspace.store.storageMode == .encryptedVault {
+            touchIDSettings
+        }
+
+        credentialStorageSettings
+
+        if workspace.store.storageMode == .keychain {
+            keychainSettings
+        }
+    }
+
+    private var touchIDSettings: some View {
         Section {
-            Toggle("Verify Identity Before Connecting", isOn: Binding(
-                get: { workspace.connectionSecurity.isRequired },
+            Toggle("Use Touch ID to Unlock the Vault", isOn: Binding(
+                get: { workspace.store.vaultTouchIDEnabled },
                 set: { required in
-                    Task {
-                        do { try await workspace.setConnectionVerification(required) }
-                        catch is CancellationError { return }
+                    if required {
+                        credentialPrompt = .setUpTouchID
+                    } else {
+                        do { try workspace.store.disableVaultTouchID() }
                         catch { securityError = error.localizedDescription }
                     }
                 }
             ))
-            .disabled(workspace.connectionSecurity.isAuthenticating || workspace.store.isClearingPasswords)
+            .disabled(workspace.store.isCredentialStorageBusy)
         } footer: {
-            Text("Use Touch ID, Apple Watch, or your Mac login password before opening a new SSH or Telnet connection.")
+            Text("Unlock once before the first remote connection after launch. The vault stays unlocked until you lock it or quit MacTern.")
         }
+    }
 
+    private var keychainSettings: some View {
         Section("Keychain") {
             Button(role: .destructive) {
                 keychainCleared = false
@@ -152,12 +212,91 @@ struct SettingsView: View {
                 Text("Delete MacTern’s Keychain Items…")
                     .foregroundStyle(.red)
             }
-            .disabled(workspace.store.isClearingPasswords || workspace.connectionSecurity.isAuthenticating)
+            .disabled(workspace.store.isCredentialStorageBusy)
             if workspace.store.isClearingPasswords {
                 ProgressView("Deleting Keychain items…").controlSize(.small)
             } else if keychainCleared {
                 Text("MacTern’s Keychain items were deleted.").foregroundStyle(.secondary)
             }
+        }
+    }
+
+    private var credentialStorageSettings: some View {
+        Section {
+            Picker("Connection Credential Storage", selection: Binding(
+                get: { workspace.store.storageMode },
+                set: selectCredentialStorage
+            )) {
+                ForEach(CredentialStorageMode.allCases) { mode in
+                    Text(mode.title).tag(mode)
+                }
+            }
+            .disabled(workspace.store.isCredentialStorageBusy)
+
+            if workspace.store.storageMode == .encryptedVault {
+                LabeledContent("Credential Vault", value: workspace.store.vaultUnlocked
+                    ? String(localized: "Unlocked") : String(localized: "Locked"))
+                if workspace.store.vaultUnlocked {
+                    Button("Lock Vault", action: workspace.store.lockCredentialVault)
+                        .disabled(workspace.store.isCredentialStorageBusy)
+                } else {
+                    if workspace.store.vaultTouchIDEnabled {
+                        Button("Unlock with Touch ID…", action: unlockWithTouchID)
+                            .disabled(workspace.store.isCredentialStorageBusy)
+                    }
+                    Button("Unlock with Master Password…") { credentialPrompt = .unlock }
+                        .disabled(workspace.store.isCredentialStorageBusy)
+                }
+                Button("Delete Encrypted Vault…", role: .destructive) { confirmsVaultReset = true }
+                    .disabled(workspace.store.isCredentialStorageBusy)
+
+            }
+
+            if workspace.store.migrationCleanupPending {
+                Button("Retry Keychain Cleanup") {
+                    Task {
+                        do { try await workspace.store.retryCredentialMigrationCleanup() }
+                        catch { securityError = error.localizedDescription }
+                    }
+                }
+                .disabled(workspace.store.isCredentialStorageBusy)
+            }
+        } footer: {
+            if workspace.store.storageMode == .plaintext {
+                Text("Saved SSH login and remote administrator passwords are stored in plain text. Anyone who can read the credential file can see them.")
+            } else {
+                Text("This setting applies to saved SSH login and remote administrator passwords.")
+            }
+        }
+    }
+
+    private func selectCredentialStorage(_ mode: CredentialStorageMode) {
+        let current = workspace.store.storageMode
+        guard mode != current else { return }
+        switch (current, mode) {
+        case (_, .encryptedVault): credentialPrompt = .create
+        case (.encryptedVault, .keychain): credentialPrompt = .moveToKeychain
+        case (.encryptedVault, .plaintext): credentialPrompt = .moveToPlaintext
+        default: storageConfirmation = mode
+        }
+    }
+
+    private func migrateWithoutMasterPassword(to mode: CredentialStorageMode) {
+        Task {
+            do {
+                try await workspace.store.changeCredentialStorage(to: mode, masterPassword: nil)
+                keychainCleared = false
+            } catch {
+                securityError = error.localizedDescription
+            }
+        }
+    }
+
+    private func unlockWithTouchID() {
+        Task {
+            do { try await workspace.store.unlockCredentialVaultWithTouchID() }
+            catch is CancellationError { return }
+            catch { securityError = error.localizedDescription }
         }
     }
 

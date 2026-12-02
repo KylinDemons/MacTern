@@ -7,16 +7,54 @@ struct LinuxHostDetails: Codable {
         case named([String])
     }
 
+    private struct GPUDevice: Codable, Hashable {
+        let model: String
+        let memory: UInt64?
+
+        var description: String {
+            let capacity = memory.map {
+                Int64(clamping: $0).formatted(.byteCount(style: .memory))
+            } ?? "-"
+            let detail = String(localized: "VRAM per card \(capacity)")
+            return "\(model) · \(detail)"
+        }
+    }
+
+    private struct GPUDriver: Codable {
+        let module: String
+        let version: String?
+        var cuda: String? = nil
+
+        var description: String {
+            let name = switch module {
+            case "nvidia": "NVIDIA"
+            case "amdgpu", "radeon": "AMD"
+            case "i915", "xe": "Intel"
+            case "ast": "ASPEED"
+            case "nouveau": "Nouveau"
+            default: module
+            }
+            var title = version.map { "\(name) \($0)" } ?? name
+            if let cuda {
+                let detail = "CUDA \(cuda)"
+                title = String(localized: "\(title) (\(detail))")
+            } else if ["amdgpu", "radeon", "i915", "xe", "ast"].contains(module) {
+                title = String(localized: "\(title) (\(module))")
+            }
+            return title
+        }
+    }
+
     private struct Disk: Codable, Hashable {
         enum Kind: String, Codable {
             case ssd, hdd, virtual, unknown
 
-            var title: String {
+            var title: String? {
                 switch self {
                 case .ssd: "SSD"
                 case .hdd: "HDD"
                 case .virtual: String(localized: "Virtual Disk")
-                case .unknown: String(localized: "Unknown Type")
+                case .unknown: nil
                 }
             }
         }
@@ -47,15 +85,18 @@ struct LinuxHostDetails: Codable {
         }
 
         var description: String {
-            "\(model) · \(kind.title) · \(MetricDisplay.bytes(capacity))"
+            [model, kind.title, MetricDisplay.bytes(capacity)].compactMap { $0 }.joined(separator: " · ")
         }
     }
 
     let release: String?
     let swapTotal: UInt64?
     let virtualizationDetails: LinuxVirtualizationDetails?
+    let graphicsAPIs: LinuxGraphicsAPIs?
+    let resources: LinuxHostResources?
     private let desktopEnvironment: DesktopEnvironment?
-    private let dockerEngine: String?
+    private let containerPlatforms: [LinuxContainerPlatform]?
+    private let dockerEngine: String? // Used by snapshots saved before the platform scan.
     private let memory: UInt64?
     private let memorySpecifications: [String]
     private let board: [String]
@@ -67,13 +108,17 @@ struct LinuxHostDetails: Codable {
     private let tpmVersions: [String]
     private let virtualization: String?
     private let virtualizationName: String?
-    private let gpus: [String]?
+    private let gpus: [String]? // Used by snapshots saved before GPU memory was collected.
+    private let gpuDevices: [GPUDevice]?
+    private let gpuDrivers: [GPUDriver]?
     private let disks: [Disk]?
 
     init(fields: [String: String], records: [String: [String]]) {
         release = fields["linuxRelease"]
         swapTotal = fields["swapTotal"].flatMap(UInt64.init)
         virtualizationDetails = LinuxVirtualizationDetails(fields: fields, records: records)
+        graphicsAPIs = LinuxGraphicsAPIs(records: records)
+        resources = LinuxHostResources(fields: fields, records: records)
         dockerEngine = fields["dockerEngine"]
         board = ["board_vendor", "board_name", "board_version"].compactMap { Self.hardwareName(fields[$0]) }
         firmware = ["bios_vendor", "bios_version", "bios_date"].compactMap { Self.hardwareName(fields[$0]) }
@@ -90,6 +135,16 @@ struct LinuxHostDetails: Codable {
                 let parts = line.components(separatedBy: "\t").map { $0.trimmingCharacters(in: .whitespaces) }
                 return parts.count == count ? parts : nil
             }
+        }
+
+        if fields["containerPlatformScan"] == "1" {
+            let platforms = entries("containerPlatform", count: 2)
+            containerPlatforms = LinuxContainerPlatform.Kind.allCases.compactMap { kind in
+                guard let entry = platforms.first(where: { $0[0] == kind.rawValue }) else { return nil }
+                return LinuxContainerPlatform(kind: kind, reportedVersion: entry[1])
+            }
+        } else {
+            containerPlatforms = nil
         }
 
         if fields["desktopScan"] == "1" {
@@ -152,7 +207,29 @@ struct LinuxHostDetails: Codable {
         for entry in entries("gpuPlatform", count: 2) {
             devices[entry[0]] = Self.hardwareName(entry[1])
         }
-        gpus = !devices.isEmpty || fields["gpuScan"] == "1" ? Array(devices.values) : nil
+        var gpuMemory: [String: UInt64] = [:]
+        for entry in entries("gpuMemory", count: 2) {
+            guard let address = Self.pciAddress(entry[0]), let capacity = UInt64(entry[1]), capacity > 0 else { continue }
+            gpuMemory[address] = capacity
+        }
+        gpus = nil
+        gpuDevices = devices.map { address, model in GPUDevice(model: model, memory: gpuMemory[address]) }
+
+        var drivers: [String: GPUDriver] = [:]
+        for entry in entries("gpuDriver", count: 2) {
+            let module = entry[0]
+            guard !module.isEmpty, drivers[module]?.version == nil else { continue }
+            drivers[module] = GPUDriver(module: module, version: Self.hardwareName(entry[1]))
+        }
+        let nvidiaVersion = Self.hardwareName(fields["nvidiaDriverVersion"])
+        let cudaVersion = Self.hardwareName(fields["nvidiaCUDAVersion"])
+        if nvidiaVersion != nil || cudaVersion != nil || !(records["gpuNVIDIA"] ?? []).isEmpty {
+            drivers["nvidia"] = GPUDriver(
+                module: "nvidia", version: nvidiaVersion ?? drivers["nvidia"]?.version, cuda: cudaVersion
+            )
+        }
+        gpuDrivers = !drivers.isEmpty || fields["gpuDriverScan"] == "1"
+            ? drivers.keys.sorted().compactMap { drivers[$0] } : nil
         disks = fields["diskScan"] == "1" ? entries("disk", count: 5).compactMap(Disk.init) : nil
     }
 
@@ -179,39 +256,34 @@ struct LinuxHostDetails: Codable {
                 "UEFI"
             }
             parts.insert(mode, at: 0)
-        case "notDetected": parts.insert(String(localized: "UEFI Boot Not Detected"), at: 0)
         default: break
         }
         return parts.isEmpty ? nil : parts.joined(separator: " · ")
     }
 
-    var secureBootDescription: String {
+    var secureBootDescription: String? {
         switch secureBoot {
         case "enabled": String(localized: "Enabled")
         case "disabled": String(localized: "Disabled")
-        default: String(localized: "Unknown")
+        default: nil
         }
     }
 
-    var tpmDescription: String {
+    var tpmDescription: String? {
         if !tpmVersions.isEmpty {
             return tpmVersions.map { $0 == "2" ? "TPM 2.0" : "TPM 1.x" }.joined(separator: " / ")
         }
-        switch tpmStatus {
-        case "present": return String(localized: "Detected")
-        case "notDetected": return String(localized: "Not Detected")
-        default: return String(localized: "Unknown")
-        }
+        return tpmStatus == "present" ? String(localized: "Detected") : nil
     }
 
-    var virtualizationDescription: String {
+    var virtualizationDescription: String? {
         let kind: String
         switch virtualization {
         case "physical": return String(localized: "Physical Machine")
         case "vm": kind = String(localized: "Virtual Machine")
         case "container": kind = String(localized: "Container")
         case "wsl": return "WSL"
-        default: return String(localized: "Unknown")
+        default: return nil
         }
 
         guard let virtualizationName, virtualizationName != "other" else { return kind }
@@ -234,34 +306,35 @@ struct LinuxHostDetails: Codable {
         return String(localized: "\(kind) (\(platform))")
     }
 
-    var gpuDescription: String? { Self.groupedDescription(gpus) { $0 } }
+    var gpuDescription: String? {
+        let devices = gpuDevices ?? gpus?.map { GPUDevice(model: $0, memory: nil) }
+        return Self.groupedDescription(devices) { $0.description }
+    }
+
+    var gpuDriversDescription: String? {
+        guard let gpuDrivers, !gpuDrivers.isEmpty else { return nil }
+        return gpuDrivers.map(\.description).joined(separator: "\n")
+    }
 
     var diskDescription: String? { Self.groupedDescription(disks) { $0.description } }
 
     var desktopEnvironmentDescription: String? {
-        switch desktopEnvironment {
-        case .absent: Self.absentDescription
-        case .unidentified: String(localized: "Graphical Session")
-        case .named(let names): names.joined(separator: " · ")
-        case nil: nil
-        }
+        guard case .named(let names) = desktopEnvironment else { return nil }
+        return names.joined(separator: " · ")
     }
 
-    var dockerEngineDescription: String? {
-        switch dockerEngine {
-        case "none": Self.absentDescription
-        case "unknown": String(localized: "Unknown")
-        default: dockerEngine
+    var containerPlatformsDescription: String? {
+        if let containerPlatforms {
+            return containerPlatforms.isEmpty ? nil
+                : containerPlatforms.map(\.description).joined(separator: "\n")
         }
-    }
-
-    private static var absentDescription: String {
-        String(localized: "host.inventory.none", defaultValue: "None")
+        guard let dockerEngine, dockerEngine != "none" else { return nil }
+        return LinuxContainerPlatform(kind: .docker, reportedVersion: dockerEngine).description
     }
 
     func swapDescription(used: UInt64?) -> String? {
         guard let swapTotal else { return nil }
-        guard swapTotal > 0 else { return String(localized: "None") }
+        guard swapTotal > 0 else { return String(localized: "host.inventory.none", defaultValue: "None") }
         let capacity = Int64(clamping: swapTotal).formatted(.byteCount(style: .memory))
         guard let used, used <= swapTotal else { return capacity }
         let usage = Int64(clamping: used).formatted(.byteCount(style: .memory))
@@ -270,8 +343,7 @@ struct LinuxHostDetails: Codable {
 
     private static func groupedDescription<Device: Hashable>(_ devices: [Device]?,
                                                               label: (Device) -> String) -> String? {
-        guard let devices else { return nil }
-        guard !devices.isEmpty else { return String(localized: "Not Detected") }
+        guard let devices, !devices.isEmpty else { return nil }
         return Dictionary(grouping: devices, by: { $0 })
             .map { (label($0.key), $0.value.count) }
             .sorted { first, second in
