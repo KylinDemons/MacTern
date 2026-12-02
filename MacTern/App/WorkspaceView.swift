@@ -54,6 +54,7 @@ struct WorkspaceView: View {
         .onChange(of: terminalTheme, initial: true) { _, theme in workspace.applyTerminalTheme(theme) }
         .onChange(of: preferences.terminalFont, initial: true) { _, font in workspace.applyTerminalFont(font) }
         .onChange(of: preferences.terminalCursor, initial: true) { _, cursor in workspace.applyTerminalCursor(cursor) }
+        .onChange(of: preferences.terminalScrollback) { _, _ in workspace.updateTerminalScrollback() }
         .task { await workspace.localTraffic.poll() }
         .sheet(item: $workspace.editor) { draft in
             ConnectionEditor(draft: draft, profiles: workspace.store.profiles, save: workspace.save)
@@ -284,7 +285,7 @@ struct WorkspaceView: View {
             TerminalWorkspace(workspace: workspace, host: host, close: requestTerminalClose)
         case .files:
             if host.kind == .ssh {
-                FileWorkspace(host: host, workspace: workspace)
+                FileWorkspace(host: host, workspace: workspace, iconStyle: preferences.fileIconStyle)
                     .id(host)
             }
         case .monitor:

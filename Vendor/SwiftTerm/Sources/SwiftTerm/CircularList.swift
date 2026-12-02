@@ -253,7 +253,7 @@ internal class CircularBufferLineList {
             if maxLength != oldValue {
                 let empty : BufferLine? = nil
                 var newArray = Array(repeating: empty, count:Int(maxLength))
-                let top = min (maxLength, array.count)
+                let top = min (maxLength, count)
                 for i in 0..<top {
                     newArray [i] = array [getCyclicIndex(i)]
                 }
@@ -393,9 +393,15 @@ internal class CircularBufferLineList {
 
     func trimStart (count: Int)
     {
-        let c = count > self.count ? self.count : count
-        startIndex = startIndex + c
-        self.count -= count
+        let removed = min(count, self.count)
+        guard removed > 0 else { return }
+        for i in 0..<removed {
+            let index = getCyclicIndex(i)
+            if array[index]?.images != nil { onLineRecycled?(true) }
+            array[index] = nil
+        }
+        startIndex = getCyclicIndex(removed)
+        self.count -= removed
     }
 
     func shiftElements (start: Int, count: Int, offset: Int) -> Bool

@@ -131,7 +131,7 @@ actor MacMetricsCollector {
                 local.memory = Self.memory(vm, total: total)
                 reading.memoryUsed = local.memory?.used
             } else {
-                let reclaimable = (UInt64(vm.free_count) + UInt64(vm.inactive_count)) * UInt64(vm_kernel_page_size)
+                let reclaimable = Self.reclaimableMemoryBytes(vm)
                 reading.memoryUsed = total - min(total, reclaimable)
             }
         }
@@ -169,6 +169,23 @@ actor MacMetricsCollector {
         return status == KERN_SUCCESS ? vm : nil
     }
 
+    static func availableMemoryBytes() -> UInt64? {
+        let host = mach_host_self()
+        defer { mach_port_deallocate(mach_task_self_, host) }
+        return vmStats(host).map(reclaimableMemoryBytes)
+    }
+
+    private static func reclaimableMemoryBytes(_ vm: vm_statistics64) -> UInt64 {
+        (UInt64(vm.free_count) + UInt64(vm.inactive_count)) * UInt64(vm_kernel_page_size)
+    }
+
+    static func memoryPressureLevel() -> Int32? {
+        var pressure: Int32 = 0
+        var size = MemoryLayout<Int32>.size
+        let status = sysctlbyname("kern.memorystatus_vm_pressure_level", &pressure, &size, nil, 0)
+        return status == 0 ? pressure : nil
+    }
+
     private static func memory(_ vm: vm_statistics64, total: UInt64) -> MacMemory {
         let page = UInt64(vm_kernel_page_size)
         let wired = min(total, UInt64(vm.wire_count) * page)
@@ -179,11 +196,8 @@ actor MacMetricsCollector {
         let freePages = UInt64(vm.free_count)
         let free = min(available, (freePages - min(freePages, UInt64(vm.speculative_count))) * page)
 
-        var pressure: Int32 = 0
-        var pressureSize = MemoryLayout<Int32>.size
-        let pressureResult = sysctlbyname("kern.memorystatus_vm_pressure_level", &pressure, &pressureSize, nil, 0)
         return MacMemory(apps: apps, wired: wired, compressed: compressed, cached: available - free, free: free,
-                         pressure: pressureResult == 0 ? pressure : nil)
+                         pressure: memoryPressureLevel())
     }
 
     private static func gpu() -> MacGPU? {

@@ -2806,7 +2806,9 @@ extension TerminalView {
      */
     public func changeScrollback (_ newScrollback: Int?)
     {
+        let oldCount = terminal.scrollbackLineCount
         terminal.changeScrollback(newScrollback)
+        if terminal.scrollbackLineCount < oldCount { search.invalidate() }
         updateScroller()
         terminalDelegate?.scrolled(source: self, position: scrollPosition)
         queuePendingDisplay()
@@ -2877,7 +2879,7 @@ extension TerminalView {
     }
     
     /**
-     * Sends the specified string encoded at utf8 to the program running under the terminal emulator
+     * Sends the specified string to the program running under the terminal emulator, using UTF-8 by default.
      * - Parameter txt: the string to send to the client
      */
     public func send (txt: String) {
@@ -2887,7 +2889,11 @@ extension TerminalView {
             TerminalView.textInputLogCounter += 1
         }
         #endif
-        let array = [UInt8] (txt.utf8)
+        #if os(macOS)
+        let array = inputTextEncoder?(txt) ?? Array(txt.utf8)
+        #else
+        let array = Array(txt.utf8)
+        #endif
         send (data: array[...])
     }
     

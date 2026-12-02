@@ -1014,6 +1014,16 @@
         }
       }
     },
+    "Based on Available Memory" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "根据可用内存决定"
+          }
+        }
+      }
+    },
     "Based on the SSD’s reported NVMe endurance usage." : {
       "localizations" : {
         "zh-Hans" : {
@@ -1285,12 +1295,12 @@
         }
       }
     },
-    "Check that the software packages containing the commands above are installed correctly." : {
+    "Check that the software packages containing the commands above are installed correctly on the target host." : {
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "请检查包含上述命令的软件包是否已经正确安装"
+            "value" : "请检查目标主机上包含上述命令的软件包是否正确安装。"
           }
         }
       }
@@ -1391,6 +1401,26 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "已校验 %lld 个文件"
+          }
+        }
+      }
+    },
+    "Changes apply to new and reconnected sessions." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "更改在新建或重新连接终端时生效。"
+          }
+        }
+      }
+    },
+    "Character Encoding" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "字符编码"
           }
         }
       }
@@ -3420,6 +3450,16 @@
         }
       }
     },
+    "File Icon Style" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "图标风格"
+          }
+        }
+      }
+    },
     "File Missing" : {
       "localizations" : {
         "zh-Hans" : {
@@ -4706,6 +4746,16 @@
         }
       }
     },
+    "Maximum" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "最大"
+          }
+        }
+      }
+    },
     "Memory" : {
       "localizations" : {
         "zh-Hans" : {
@@ -4763,6 +4813,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "指标采集失败"
+          }
+        }
+      }
+    },
+    "Minimal" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "简约"
           }
         }
       }
@@ -5144,6 +5204,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "没有已保存的 SSH 连接"
+          }
+        }
+      }
+    },
+    "No Visible Items" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "没有可见项目"
           }
         }
       }
@@ -6338,6 +6408,16 @@
         }
       }
     },
+    "Report Terminal Type" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "报告终端类型"
+          }
+        }
+      }
+    },
     "Respond to the server’s prompts in the terminal." : {
       "localizations" : {
         "zh-Hans" : {
@@ -6554,6 +6634,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "SCP 无法传输文件名含换行符的文件。"
+          }
+        }
+      }
+    },
+    "Scrollback Lines" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "回滚行数"
           }
         }
       }
@@ -6879,6 +6969,16 @@
         }
       }
     },
+    "Show Hidden Files" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "显示隐藏文件"
+          }
+        }
+      }
+    },
     "Simplified Chinese" : {
       "localizations" : {
         "zh-Hans" : {
@@ -7038,16 +7138,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "在新的 SSH 终端中启动 X11 应用，即可在 MacTern 中打开它的窗口。服务器须允许 X11 转发。"
-          }
-        }
-      }
-    },
-    "Start an X11 application in this terminal to open its window in MacTern." : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "在此终端中启动 X11 应用，即可在 MacTern 中打开它的窗口。"
           }
         }
       }
@@ -8108,6 +8198,16 @@
         }
       }
     },
+    "Turn on Show Hidden Files to view this folder’s contents." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "开启「显示隐藏文件」即可查看此文件夹中的项目。"
+          }
+        }
+      }
+    },
     "UEFI %lld-bit" : {
       "localizations" : {
         "zh-Hans" : {
@@ -8867,16 +8967,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "写入"
-          }
-        }
-      }
-    },
-    "X11 · %@" : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "X11 · %@"
           }
         }
       }

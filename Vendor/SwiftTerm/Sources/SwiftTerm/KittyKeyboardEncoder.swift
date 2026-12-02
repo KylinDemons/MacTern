@@ -140,6 +140,11 @@ struct KittyKeyboardEncoder {
     let applicationCursor: Bool
     let applicationKeypad: Bool
     let backspaceSendsControlH: Bool
+    var inputTextEncoder: ((String) -> [UInt8])? = nil
+
+    private func textBytes(_ text: String) -> [UInt8] {
+        inputTextEncoder?(text) ?? Array(text.utf8)
+    }
 
     func encode(_ event: KittyKeyEvent) -> [UInt8]? {
         let wantsAllKeys = flags.contains(.reportAllKeys)
@@ -188,7 +193,7 @@ struct KittyKeyboardEncoder {
             if key == .backspace {
                 return nil
             }
-            return [UInt8](text.utf8)
+            return textBytes(text)
         }
 
         if wantsAllKeys {
@@ -224,7 +229,7 @@ struct KittyKeyboardEncoder {
                 let hasAltOrCtrl = event.modifiers.contains(.alt) || event.modifiers.contains(.ctrl)
                 if !wantsDisambiguate || !hasAltOrCtrl {
                     if event.eventType != .release {
-                        return [UInt8](text.utf8)
+                        return textBytes(text)
                     }
                     return nil
                 }
@@ -496,7 +501,7 @@ struct KittyKeyboardEncoder {
         }
 
         if let text = event.text, !text.isEmpty {
-            output.append(contentsOf: text.utf8)
+            output.append(contentsOf: textBytes(text))
             return output
         }
 
@@ -508,7 +513,7 @@ struct KittyKeyboardEncoder {
         }
 
         if let outputScalar {
-            output.append(contentsOf: String(outputScalar).utf8)
+            output.append(contentsOf: textBytes(String(outputScalar)))
         }
         return output
     }
@@ -801,7 +806,7 @@ struct KittyKeyboardEncoder {
         }
         if let text, !text.isEmpty {
             var output: [UInt8] = modifiers.contains(.alt) ? [ControlCodes.ESC] : []
-            output.append(contentsOf: text.utf8)
+            output.append(contentsOf: textBytes(text))
             return output
         }
 

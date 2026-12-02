@@ -19,7 +19,7 @@ struct SettingsView: View {
     @State private var storageConfirmation: CredentialStorageMode?
 
     private enum Pane: CaseIterable, Identifiable {
-        case general, appearance, security
+        case general, appearance, terminal, security
 
         var id: Self { self }
 
@@ -27,6 +27,7 @@ struct SettingsView: View {
             switch self {
             case .general: String(localized: "General")
             case .appearance: String(localized: "Appearance")
+            case .terminal: String(localized: "Terminal")
             case .security: String(localized: "Security")
             }
         }
@@ -35,6 +36,7 @@ struct SettingsView: View {
             switch self {
             case .general: "gearshape"
             case .appearance: "circle.lefthalf.filled"
+            case .terminal: "terminal"
             case .security: "lock.shield"
             }
         }
@@ -61,9 +63,16 @@ struct SettingsView: View {
                     Section {
                         AppearancePicker(selection: $preferences.appearance)
                     }
-                    TerminalThemeSettings(preferences: preferences)
-                    TerminalFontSettings(preferences: preferences)
-                    TerminalCursorSettings(preferences: preferences)
+                    Section("Files") {
+                        Picker("File Icon Style", selection: $preferences.fileIconStyle) {
+                            ForEach(FileIconStyle.allCases) { style in
+                                Text(style.title).tag(style)
+                            }
+                        }
+                        .pickerStyle(.menu)
+                    }
+                case .terminal:
+                    TerminalSettings(preferences: preferences)
                 case .security:
                     securitySettings
                 }

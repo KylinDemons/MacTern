@@ -185,6 +185,9 @@ open class TerminalView: NSView, NSTextInputClient, NSUserInterfaceValidations, 
      * The delegate that the TerminalView uses to interact with its hosting
      */
     public weak var terminalDelegate: TerminalViewDelegate?
+
+    /// Encodes literal keyboard and paste text for the transport. Terminal protocol bytes are sent as-is.
+    public var inputTextEncoder: ((String) -> [UInt8])?
     
     /// If true, the caret view will show different shapes depending on the focus
     /// otherwise, it will behave like it is focused
@@ -2103,7 +2106,8 @@ open class TerminalView: NSView, NSTextInputClient, NSUserInterfaceValidations, 
         KittyKeyboardEncoder(flags: terminal.keyboardEnhancementFlags,
                              applicationCursor: terminal.applicationCursor,
                              applicationKeypad: terminal.applicationKeypad,
-                             backspaceSendsControlH: backspaceSendsControlH)
+                             backspaceSendsControlH: backspaceSendsControlH,
+                             inputTextEncoder: inputTextEncoder)
     }
 
     private func kittyModifiers(from event: NSEvent, includeOption: Bool) -> KittyKeyboardModifiers {

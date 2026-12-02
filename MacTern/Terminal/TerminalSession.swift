@@ -33,11 +33,16 @@ final class TerminalSession: Identifiable {
     @ObservationIgnored private var telnet: TelnetConnection?
     @ObservationIgnored private var generation = UUID()
     @ObservationIgnored private let ssh: OpenSSH
+    @ObservationIgnored private var encoding: TerminalEncoding
+    @ObservationIgnored private var terminalType: TerminalType
+    @ObservationIgnored private var consoleDecoder: TerminalTranscoder?
 
     init(host: HostProfile, ssh: OpenSSH, theme: TerminalTheme, font: TerminalFontPreferences,
-         cursor: TerminalCursorPreferences) {
+         cursor: TerminalCursorPreferences, encoding: TerminalEncoding, terminalType: TerminalType) {
         self.host = host
         self.ssh = ssh
+        self.encoding = encoding
+        self.terminalType = terminalType
         title = host.kind == .local ? String(localized: "Shell") : host.name
         view = Self.makeView(for: host, theme: theme, font: font, cursor: cursor)
     }
@@ -72,19 +77,30 @@ final class TerminalSession: Identifiable {
         )
         self.callbacks = callbacks
         view.terminalDelegate = callbacks
+        let outputDecoder = TerminalTranscoder(encoding: encoding, direction: .output)
+        if let encoder = TerminalTranscoder(encoding: encoding, direction: .input) {
+            view.inputTextEncoder = { text in Array(encoder.convert(Array(text.utf8)[...])) }
+        }
+
+        if let terminal = view as? ProcessTerminalView {
+            terminal.outputDecoder = outputDecoder
+        } else {
+            consoleDecoder = outputDecoder
+        }
 
         if host.kind == .telnet {
             state = .connecting
             let size = view.getTerminal().getDims()
             telnet = TelnetConnection(
                 address: host.address, port: UInt16(host.telnetPort), cols: size.cols, rows: size.rows,
+                terminalType: terminalType,
                 connected: { [weak self] in
                     guard let self, self.generation == token else { return }
                     self.state = .running
                 },
                 received: { [weak self] bytes in
                     guard let self, self.generation == token else { return }
-                    self.view.feed(byteArray: bytes[...])
+                    self.feed(bytes[...])
                 },
                 disconnected: callbacks.ended
             )
@@ -92,13 +108,13 @@ final class TerminalSession: Identifiable {
         }
 
         state = .running
-        if let terminal = view as? LocalProcessTerminalView {
+        if let terminal = view as? ProcessTerminalView {
             terminal.processDelegate = callbacks
             if host.kind == .local {
                 let accountShell = getpwuid(getuid()).flatMap { $0.pointee.pw_shell }.map { String(cString: $0) }
                 let shell = ProcessInfo.processInfo.environment["SHELL"] ?? accountShell ?? "/bin/zsh"
                 let path = FileManager.default.isExecutableFile(atPath: shell) ? shell : "/bin/zsh"
-                terminal.startProcess(executable: path, args: ["-l"], environment: Self.childEnvironment.environmentEntries,
+                terminal.startProcess(executable: path, args: ["-l"], environment: childEnvironment.environmentEntries,
                                       currentDirectory: FileManager.default.homeDirectoryForCurrentUser.path)
                 if !terminal.process.running { finish(String(localized: "Could not start the terminal process.")) }
             } else {
@@ -113,7 +129,7 @@ final class TerminalSession: Identifiable {
                 received: { [weak self] data in
                     DispatchQueue.main.async {
                         guard let self, self.generation == token else { return }
-                        self.view.feed(byteArray: Array(data)[...])
+                        self.feed(Array(data)[...])
                     }
                 },
                 disconnected: { [weak self] detail in
@@ -128,10 +144,15 @@ final class TerminalSession: Identifiable {
         }
     }
 
+    private func feed(_ bytes: ArraySlice<UInt8>) {
+        let decoded = consoleDecoder?.convert(bytes) ?? bytes
+        if !decoded.isEmpty { view.feed(byteArray: decoded) }
+    }
+
     private func startSSH(_ terminal: LocalProcessTerminalView) {
         do {
             let invocation = try ssh.terminalInvocation(for: host)
-            let environment = invocation.environment(Self.childEnvironment)
+            let environment = invocation.environment(childEnvironment)
             terminal.startProcess(executable: OpenSSH.executable, args: invocation.arguments,
                                   environment: environment.environmentEntries)
             if terminal.process.running {
@@ -145,9 +166,11 @@ final class TerminalSession: Identifiable {
     }
 
     func reconnect(to profile: HostProfile, theme: TerminalTheme, font: TerminalFontPreferences,
-                   cursor: TerminalCursorPreferences) {
+                   cursor: TerminalCursorPreferences, encoding: TerminalEncoding, terminalType: TerminalType) {
         stop()
         host = profile
+        self.encoding = encoding
+        self.terminalType = terminalType
         title = host.kind == .local ? String(localized: "Shell") : host.name
         view = Self.makeView(for: host, theme: theme, font: font, cursor: cursor)
         message = nil
@@ -163,10 +186,12 @@ final class TerminalSession: Identifiable {
         telnet?.close()
         telnet = nil
         callbacks = nil
+        consoleDecoder = nil
         state = .ended
     }
 
     private func finish(_ detail: String?) {
+        if let tail = consoleDecoder?.finish(), !tail.isEmpty { view.feed(byteArray: tail) }
         serial?.close()
         serial = nil
         telnet?.close()
@@ -175,11 +200,15 @@ final class TerminalSession: Identifiable {
         state = .ended
     }
 
-    private static var childEnvironment: [String: String] {
+    private var childEnvironment: [String: String] {
         var variables = ProcessInfo.processInfo.environment
-        variables["TERM"] = "xterm-256color"
-        variables["COLORTERM"] = "truecolor"
+        variables["TERM"] = terminalType.name
+        variables["COLORTERM"] = terminalType == .default ? "truecolor" : nil
         if variables["LANG"] == nil { variables["LANG"] = "en_US.UTF-8" }
+        if host.kind == .local, let locale = encoding.localCharacterLocale {
+            variables["LC_ALL"] = nil
+            variables["LC_CTYPE"] = locale
+        }
         if variables["PATH"] == nil { variables["PATH"] = "/usr/bin:/bin:/usr/sbin:/sbin" }
         return variables
     }

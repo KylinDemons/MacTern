@@ -16,9 +16,15 @@ enum MacTernEntryPoint {
 @MainActor
 struct MacTernApp: App {
     @NSApplicationDelegateAdaptor(MacTernApplicationDelegate.self) private var applicationDelegate
-    @State private var workspace = WorkspaceModel()
-    @State private var preferences = AppPreferences()
+    @State private var workspace: WorkspaceModel
+    @State private var preferences: AppPreferences
     @State private var sidebarVisibility = NavigationSplitViewVisibility.automatic
+
+    init() {
+        let preferences = AppPreferences()
+        _preferences = State(initialValue: preferences)
+        _workspace = State(initialValue: WorkspaceModel(preferences: preferences))
+    }
 
     var body: some Scene {
         Window("MacTern", id: "main") {

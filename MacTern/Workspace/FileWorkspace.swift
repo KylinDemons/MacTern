@@ -13,8 +13,14 @@ struct FileWorkspace: View {
     private let workspace: WorkspaceModel
     private let fileProtocol: SSHFileProtocol
     private let client: any RemoteFileClient
+    private let iconStyle: FileIconStyle
+    @Environment(\.colorScheme) private var colorScheme
     @Environment(\.usesWorkspaceLiquidGlass) private var usesLiquidGlass
     @State private var directory: RemoteDirectory?
+    @State private var showsHiddenFiles = false
+    @State private var sortOrder = [RemoteFileSort(column: .name)]
+    @State private var listingID = UUID()
+    @State private var sftpLinkTargetKinds: [String: RemoteFile.LinkTargetKind]?
     @State private var address = "."
     @State private var selectedPath: String?
     @State private var issue: String?
@@ -36,9 +42,10 @@ struct FileWorkspace: View {
     @State private var ownershipChange: (file: RemoteFile, ownership: RemoteOwnershipChange, recursively: Bool)?
     @State private var pendingDelete: RemoteFile?
 
-    init(host: HostProfile, workspace: WorkspaceModel) {
+    init(host: HostProfile, workspace: WorkspaceModel, iconStyle: FileIconStyle) {
         self.host = host
         self.workspace = workspace
+        self.iconStyle = iconStyle
         let ssh = workspace.ssh
         self.ssh = ssh
         fileProtocol = host.sshFileProtocol
@@ -96,7 +103,10 @@ struct FileWorkspace: View {
     }
 
     private var browser: some View {
-        VStack(spacing: 0) {
+        let sort = sortOrder.first ?? RemoteFileSort(column: .name)
+        let files = directory?.files(sortedBy: sort, includingHidden: showsHiddenFiles) ?? []
+        let hasOnlyHiddenItems = directory?.files.isEmpty == false && files.isEmpty
+        return VStack(spacing: 0) {
             fileToolbar
 
             if let issue {
@@ -125,14 +135,21 @@ struct FileWorkspace: View {
                 }
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
                 .help(sftpReadIssue)
-            } else if let directory, !directory.files.isEmpty {
-                fileTable(directory)
+            } else if let directory, !files.isEmpty {
+                fileTable(files, in: directory)
             } else {
                 ContentUnavailableView {
-                    Label(directory == nil ? String(localized: "Files") : String(localized: "Empty Folder"),
-                          systemImage: "folder")
+                    if hasOnlyHiddenItems {
+                        Label("No Visible Items", systemImage: "folder")
+                    } else if directory != nil {
+                        Label("Empty Folder", systemImage: "folder")
+                    } else {
+                        Label("Files", systemImage: "folder")
+                    }
                 } description: {
-                    if directory != nil {
+                    if hasOnlyHiddenItems {
+                        Text("Turn on Show Hidden Files to view this folder’s contents.")
+                    } else if directory != nil {
                         Text("Upload a file or open another folder.")
                     } else if operation == nil {
                         Text("Enter a folder path or refresh to connect.")
@@ -153,14 +170,15 @@ struct FileWorkspace: View {
                         .workspaceButtonStyle()
                         .controlSize(.small)
                 } else {
-                    if let directory, sftpReadIssue == nil {
-                        Text("\(directory.files.count) items")
+                    if directory != nil, sftpReadIssue == nil {
+                        Text("\(files.count) items")
                     } else {
                         Text(verbatim: fileProtocol.title)
                     }
                 }
                 Spacer()
                 creationButtons
+                hiddenFilesToggle
                 administratorToggle
             }
             .font(.caption)
@@ -242,6 +260,18 @@ struct FileWorkspace: View {
         newItemKind = kind
     }
 
+    private var hiddenFilesToggle: some View {
+        Toggle("Show Hidden Files", isOn: $showsHiddenFiles)
+            .toggleStyle(.switch)
+            .controlSize(.small)
+            .padding(.horizontal, 10)
+            .padding(.vertical, 3)
+            .workspaceControlSurface(interactive: true)
+            .onChange(of: showsHiddenFiles) { _, showsHiddenFiles in
+                if !showsHiddenFiles, selection?.isHidden == true { selectedPath = nil }
+            }
+    }
+
     private var administratorToggle: some View {
         HStack {
             Toggle("Administrator Permissions", isOn: Binding(
@@ -311,14 +341,16 @@ struct FileWorkspace: View {
         .padding(.vertical, 10)
     }
 
-    private func fileTable(_ directory: RemoteDirectory) -> some View {
-        Table(directory.files, selection: $selectedPath) {
-            TableColumn("Name") { entry in
-                Label(entry.name, systemImage: icon(entry))
+    private func fileTable(_ files: [RemoteFile], in directory: RemoteDirectory) -> some View {
+        let linkLookupID = iconStyle == .atom && access.readsSFTP ? listingID : nil
+        let linkTargetKinds = sftpLinkTargetKinds
+        return Table(files, selection: $selectedPath, sortOrder: $sortOrder) {
+            TableColumn("Name", sortUsing: RemoteFileSort(column: .name)) { entry in
+                fileLabel(entry, linkTargetKind: entry.linkTargetKind ?? linkTargetKinds?[entry.path])
                     .lineLimit(1)
                     .help(entry.name)
             }
-            TableColumn("Size") { entry in
+            TableColumn("Size", sortUsing: RemoteFileSort(column: .size)) { entry in
                 if entry.kind == .file, let size = entry.size {
                     Text(verbatim: formattedFileSize(size))
                         .monospacedDigit()
@@ -338,7 +370,7 @@ struct FileWorkspace: View {
                 }
             }
             .width(min: 82, ideal: 104)
-            TableColumn("Owner") { entry in
+            TableColumn("Owner", sortUsing: RemoteFileSort(column: .owner, order: .reverse)) { entry in
                 if let owner = entry.ownerLabel {
                     Text(verbatim: owner)
                         .foregroundStyle(.secondary)
@@ -349,7 +381,7 @@ struct FileWorkspace: View {
                 }
             }
             .width(min: 65, ideal: 100)
-            TableColumn("Modified") { entry in
+            TableColumn("Modified", sortUsing: RemoteFileSort(column: .modified)) { entry in
                 if let modified = entry.modified {
                     Text(modified, format: .dateTime.month(.abbreviated).day().year().hour().minute())
                         .foregroundStyle(.secondary)
@@ -357,7 +389,21 @@ struct FileWorkspace: View {
             }
             .width(min: 145, ideal: 190)
         }
+        .onChange(of: sortOrder) { _, newOrder in
+            if let primary = newOrder.first, primary.column == .owner, primary.order != .reverse {
+                sortOrder = [RemoteFileSort(column: .owner, order: .reverse)]
+            }
+        }
         .scrollContentBackground(usesLiquidGlass ? .hidden : .automatic)
+        .task(id: linkLookupID) {
+            guard let linkLookupID, sftpLinkTargetKinds == nil else { return }
+            let paths = directory.files.filter { $0.kind == .symbolicLink }.map(\.path)
+            guard !paths.isEmpty else { return }
+            let sftp = SFTPClient(host: host, ssh: ssh)
+            if let kinds = try? await sftp.linkTargetKinds(paths), !Task.isCancelled, listingID == linkLookupID {
+                sftpLinkTargetKinds = kinds
+            }
+        }
         .contextMenu(forSelectionType: String.self) { paths in
             if operation == nil, let item = entry(for: paths, in: directory) {
                 if item.kind == .directory {
@@ -514,8 +560,23 @@ struct FileWorkspace: View {
         return directory.files.first { $0.path == path }
     }
 
-    private func icon(_ entry: RemoteFile) -> String {
-        switch entry.kind {
+    @ViewBuilder private func fileLabel(_ entry: RemoteFile, linkTargetKind: RemoteFile.LinkTargetKind?) -> some View {
+        if iconStyle == .atom, let icon = AtomFileIcons.shared?.icon(for: entry, linkTargetKind: linkTargetKind) {
+            Label {
+                Text(verbatim: entry.name)
+            } icon: {
+                Image(nsImage: icon.image)
+                    .renderingMode(.template)
+                    .foregroundStyle(icon.color(for: colorScheme))
+                    .accessibilityHidden(true)
+            }
+        } else {
+            Label(entry.name, systemImage: systemIcon(for: entry.kind))
+        }
+    }
+
+    private func systemIcon(for kind: RemoteFile.Kind) -> String {
+        switch kind {
         case .directory: "folder"
         case .file: "doc"
         case .symbolicLink, .other: "arrow.turn.up.right"
@@ -546,6 +607,8 @@ struct FileWorkspace: View {
 
     private func show(_ result: RemoteDirectory) {
         directory = result
+        listingID = UUID()
+        sftpLinkTargetKinds = nil
         address = result.path
         selectedPath = nil
     }

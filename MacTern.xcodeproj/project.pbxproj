@@ -8,10 +8,12 @@
 
 /* Begin PBXBuildFile section */
 		A1000000000000000000000E /* SwiftTerm in Frameworks */ = {isa = PBXBuildFile; productRef = A1000000000000000000000D /* SwiftTerm */; };
+		A10000000000000000000016 /* libiconv.tbd in Frameworks */ = {isa = PBXBuildFile; fileRef = A10000000000000000000017 /* libiconv.tbd */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXFileReference section */
 		A10000000000000000000006 /* MacTern.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = MacTern.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		A10000000000000000000017 /* libiconv.tbd */ = {isa = PBXFileReference; lastKnownFileType = "sourcecode.text-based-dylib-definition"; name = libiconv.tbd; path = usr/lib/libiconv.tbd; sourceTree = SDKROOT; };
 /* End PBXFileReference section */
 
 /* Begin PBXFileSystemSynchronizedRootGroup section */
@@ -28,6 +30,7 @@
 			buildActionMask = 2147483647;
 			files = (
 				A1000000000000000000000E /* SwiftTerm in Frameworks */,
+				A10000000000000000000016 /* libiconv.tbd in Frameworks */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -38,6 +41,7 @@
 			isa = PBXGroup;
 			children = (
 				A10000000000000000000004 /* MacTern */,
+				A10000000000000000000017 /* libiconv.tbd */,
 				A10000000000000000000003 /* Products */,
 			);
 			sourceTree = "<group>";

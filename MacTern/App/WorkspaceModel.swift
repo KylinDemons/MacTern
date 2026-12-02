@@ -1,5 +1,6 @@
 import Foundation
 import Observation
+import SwiftTerm
 
 enum WorkspaceSection: Hashable, Identifiable {
     case overview, terminal, files, monitor, ports, processes, portScanner, ipv4SubnetCalculator, fileChecksum
@@ -80,6 +81,7 @@ final class WorkspaceModel {
     private(set) var terminalTheme = TerminalTheme.defaultDark
     private var terminalFont = TerminalFontPreferences()
     private var terminalCursor = TerminalCursorPreferences()
+    private let preferences: AppPreferences
     private var currentSessions: [UUID: UUID] = [:]
     private var secondPanes: [UUID: UUID] = [:]
     private var started = false
@@ -87,8 +89,10 @@ final class WorkspaceModel {
     @ObservationIgnored private var sshConnections: [String: SSHWorkspaceConnection] = [:]
     @ObservationIgnored private var afterCredentialUnlock: (() -> Void)?
     @ObservationIgnored private var vaultUnlockTask: Task<Void, Never>?
+    @ObservationIgnored private var scrollbackMemoryMonitor: TerminalScrollbackMemoryMonitor?
 
-    init() {
+    init(preferences: AppPreferences) {
+        self.preferences = preferences
         ssh = OpenSSH(credentials: store.credentials)
     }
 
@@ -184,6 +188,50 @@ final class WorkspaceModel {
         for session in sessions { cursor.apply(to: session.view) }
     }
 
+    func updateTerminalScrollback() {
+        if preferences.terminalScrollback.usesAvailableMemory, !sessions.isEmpty {
+            if scrollbackMemoryMonitor == nil {
+                scrollbackMemoryMonitor = TerminalScrollbackMemoryMonitor { [weak self] force in
+                    self?.applyTerminalScrollback(force: force)
+                }
+            }
+        } else {
+            scrollbackMemoryMonitor = nil
+        }
+        applyTerminalScrollback(force: true)
+    }
+
+    private func applyTerminalScrollback(force: Bool) {
+        guard !sessions.isEmpty else { return }
+        if let monitor = scrollbackMemoryMonitor {
+            let terminals = sessions.map { session in
+                let terminal = session.view.getTerminal()
+                return (view: session.view, terminal: terminal,
+                        bytesPerLine: TerminalScrollbackBudget.bytesPerLine(columns: terminal.cols))
+            }
+            let retained = terminals.reduce(UInt64(0)) { memory, entry in
+                memory + UInt64(entry.terminal.scrollbackLineCount) * entry.bytesPerLine
+            }
+            let budget = TerminalScrollbackBudget.bytes(physical: ProcessInfo.processInfo.physicalMemory,
+                                                        available: MacMetricsCollector.availableMemoryBytes(),
+                                                        retainedHistory: retained, pressure: monitor.pressure)
+            let perSession = budget / UInt64(terminals.count)
+            for entry in terminals {
+                let limit = Int(min(perSession / entry.bytesPerLine, UInt64(Int32.max) / 2))
+                let previous = entry.terminal.options.scrollback
+                // Avoid reallocating the backing ring on small fluctuations in available memory.
+                if limit != previous, force || abs(limit - previous) >= max(1, previous / 8) {
+                    entry.view.changeScrollback(limit)
+                }
+            }
+        } else {
+            let limit = preferences.terminalScrollback.lines
+            for session in sessions where session.view.getTerminal().options.scrollback != limit {
+                session.view.changeScrollback(limit)
+            }
+        }
+    }
+
     func openCurrentTerminal() {
         section = .terminal
         openTerminal(for: host)
@@ -207,9 +255,11 @@ final class WorkspaceModel {
             return existing
         }
         let session = TerminalSession(host: host, ssh: ssh, theme: terminalTheme, font: terminalFont,
-                                      cursor: terminalCursor)
+                                      cursor: terminalCursor, encoding: preferences.terminalEncoding,
+                                      terminalType: preferences.terminalType)
         sessions.append(session)
         if asPrimary { currentSessions[host.id] = session.id }
+        updateTerminalScrollback()
         session.start()
         return session
     }
@@ -226,6 +276,7 @@ final class WorkspaceModel {
         let host = session.host
         session.stop()
         sessions.removeAll { $0.id == session.id }
+        updateTerminalScrollback()
         if secondPanes[host.id] == session.id { secondPanes[host.id] = nil }
         if currentSessions[host.id] == session.id {
             if let secondary = secondPanes.removeValue(forKey: host.id) {
@@ -239,7 +290,9 @@ final class WorkspaceModel {
     func reconnect(_ session: TerminalSession, to host: HostProfile) {
         authorizeConnection(for: host) { [weak self, weak session] in
             guard let self, let session, sessions.contains(where: { $0.id == session.id }) else { return }
-            session.reconnect(to: host, theme: terminalTheme, font: terminalFont, cursor: terminalCursor)
+            session.reconnect(to: host, theme: terminalTheme, font: terminalFont, cursor: terminalCursor,
+                              encoding: preferences.terminalEncoding, terminalType: preferences.terminalType)
+            updateTerminalScrollback()
         }
     }
 
@@ -407,6 +460,7 @@ final class WorkspaceModel {
         closeSSHConnections()
         for session in sessions { session.stop() }
         sessions.removeAll()
+        updateTerminalScrollback()
         currentSessions.removeAll()
         secondPanes.removeAll()
     }

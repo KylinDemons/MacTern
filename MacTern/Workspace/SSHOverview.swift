@@ -77,6 +77,11 @@ struct SSHOverview: View {
                     .workspaceButtonStyle(prominent: !connection.hasRefreshedDetails)
                     .controlSize(.small)
                     .disabled(connection.status == .running)
+                    if connection.status != .idle {
+                        Button("Connection Details") { workspace.showSSHDiagnostics(for: connection.host) }
+                            .workspaceButtonStyle()
+                            .controlSize(.small)
+                    }
                     Button {
                         showsRefreshHelp = true
                     } label: {
@@ -89,11 +94,6 @@ struct SSHOverview: View {
                     .buttonStyle(.plain)
                     .foregroundStyle(.secondary)
                     .help("Unable to Get Some Information?")
-                    if connection.status != .idle {
-                        Button("Connection Details") { workspace.showSSHDiagnostics(for: connection.host) }
-                            .workspaceButtonStyle()
-                            .controlSize(.small)
-                    }
                 }
             }
             Section("Hardware") {
@@ -200,7 +200,8 @@ private struct SSHOverviewRefreshHelp: View {
                 }
             }
 
-            Text("Check that the software packages containing the commands above are installed correctly.")
+            Text("Check that the software packages containing the commands above are installed correctly on the target host.")
+                .bold()
                 .fixedSize(horizontal: false, vertical: true)
 
             HStack {

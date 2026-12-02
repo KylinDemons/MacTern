@@ -13,6 +13,10 @@ struct SFTPClient: RemoteFileClient {
         try await perform { try $0.resolveLink(link.path) }
     }
 
+    func linkTargetKinds(_ paths: [String]) async throws -> [String: RemoteFile.LinkTargetKind] {
+        try await perform { try $0.linkTargetKinds(paths) }
+    }
+
     func create(_ kind: RemoteCreationKind, named name: String, in directory: String) async throws {
         guard RemoteFileShell.isValidName(name) else { throw RemoteFileFailure.invalidName }
         let path = RemoteDirectory.itemPath(name, in: directory)
@@ -71,7 +75,7 @@ private final class SFTPSession {
     private enum Message: UInt8 {
         case initialize = 1, version, open, close, read, write, openDirectory = 11, readDirectory
         case lstat = 7, setstat = 9
-        case remove = 13, makeDirectory = 14, realPath = 16, rename = 18
+        case remove = 13, makeDirectory = 14, realPath = 16, stat = 17, rename = 18
         case status = 101, handle, data, names, attributes
         case extended = 200, extendedReply
     }
@@ -163,6 +167,35 @@ private final class SFTPSession {
         } catch let status as SFTPStatus where status.code == 2 || status.code == 4 {
             throw RemoteFileFailure.symbolicLinkTargetUnavailable
         }
+    }
+
+    func linkTargetKinds(_ paths: [String]) throws -> [String: RemoteFile.LinkTargetKind] {
+        var kinds: [String: RemoteFile.LinkTargetKind] = [:]
+        let batchSize = 16
+        for start in stride(from: 0, to: paths.count, by: batchSize) {
+            try cancellation.check()
+            var pending: [UInt32: String] = [:]
+            // STAT follows the link. Keep a bounded set in flight and match replies by ID.
+            for path in paths[start..<min(start + batchSize, paths.count)] {
+                let id = try sendRequest(.stat, payload: { $0.add(path) }, checkCancellation: true)
+                pending[id] = path
+            }
+            while !pending.isEmpty {
+                let response = try receiveResponse(checkCancellation: true)
+                guard let path = pending.removeValue(forKey: response.id) else { throw invalidPacket }
+                do {
+                    var reply = try checkedResponse(response, expecting: .attributes)
+                    switch try reply.attributes().kind {
+                    case .directory: kinds[path] = .directory
+                    case .file: kinds[path] = .file
+                    case .symbolicLink, .other: break
+                    }
+                } catch is SFTPStatus {
+                    // Broken, cyclic, or inaccessible links still appear in the listing.
+                }
+            }
+        }
+        return kinds
     }
 
     func list(_ path: String) throws -> RemoteDirectory {
@@ -388,28 +421,49 @@ private final class SFTPSession {
                          checkCancellation: Bool = true) throws -> WireReader {
         if checkCancellation { try cancellation.check() }
         guard wireUsable else { throw transportError() }
-        nextRequest &+= 1
-        var body = WireWriter()
-        body.add(nextRequest)
-        payload(&body)
         do {
             // Once a request is sent, consume its reply before any close or cleanup request.
-            try send(message, body.data, checkCancellation: false)
-            var reply = try receive(checkCancellation: false)
-            let type = try reply.byte()
-            guard try reply.integer() == nextRequest else { throw invalidPacket }
-            if type == Message.status.rawValue {
-                let code = try reply.integer()
-                if code != 0 { throw SFTPStatus(code: code, detail: (try? reply.string()) ?? "") }
-            }
-            guard type == expecting.rawValue else { throw invalidPacket }
-            return reply
+            let id = try sendRequest(message, payload: payload)
+            let response = try receiveResponse(checkCancellation: false)
+            guard response.id == id else { throw invalidPacket }
+            return try checkedResponse(response, expecting: expecting)
         } catch let status as SFTPStatus {
             throw status
         } catch {
             wireUsable = false
             throw error
         }
+    }
+
+    private func sendRequest(_ message: Message, payload: (inout WireWriter) -> Void,
+                             checkCancellation: Bool = false) throws -> UInt32 {
+        nextRequest &+= 1
+        var body = WireWriter()
+        body.add(nextRequest)
+        payload(&body)
+        try send(message, body.data, checkCancellation: checkCancellation)
+        return nextRequest
+    }
+
+    private struct Response {
+        let type: UInt8
+        let id: UInt32
+        let body: WireReader
+    }
+
+    private func receiveResponse(checkCancellation: Bool) throws -> Response {
+        var reply = try receive(checkCancellation: checkCancellation)
+        return try Response(type: reply.byte(), id: reply.integer(), body: reply)
+    }
+
+    private func checkedResponse(_ response: Response, expecting: Message) throws -> WireReader {
+        var reply = response.body
+        if response.type == Message.status.rawValue {
+            let code = try reply.integer()
+            if code != 0 { throw SFTPStatus(code: code, detail: (try? reply.string()) ?? "") }
+        }
+        guard response.type == expecting.rawValue else { throw invalidPacket }
+        return reply
     }
 
     private func send(_ message: Message, _ payload: Data, checkCancellation: Bool = true) throws {

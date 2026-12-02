@@ -12,13 +12,13 @@ final class TelnetConnection {
     private var isReady = false
     private var isClosed = false
 
-    init(address: String, port: UInt16, cols: Int, rows: Int,
+    init(address: String, port: UInt16, cols: Int, rows: Int, terminalType: TerminalType,
          connected: @escaping @MainActor () -> Void, received: @escaping @MainActor ([UInt8]) -> Void,
          disconnected: @escaping @MainActor (String?) -> Void) {
         self.connected = connected
         self.received = received
         self.disconnected = disconnected
-        protocolState = TelnetProtocol(cols: cols, rows: rows)
+        protocolState = TelnetProtocol(cols: cols, rows: rows, terminalType: terminalType)
         let tcp = NWProtocolTCP.Options()
         tcp.noDelay = true
         connection = NWConnection(host: NWEndpoint.Host(address), port: NWEndpoint.Port(integerLiteral: port),
@@ -136,10 +136,12 @@ private struct TelnetProtocol {
     private var followsCarriageReturn = false
     private var columns: UInt16
     private var rows: UInt16
+    private let terminalTypeReply: [UInt8]
 
-    init(cols: Int, rows: Int) {
+    init(cols: Int, rows: Int, terminalType: TerminalType) {
         columns = UInt16(clamping: cols)
         self.rows = UInt16(clamping: rows)
+        terminalTypeReply = Self.subnegotiation(.terminalType, payload: [0] + terminalType.name.uppercased().utf8)
     }
 
     mutating func decode(_ data: Data) -> (output: [UInt8], reply: [UInt8]) {
@@ -179,7 +181,7 @@ private struct TelnetProtocol {
             case .subnegotiationCommand:
                 if byte == Command.endSubnegotiation.rawValue {
                     if localOptions.contains(.terminalType), subnegotiation == [Option.terminalType.rawValue, 1] {
-                        reply += Self.subnegotiation(.terminalType, payload: [0] + Array("XTERM-256COLOR".utf8))
+                        reply += terminalTypeReply
                     }
                     state = .data
                 } else {

@@ -13,6 +13,13 @@ final class ConsoleTerminalView: TerminalView {
 }
 
 final class ProcessTerminalView: LocalProcessTerminalView {
+    var outputDecoder: TerminalTranscoder?
+
+    override func dataReceived(slice: ArraySlice<UInt8>) {
+        let decoded = outputDecoder?.convert(slice) ?? slice
+        if !decoded.isEmpty { super.dataReceived(slice: decoded) }
+    }
+
     override func menu(for event: NSEvent) -> NSMenu? {
         terminalContextMenu()
     }

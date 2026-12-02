@@ -919,26 +919,17 @@ public final class Buffer {
     {
         self.scrollback = newScrollback
         self.hasScrollback = newScrollback != nil
-        
+
         let newMaxLength = getCorrectBufferLength(rows)
-        let oldMaxLength = lines.maxLength
-        
-        if newMaxLength != oldMaxLength {
-            if newMaxLength > oldMaxLength {
-                // Increase buffer size - just update maxLength
-                lines.maxLength = newMaxLength
-            } else {
-                // Decrease buffer size - need to trim and adjust
-                let amountToTrim = lines.count - newMaxLength
-                if amountToTrim > 0 {
-                    lines.trimStart(count: amountToTrim)
-                    yBase = max(yBase - amountToTrim, 0)
-                    yDisp = max(yDisp - amountToTrim, 0)
-                    savedY = max(savedY - amountToTrim, 0)
-                }
-                lines.maxLength = newMaxLength
-            }
+        let removed = max(0, lines.count - newMaxLength)
+        if removed > 0 {
+            lines.trimStart(count: removed)
+            linesTop += removed
+            yBase = max(yBase - removed, 0)
+            yDisp = max(yDisp - removed, 0)
+            savedY = max(savedY - removed, 0)
         }
+        lines.maxLength = newMaxLength
     }
 
     /// R7: the structural invariants of the stored-marks model. Behavioral
@@ -1485,7 +1476,7 @@ public final class Buffer {
             // let insertEvents : [Int] = []
 
             // Record original lines so they don't get overridden when we rearrange the list
-            let originalLines = CircularBufferLineList (maxLength: lines.maxLength)
+            let originalLines = CircularBufferLineList (maxLength: lines.count)
             for i in 0..<lines.count {
                 originalLines.push (lines [i])
             }

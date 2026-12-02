@@ -491,6 +491,11 @@ struct RemoteFileShell: RemoteFileClient {
         for entry in ./.[!.]* ./..?* ./*; do
             if [ -L "$entry" ]; then
                 kind=l
+                if [ -d "$entry" ]; then
+                    kind=ld
+                elif [ -f "$entry" ]; then
+                    kind=lf
+                fi
             elif [ -d "$entry" ]; then
                 kind=d
             elif [ -f "$entry" ]; then
@@ -535,11 +540,14 @@ struct RemoteFileShell: RemoteFileClient {
             guard let name = String(data: fields[index], encoding: .utf8), !name.isEmpty,
                   name != ".", name != "..", !name.contains("/") else { continue }
             let kind: RemoteFile.Kind
-            switch fields[index + 1].first {
-            case 100: kind = .directory
-            case 102: kind = .file
-            case 108: kind = .symbolicLink
-            default: kind = .other
+            let linkTargetKind: RemoteFile.LinkTargetKind?
+            switch String(decoding: fields[index + 1], as: UTF8.self) {
+            case "d": (kind, linkTargetKind) = (.directory, nil)
+            case "f": (kind, linkTargetKind) = (.file, nil)
+            case "ld": (kind, linkTargetKind) = (.symbolicLink, .directory)
+            case "lf": (kind, linkTargetKind) = (.symbolicLink, .file)
+            case "l": (kind, linkTargetKind) = (.symbolicLink, nil)
+            default: (kind, linkTargetKind) = (.other, nil)
             }
             var metadata = fields[index + 2].split(separator: 32, maxSplits: 5).makeIterator()
             let size = metadata.next().flatMap { UInt64(String(decoding: $0, as: UTF8.self)) }
@@ -554,7 +562,8 @@ struct RemoteFileShell: RemoteFileClient {
             let ownerName = metadata.next().flatMap { String(data: $0, encoding: .utf8) }
             files.append(RemoteFile(name: name, path: RemoteDirectory.itemPath(name, in: directory),
                                     kind: kind, size: size, modified: modified, permissions: permissions,
-                                    ownerID: ownerID, groupID: groupID, ownerName: ownerName == "UNKNOWN" ? nil : ownerName))
+                                    ownerID: ownerID, groupID: groupID, ownerName: ownerName == "UNKNOWN" ? nil : ownerName,
+                                    linkTargetKind: linkTargetKind))
         }
         return RemoteDirectory(path: directory, files: files)
     }

@@ -56,6 +56,19 @@ enum AppAppearance: String, CaseIterable, Identifiable {
     }
 }
 
+enum FileIconStyle: String, CaseIterable, Identifiable {
+    case minimal, atom
+
+    var id: Self { self }
+
+    var title: String {
+        switch self {
+        case .minimal: String(localized: "Minimal")
+        case .atom: "Atom File Icons"
+        }
+    }
+}
+
 struct TerminalThemePreferences: Codable, Equatable {
     private(set) var followsAppAppearance = true
     private var independentAppearance = TerminalTheme.Appearance.dark
@@ -89,9 +102,14 @@ struct TerminalThemePreferences: Codable, Equatable {
 final class AppPreferences {
     private static let languageKey = "AppleLanguages"
     private static let appearanceKey = "appAppearance.v1"
+    private static let fileIconStyleKey = "fileIconStyle.v1"
     private static let terminalThemeKey = "terminalTheme.v1"
     private static let terminalFontKey = "terminalFont.v1"
     private static let terminalCursorKey = "terminalCursor.v1"
+    private static let terminalEncodingKey = "terminalEncoding.v1"
+    private static let terminalTypeKey = "terminalType.v1"
+    private static let terminalScrollbackLinesKey = "terminalScrollbackLines.v1"
+    private static let terminalScrollbackAutomaticKey = "terminalScrollbackAutomatic.v1"
 
     private let defaults: UserDefaults
     private let launchLanguage: AppLanguage
@@ -112,6 +130,13 @@ final class AppPreferences {
             guard appearance != oldValue else { return }
             defaults.set(appearance.rawValue, forKey: Self.appearanceKey)
             applyAppearance()
+        }
+    }
+
+    var fileIconStyle: FileIconStyle {
+        didSet {
+            guard fileIconStyle != oldValue else { return }
+            defaults.set(fileIconStyle.rawValue, forKey: Self.fileIconStyleKey)
         }
     }
 
@@ -136,6 +161,31 @@ final class AppPreferences {
         }
     }
 
+    var terminalEncoding: TerminalEncoding {
+        didSet {
+            guard terminalEncoding != oldValue else { return }
+            defaults.set(terminalEncoding.rawValue, forKey: Self.terminalEncodingKey)
+        }
+    }
+
+    var terminalType: TerminalType {
+        didSet {
+            guard terminalType != oldValue else { return }
+            defaults.set(terminalType.name, forKey: Self.terminalTypeKey)
+        }
+    }
+
+    var terminalScrollback: TerminalScrollbackPreferences {
+        didSet {
+            if terminalScrollback.lines != oldValue.lines {
+                defaults.set(terminalScrollback.lines, forKey: Self.terminalScrollbackLinesKey)
+            }
+            if terminalScrollback.usesAvailableMemory != oldValue.usesAvailableMemory {
+                defaults.set(terminalScrollback.usesAvailableMemory, forKey: Self.terminalScrollbackAutomaticKey)
+            }
+        }
+    }
+
     var languageChangePending: Bool { language != launchLanguage }
 
     init(defaults: UserDefaults = .standard) {
@@ -148,6 +198,8 @@ final class AppPreferences {
         language = initialLanguage
         appearance = defaults.string(forKey: Self.appearanceKey)
             .flatMap(AppAppearance.init(rawValue:)) ?? .system
+        fileIconStyle = defaults.string(forKey: Self.fileIconStyleKey)
+            .flatMap(FileIconStyle.init(rawValue:)) ?? .minimal
         terminalThemes = defaults.data(forKey: Self.terminalThemeKey)
             .flatMap { try? JSONDecoder().decode(TerminalThemePreferences.self, from: $0) }
             ?? TerminalThemePreferences()
@@ -157,6 +209,15 @@ final class AppPreferences {
         terminalCursor = defaults.data(forKey: Self.terminalCursorKey)
             .flatMap { try? JSONDecoder().decode(TerminalCursorPreferences.self, from: $0) }
             ?? TerminalCursorPreferences()
+        terminalEncoding = defaults.string(forKey: Self.terminalEncodingKey)
+            .flatMap(TerminalEncoding.init(rawValue:)) ?? .utf8
+        terminalType = defaults.string(forKey: Self.terminalTypeKey)
+            .flatMap(TerminalType.init(rawValue:)) ?? .default
+        terminalScrollback = TerminalScrollbackPreferences(
+            lines: defaults.object(forKey: Self.terminalScrollbackLinesKey) == nil
+                ? TerminalScrollbackPreferences.defaultLines : defaults.integer(forKey: Self.terminalScrollbackLinesKey),
+            usesAvailableMemory: defaults.bool(forKey: Self.terminalScrollbackAutomaticKey)
+        )
     }
 
     func applyAppearance() {

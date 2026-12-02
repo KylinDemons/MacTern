@@ -25,6 +25,15 @@ extension TerminalView {
     }
 
     @objc private func clearTerminalFromContextMenu(_ sender: NSMenuItem) {
-        clearTerminal()
+        guard let terminal = self as? LocalProcessTerminalView,
+              terminal.process.running, !getTerminal().isCurrentBufferAlternate else {
+            clearTerminal()
+            return
+        }
+
+        selectNone()
+        clearScrollback()
+        // Let the shell redraw its entire prompt and any input already being edited.
+        send(txt: "\u{0c}")
     }
 }

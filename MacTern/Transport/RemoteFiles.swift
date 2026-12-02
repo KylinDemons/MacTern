@@ -69,6 +69,7 @@ enum RemoteFileFailure: LocalizedError {
 
 struct RemoteFile: Identifiable, Sendable {
     enum Kind: Sendable { case directory, file, symbolicLink, other }
+    enum LinkTargetKind: Sendable { case directory, file }
 
     let name: String
     let path: String
@@ -79,8 +80,10 @@ struct RemoteFile: Identifiable, Sendable {
     let ownerID: UInt32?
     let groupID: UInt32?
     var ownerName: String?
+    var linkTargetKind: LinkTargetKind?
 
     var id: String { path }
+    var isHidden: Bool { name.hasPrefix(".") }
     var ownerLabel: String? { ownerName ?? ownerID.map(String.init) }
 }
 
@@ -166,16 +169,69 @@ struct RemoteFilePermissions: Sendable {
     }
 }
 
+struct RemoteFileSort: SortComparator {
+    enum Column { case name, size, owner, modified }
+
+    let column: Column
+    var order: SortOrder = .forward
+
+    func compare(_ lhs: RemoteFile, _ rhs: RemoteFile) -> ComparisonResult {
+        switch column {
+        case .name:
+            let lhsIsDirectory = lhs.kind == .directory
+            let rhsIsDirectory = rhs.kind == .directory
+            if lhsIsDirectory != rhsIsDirectory {
+                return lhsIsDirectory ? .orderedAscending : .orderedDescending
+            }
+            return order == .forward ? lhs.name.localizedStandardCompare(rhs.name)
+                                     : rhs.name.localizedStandardCompare(lhs.name)
+        case .size:
+            return compareValues(lhs.size, rhs.size, using: numericComparison)
+        case .owner:
+            return compareValues(lhs.ownerLabel, rhs.ownerLabel) { first, second in
+                let result = first.localizedCaseInsensitiveCompare(second)
+                return result == .orderedSame ? first.compare(second, options: .literal) : result
+            }
+        case .modified:
+            return compareValues(lhs.modified, rhs.modified, using: numericComparison)
+        }
+    }
+
+    private func compareValues<Value>(_ lhs: Value?, _ rhs: Value?,
+                                      using compare: (Value, Value) -> ComparisonResult) -> ComparisonResult {
+        switch (lhs, rhs) {
+        case let (lhs?, rhs?): order == .forward ? compare(lhs, rhs) : compare(rhs, lhs)
+        case (_?, nil): .orderedAscending
+        case (nil, _?): .orderedDescending
+        case (nil, nil): .orderedSame
+        }
+    }
+
+    private func numericComparison<Value: Comparable>(_ lhs: Value, _ rhs: Value) -> ComparisonResult {
+        if lhs == rhs { return .orderedSame }
+        return lhs < rhs ? .orderedAscending : .orderedDescending
+    }
+}
+
 struct RemoteDirectory: Sendable {
     let path: String
     let files: [RemoteFile]
 
     init(path: String, files: [RemoteFile]) {
         self.path = path
-        self.files = files.sorted {
-            if ($0.kind == .directory) != ($1.kind == .directory) { return $0.kind == .directory }
-            return $0.name.localizedStandardCompare($1.name) == .orderedAscending
+        self.files = files.sorted(using: RemoteFileSort(column: .name))
+    }
+
+    func files(sortedBy sort: RemoteFileSort, includingHidden: Bool = true) -> [RemoteFile] {
+        let files = includingHidden ? self.files : self.files.filter { !$0.isHidden }
+        if sort == RemoteFileSort(column: .name) { return files }
+        if sort.column == .size {
+            var regularFiles = files.filter { $0.kind == .file }.sorted(using: sort).makeIterator()
+            return files.map { entry in
+                entry.kind == .file ? regularFiles.next() ?? entry : entry
+            }
         }
+        return files.sorted(using: sort)
     }
 
     static func itemPath(_ name: String, in directory: String) -> String {

@@ -3372,9 +3372,9 @@ open class Terminal {
         if buffer.y < buffer.scrollTop || buffer.y > buffer.scrollBottom {
             return
         }
-        // to prevent a Denial of Service
-        let maxLines = buffer.lines.maxLength * 2
-        var p = min (maxLines, max (pars.count == 0 ? 1 : pars [0], 1))
+        // Inserting past the bottom of the scrolling region cannot change any more rows.
+        let rowCount = buffer.scrollBottom - buffer.y
+        let p = min (rowCount + 1, max (pars.count == 0 ? 1 : pars [0], 1))
         let row = buffer.y + buffer.yBase
         
         let scrollBottomRowsOffset = rows - 1 - buffer.scrollBottom
@@ -3384,7 +3384,6 @@ open class Terminal {
         if marginMode {
             if buffer.x >= buffer.marginLeft && buffer.x <= buffer.marginRight {
                 let columnCount = buffer.marginRight-buffer.marginLeft+1
-                let rowCount = buffer.scrollBottom-buffer.scrollTop
                 for _ in 0..<p {
                     for i in (0..<rowCount).reversed() {
                         let src = buffer.lines [row+i]
@@ -3400,9 +3399,7 @@ open class Terminal {
                 selectionsInvalidateForColumnRestrictedScroll (top: row, bottom: row + rowCount, left: buffer.marginLeft, right: buffer.marginRight)
             }
         } else {
-            let inserted = p
             for _ in 0..<p {
-                p -= 1
                 // test: echo -e '\e[44m\e[1L\e[0m'
                 // blankLine(true) - xterm/linux behavior
                 buffer.lines.splice (start: scrollBottomAbsolute - 1, deleteCount: 1, items: [],
@@ -3412,9 +3409,8 @@ open class Terminal {
             }
 
             // Rows below the cursor moved down in place.
-            selectionsAdjustForInPlaceScroll (top: row, bottom: scrollBottomAbsolute - 1, lines: -inserted)
-            let firstMovedRow = row + inserted < scrollBottomAbsolute
-                ? row + inserted : nil
+            selectionsAdjustForInPlaceScroll (top: row, bottom: scrollBottomAbsolute - 1, lines: -p)
+            let firstMovedRow = row + p < scrollBottomAbsolute ? row + p : nil
             hardenBidiLineShiftBoundaries(firstChangedRow: row,
                                            firstMovedRow: firstMovedRow,
                                            lastChangedRow: scrollBottomAbsolute - 1)
@@ -6778,10 +6774,18 @@ open class Terminal {
         refresh (startRow: 0, endRow: self.rows - 1)
     }
 
+    /// The number of history rows currently stored, excluding the visible screen.
+    public var scrollbackLineCount: Int { max(0, normalBuffer.lines.count - normalBuffer.rows) }
+
     public func changeScrollback (_ newScrollback: Int?)
     {
         // Only the normal buffer has scrollback, the alt buffer should never have scrollback.
+        let previousLineCount = normalBuffer.lines.count
         normalBuffer.changeHistorySize(newScrollback)
+        let removed = previousLineCount - normalBuffer.lines.count
+        if removed > 0, displayBuffer === normalBuffer {
+            selectionsAdjustForInPlaceScroll(top: 0, bottom: previousLineCount - 1, lines: removed)
+        }
 
         // Update the options to reflect the new scrollback size.
         options.scrollback = newScrollback ?? 0
