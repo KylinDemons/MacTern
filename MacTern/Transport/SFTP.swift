@@ -9,12 +9,27 @@ struct SFTPClient: RemoteFileClient {
         try await perform { try $0.list(path) }
     }
 
+    func resolveLink(_ link: RemoteFile) async throws -> RemoteFile {
+        try await perform { try $0.resolveLink(link.path) }
+    }
+
+    func create(_ kind: RemoteCreationKind, named name: String, in directory: String) async throws {
+        guard RemoteFileShell.isValidName(name) else { throw RemoteFileFailure.invalidName }
+        let path = RemoteDirectory.itemPath(name, in: directory)
+        try await perform { try $0.create(kind, at: path) }
+    }
+
     func upload(_ local: URL, into directory: String) async throws {
         try await perform { try $0.upload(local, into: directory) }
     }
 
     func download(_ remote: RemoteFile, to local: URL) async throws {
         try await perform { try $0.download(remote.path, to: local) }
+    }
+
+    func replaceContents(of remote: RemoteFile, from local: URL) async throws {
+        if try await perform({ try $0.replaceContents(of: remote.path, from: local) }) { return }
+        try await RemoteFileShell(host: host, ssh: ssh).replaceContents(of: remote, from: local)
     }
 
     private func perform<T: Sendable>(_ operation: @escaping @Sendable (SFTPSession) throws -> T) async throws -> T {
@@ -55,12 +70,14 @@ private final class SFTPCancellation: @unchecked Sendable {
 private final class SFTPSession {
     private enum Message: UInt8 {
         case initialize = 1, version, open, close, read, write, openDirectory = 11, readDirectory
-        case remove, realPath = 16, rename = 18
-        case status = 101, handle, data, names
+        case lstat = 7, setstat = 9
+        case remove = 13, makeDirectory = 14, realPath = 16, rename = 18
+        case status = 101, handle, data, names, attributes
         case extended = 200, extendedReply
     }
 
     private static let ownerLookupExtension = "users-groups-by-id@openssh.com"
+    private static let replaceExtension = "posix-rename@openssh.com"
     private let child = Process()
     private let input = Pipe()
     private let output = Pipe()
@@ -71,6 +88,7 @@ private final class SFTPSession {
     private var nextRequest: UInt32 = 0
     private var wireUsable = true
     private var supportsOwnerLookup = false
+    private var supportsReplace = false
 
     init(invocation: SSHInvocation, cancellation: SFTPCancellation) throws {
         self.cancellation = cancellation
@@ -106,7 +124,9 @@ private final class SFTPSession {
             while let name = try? reply.string(), let version = try? reply.string() {
                 if name == Self.ownerLookupExtension, version == "1" {
                     supportsOwnerLookup = true
-                    break
+                }
+                if name == Self.replaceExtension, version == "1" {
+                    supportsReplace = true
                 }
             }
         } catch {
@@ -124,10 +144,29 @@ private final class SFTPSession {
         child.waitUntilExit()
     }
 
-    func list(_ path: String) throws -> RemoteDirectory {
+    private func canonicalPath(_ path: String) throws -> String {
         var resolved = try request(.realPath, payload: { $0.add(path) }, expecting: .names)
         guard try resolved.integer() == 1 else { throw invalidPacket }
-        let directory = try resolved.string()
+        return try resolved.string()
+    }
+
+    func resolveLink(_ link: String) throws -> RemoteFile {
+        do {
+            let path = try canonicalPath(link)
+            guard !path.isEmpty, !path.utf8.contains(0) else { throw invalidPacket }
+            var reply = try request(.lstat, payload: { $0.add(path) }, expecting: .attributes)
+            let target = try reply.attributes()
+            guard target.kind != .symbolicLink else { throw RemoteFileFailure.symbolicLinkTargetUnavailable }
+            return RemoteFile(name: path.split(separator: "/").last.map(String.init) ?? path,
+                              path: path, kind: target.kind, size: target.size, modified: target.modified,
+                              permissions: target.permissions, ownerID: target.ownerID, groupID: target.groupID)
+        } catch let status as SFTPStatus where status.code == 2 || status.code == 4 {
+            throw RemoteFileFailure.symbolicLinkTargetUnavailable
+        }
+    }
+
+    func list(_ path: String) throws -> RemoteDirectory {
+        let directory = try canonicalPath(path)
         var entries = try withHandle(.openDirectory, payload: { $0.add(directory) }) { handle in
             var files: [RemoteFile] = []
             while true {
@@ -143,7 +182,8 @@ private final class SFTPSession {
                               name != ".", name != "..", !name.contains("/"), !name.contains("\u{0}") else { continue }
                         files.append(RemoteFile(name: name, path: RemoteDirectory.itemPath(name, in: directory),
                                                 kind: attributes.kind, size: attributes.size, modified: attributes.modified,
-                                                permissions: attributes.permissions, ownerID: attributes.ownerID))
+                                                permissions: attributes.permissions, ownerID: attributes.ownerID,
+                                                groupID: attributes.groupID))
                     }
                     if files.count > 50_000 {
                         throw MacTernError(message: String(localized: "This folder exceeds the 50,000-item limit."))
@@ -190,6 +230,24 @@ private final class SFTPSession {
         return names
     }
 
+    func create(_ kind: RemoteCreationKind, at path: String) throws {
+        do {
+            switch kind {
+            case .file:
+                // SSH_FXF_WRITE | SSH_FXF_CREAT | SSH_FXF_EXCL.
+                try withHandle(.open, payload: { $0.add(path); $0.add(UInt32(0x2A)); $0.add(UInt32(0)) }) { _ in }
+            case .directory:
+                try request(.makeDirectory, payload: { $0.add(path); $0.add(UInt32(0)) }, expecting: .status)
+            }
+        } catch let status as SFTPStatus where status.code == 4 || status.code == 11 {
+            // SFTP v3 may report an existing destination as a generic failure.
+            if status.code == 11 || (try? request(.lstat, payload: { $0.add(path) }, expecting: .attributes)) != nil {
+                throw RemoteFileFailure.destinationExists
+            }
+            throw status
+        }
+    }
+
     func upload(_ local: URL, into directory: String) throws {
         let attributes = try local.resourceValues(forKeys: [.isRegularFileKey])
         guard attributes.isRegularFile == true else {
@@ -205,13 +263,7 @@ private final class SFTPSession {
             // SSH_FXF_WRITE | SSH_FXF_CREAT | SSH_FXF_EXCL, with no supplied attrs.
             try withHandle(.open, payload: { $0.add(temporary); $0.add(UInt32(0x2A)); $0.add(UInt32(0)) }) { handle in
                 created = true
-                var offset: UInt64 = 0
-                while let chunk = try source.read(upToCount: 32_768), !chunk.isEmpty {
-                    try request(.write, payload: {
-                        $0.add(handle); $0.add(offset); $0.add(chunk)
-                    }, expecting: .status)
-                    offset += UInt64(chunk.count)
-                }
+                try write(from: source, to: handle)
             }
             // SFTP v3 standard rename fails if the destination already exists.
             try request(.rename, payload: { $0.add(temporary); $0.add(destination) }, expecting: .status)
@@ -221,6 +273,64 @@ private final class SFTPSession {
                                  checkCancellation: false)
             }
             throw error
+        }
+    }
+
+    func replaceContents(of remote: String, from local: URL) throws -> Bool {
+        guard supportsReplace else { return false }
+        var attributes = try request(.lstat, payload: { $0.add(remote) }, expecting: .attributes)
+        let original = try attributes.attributes()
+        guard original.kind == .file else { throw RemoteFileFailure.notRegularFile }
+        guard let owner = original.ownerID, let group = original.groupID, let mode = original.permissions else {
+            return false
+        }
+        // Confirm write access without truncating the target or creating it.
+        try withHandle(.open, payload: { $0.add(remote); $0.add(UInt32(2)); $0.add(UInt32(0)) }) { _ in }
+
+        let directory = (remote as NSString).deletingLastPathComponent
+        let temporary = RemoteDirectory.itemPath(".mactern-\(UUID().uuidString).part", in: directory)
+        let source = try FileHandle(forReadingFrom: local)
+        defer { try? source.close() }
+        var created = false
+        do {
+            try withHandle(.open, payload: {
+                $0.add(temporary); $0.add(UInt32(0x2A)); $0.add(UInt32(4)); $0.add(UInt32(0o600))
+            }) { handle in
+                created = true
+                try write(from: source, to: handle)
+            }
+            var stagedReply = try request(.lstat, payload: { $0.add(temporary) }, expecting: .attributes)
+            let staged = try stagedReply.attributes()
+            if staged.ownerID != owner || staged.groupID != group {
+                try request(.setstat, payload: {
+                    $0.add(temporary); $0.add(UInt32(2)); $0.add(owner); $0.add(group)
+                }, expecting: .status)
+            }
+            try request(.setstat, payload: {
+                $0.add(temporary); $0.add(UInt32(4)); $0.add(mode.bits)
+            }, expecting: .status)
+            var current = try request(.lstat, payload: { $0.add(remote) }, expecting: .attributes)
+            guard try current.attributes().kind == .file else { throw RemoteFileFailure.notRegularFile }
+            try request(.extended, payload: {
+                $0.add(Self.replaceExtension); $0.add(temporary); $0.add(remote)
+            }, expecting: .status)
+        } catch {
+            if created, wireUsable {
+                _ = try? request(.remove, payload: { $0.add(temporary) }, expecting: .status,
+                                 checkCancellation: false)
+            }
+            throw error
+        }
+        return true
+    }
+
+    private func write(from source: FileHandle, to handle: Data) throws {
+        var offset: UInt64 = 0
+        while let chunk = try source.read(upToCount: 32_768), !chunk.isEmpty {
+            try request(.write, payload: {
+                $0.add(handle); $0.add(offset); $0.add(chunk)
+            }, expecting: .status)
+            offset += UInt64(chunk.count)
         }
     }
 
@@ -419,11 +529,11 @@ private struct WireReader {
     }
 
     mutating func attributes() throws -> (kind: RemoteFile.Kind, size: UInt64?, modified: Date?,
-                                         permissions: RemoteFilePermissions?, ownerID: UInt32?) {
+                                         permissions: RemoteFilePermissions?, ownerID: UInt32?, groupID: UInt32?) {
         let flags = try integer()
         let size = flags & 1 != 0 ? try number(UInt64.self) : nil
         let ownerID = flags & 2 != 0 ? try integer() : nil
-        if ownerID != nil { _ = try integer() } // Group ID is not displayed.
+        let groupID = flags & 2 != 0 ? try integer() : nil
         let mode = flags & 4 != 0 ? try integer() : nil
         let permissions = mode.map { RemoteFilePermissions(bits: $0 & 0o7777) }
         var modified: Date?
@@ -436,9 +546,14 @@ private struct WireReader {
             guard count <= 1_024 else { throw invalidPacket }
             for _ in 0..<count { _ = try blob(); _ = try blob() }
         }
-        let type = (mode ?? 0) & 0o170000
-        let kind: RemoteFile.Kind = type == 0o040000 ? .directory : (type == 0o100000 ? .file : .other)
-        return (kind, size, modified, permissions, ownerID)
+        let kind: RemoteFile.Kind
+        switch (mode ?? 0) & 0o170000 {
+        case 0o040000: kind = .directory
+        case 0o100000: kind = .file
+        case 0o120000: kind = .symbolicLink
+        default: kind = .other
+        }
+        return (kind, size, modified, permissions, ownerID, groupID)
     }
 
     private mutating func number<T: FixedWidthInteger>(_ type: T.Type) throws -> T {

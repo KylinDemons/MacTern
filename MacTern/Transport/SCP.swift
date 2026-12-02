@@ -8,6 +8,14 @@ struct SCPClient: RemoteFileClient {
         try await RemoteFileShell(host: host, ssh: ssh).list(path)
     }
 
+    func resolveLink(_ link: RemoteFile) async throws -> RemoteFile {
+        try await RemoteFileShell(host: host, ssh: ssh).resolveLink(link)
+    }
+
+    func create(_ kind: RemoteCreationKind, named name: String, in directory: String) async throws {
+        try await RemoteFileShell(host: host, ssh: ssh).create(kind, named: name, in: directory)
+    }
+
     func upload(_ local: URL, into directory: String) async throws {
         guard try local.resourceValues(forKeys: [.isRegularFileKey]).isRegularFile == true else {
             throw MacTernError(message: String(localized: "Select a regular file to upload."))
@@ -55,6 +63,10 @@ struct SCPClient: RemoteFileClient {
         }
         try Task.checkCancellation()
         try manager.moveItem(at: entry, to: local)
+    }
+
+    func replaceContents(of remote: RemoteFile, from local: URL) async throws {
+        try await RemoteFileShell(host: host, ssh: ssh).replaceContents(of: remote, from: local)
     }
 
     private func transfer(_ operands: [String], checkReceivedName: Bool = true) async throws {

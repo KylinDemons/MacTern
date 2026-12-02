@@ -124,6 +124,10 @@ final class SSHWorkspaceConnection: SSHConnectionProgress {
         chooseTrust(.cancel)
     }
 
+    func waitForCurrentAttempt() async {
+        await task?.value
+    }
+
     func chooseTrust(_ value: SSHHostTrustDecision) {
         challenge = nil
         let continuation = decision

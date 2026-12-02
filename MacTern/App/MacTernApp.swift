@@ -15,6 +15,7 @@ enum MacTernEntryPoint {
 
 @MainActor
 struct MacTernApp: App {
+    @NSApplicationDelegateAdaptor(MacTernApplicationDelegate.self) private var applicationDelegate
     @State private var workspace = WorkspaceModel()
     @State private var preferences = AppPreferences()
     @State private var sidebarVisibility = NavigationSplitViewVisibility.automatic
@@ -54,5 +55,18 @@ struct MacTernApp: App {
 
     private func toggleSidebar() {
         sidebarVisibility = sidebarVisibility == .detailOnly ? .all : .detailOnly
+    }
+}
+
+@MainActor
+private final class MacTernApplicationDelegate: NSObject, NSApplicationDelegate {
+    func applicationShouldTerminate(_ sender: NSApplication) -> NSApplication.TerminateReply {
+        let editors = RemoteTextEditorWindows.shared
+        guard editors.needsQuitConfirmation else { return .terminateNow }
+        Task {
+            let shouldQuit = await editors.closeForQuit()
+            sender.reply(toApplicationShouldTerminate: shouldQuit)
+        }
+        return .terminateLater
     }
 }

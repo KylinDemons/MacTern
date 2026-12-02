@@ -2,25 +2,41 @@ import Foundation
 
 protocol RemoteFileClient {
     func list(_ path: String) async throws -> RemoteDirectory
+    func resolveLink(_ link: RemoteFile) async throws -> RemoteFile
+    func create(_ kind: RemoteCreationKind, named name: String, in directory: String) async throws
     func upload(_ local: URL, into directory: String) async throws
     func download(_ remote: RemoteFile, to local: URL) async throws
+    func replaceContents(of remote: RemoteFile, from local: URL) async throws
+}
+
+enum RemoteCreationKind: Sendable {
+    case file, directory
 }
 
 enum RemoteFileFailure: LocalizedError {
     case permissionDenied(String)
-    case invalidName, invalidOwner, destinationExists, insideSource, symbolicLinkMode, notRegularFile
+    case invalidName, destinationExists, insideSource, symbolicLinkMode, notRegularFile
+    case symbolicLinkTargetUnavailable, unsupportedSymbolicLinkTarget
     case recursiveModeRequiresDirectory
+    case recursiveOwnershipRequiresDirectory, userNotFound, groupNotFound, invalidOwnershipID, numericOwnershipRequiresAdministrator
     case sudoMissing, sudoPasswordMissing, sudoPasswordRejected, sudoPasswordNotRequested, sudoUnavailable
 
     var errorDescription: String? {
         switch self {
         case .permissionDenied(let detail): detail
         case .invalidName: String(localized: "Enter a valid file name.")
-        case .invalidOwner: String(localized: "Enter a valid remote user name or UID.")
         case .destinationExists: String(localized: "An item with that name already exists.")
         case .insideSource: String(localized: "A folder cannot be copied or moved into itself.")
         case .symbolicLinkMode: String(localized: "Open the target to change the permissions of a symbolic link.")
+        case .symbolicLinkTargetUnavailable: String(localized: "The symbolic link target could not be resolved.")
+        case .unsupportedSymbolicLinkTarget: String(localized: "The symbolic link must point to a folder or a text file.")
         case .recursiveModeRequiresDirectory: String(localized: "Recursive permission changes require a folder.")
+        case .recursiveOwnershipRequiresDirectory: String(localized: "Recursive ownership changes require a folder.")
+        case .userNotFound: String(localized: "User does not exist.")
+        case .groupNotFound: String(localized: "Group does not exist.")
+        case .invalidOwnershipID: String(localized: "Enter a valid numeric UID or GID.")
+        case .numericOwnershipRequiresAdministrator:
+            String(localized: "Enable Administrator Permissions to change ownership by numeric UID / GID.")
         case .notRegularFile: String(localized: "The remote item is no longer a regular file.")
         case .sudoMissing: String(localized: "sudo is not installed or is unavailable on the remote host.")
         case .sudoPasswordMissing: String(localized: "Set an administrator password in the connection editor.")
@@ -40,6 +56,7 @@ enum RemoteFileFailure: LocalizedError {
         if case .permissionDenied = error as? Self { return true }
         let message = error.localizedDescription.lowercased()
         return message.contains("permission denied") || message.contains("operation not permitted")
+            || message.contains("not a member of group")
     }
 
     var disablesAdministratorMode: Bool {
@@ -51,7 +68,7 @@ enum RemoteFileFailure: LocalizedError {
 }
 
 struct RemoteFile: Identifiable, Sendable {
-    enum Kind: Sendable { case directory, file, other }
+    enum Kind: Sendable { case directory, file, symbolicLink, other }
 
     let name: String
     let path: String
@@ -60,10 +77,49 @@ struct RemoteFile: Identifiable, Sendable {
     let modified: Date?
     let permissions: RemoteFilePermissions?
     let ownerID: UInt32?
+    let groupID: UInt32?
     var ownerName: String?
 
     var id: String { path }
     var ownerLabel: String? { ownerName ?? ownerID.map(String.init) }
+}
+
+struct RemoteOwnershipNames: Equatable, Sendable {
+    var owner = ""
+    var group = ""
+
+    static func isValidName(_ name: String) -> Bool {
+        !name.isEmpty && !name.hasPrefix("-") && name.utf8.count <= 255
+            && name.rangeOfCharacter(from: .controlCharacters) == nil
+            && !name.utf8.contains(58) && !name.utf8.contains(47)
+    }
+}
+
+enum RemoteOwnershipChange: Sendable {
+    case names(RemoteOwnershipNames)
+    case numeric(uid: UInt32?, gid: UInt32?)
+
+    static func numericID(_ value: String) -> UInt32? {
+        guard !value.isEmpty, value.utf8.allSatisfy({ (48...57).contains($0) }),
+              let id = UInt32(value), id != .max else { return nil }
+        return id
+    }
+}
+
+struct RemoteAccount: Identifiable, Sendable {
+    let name: String
+    let number: UInt32
+    var id: String { name }
+}
+
+struct RemoteAccountDirectory: Sendable {
+    var users: [RemoteAccount] = []
+    var groups: [RemoteAccount] = []
+}
+
+struct RemoteOwnershipValidation: Sendable {
+    var userExists: Bool
+    var groupExists: Bool
 }
 
 struct RemoteFilePermissions: Sendable {

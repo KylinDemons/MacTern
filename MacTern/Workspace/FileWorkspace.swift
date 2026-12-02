@@ -2,31 +2,6 @@ import AppKit
 import SwiftUI
 
 struct FileWorkspace: View {
-    private enum Edit {
-        case rename, owner
-
-        var title: LocalizedStringKey {
-            switch self {
-            case .rename: "Rename"
-            case .owner: "Change Owner"
-            }
-        }
-
-        var field: LocalizedStringKey {
-            switch self {
-            case .rename: "Name"
-            case .owner: "Remote user name or UID"
-            }
-        }
-
-        func accepts(_ value: String) -> Bool {
-            switch self {
-            case .rename: RemoteFileShell.isValidName(value)
-            case .owner: RemoteFileShell.isValidOwner(value)
-            }
-        }
-    }
-
     private struct Access {
         let client: any RemoteFileClient
         let shell: RemoteFileShell
@@ -35,6 +10,7 @@ struct FileWorkspace: View {
 
     private let host: HostProfile
     private let ssh: OpenSSH
+    private let workspace: WorkspaceModel
     private let fileProtocol: SSHFileProtocol
     private let client: any RemoteFileClient
     @Environment(\.usesWorkspaceLiquidGlass) private var usesLiquidGlass
@@ -50,15 +26,20 @@ struct FileWorkspace: View {
     @State private var visible = false
     @State private var operationFailure: String?
     @State private var clipboard: (file: RemoteFile, move: Bool)?
-    @State private var pendingEdit: Edit?
-    @State private var editFile: RemoteFile?
-    @State private var editValue = ""
+    @State private var newItemKind: RemoteCreationKind?
+    @State private var newItemName = ""
+    @State private var renameFile: RemoteFile?
+    @State private var renameValue = ""
     @State private var permissionsFile: RemoteFile?
     @State private var permissionChange: (file: RemoteFile, permissions: RemoteFilePermissions, recursively: Bool)?
+    @State private var ownershipFile: RemoteFile?
+    @State private var ownershipChange: (file: RemoteFile, ownership: RemoteOwnershipChange, recursively: Bool)?
     @State private var pendingDelete: RemoteFile?
 
-    init(host: HostProfile, ssh: OpenSSH) {
+    init(host: HostProfile, workspace: WorkspaceModel) {
         self.host = host
+        self.workspace = workspace
+        let ssh = workspace.ssh
         self.ssh = ssh
         fileProtocol = host.sshFileProtocol
         switch fileProtocol {
@@ -78,7 +59,43 @@ struct FileWorkspace: View {
         directory?.files.first(where: { $0.path == selectedPath })
     }
 
+    private var isConnected: Bool { workspace.sshConnection(for: host).isConnected }
+
     var body: some View {
+        Group {
+            if isConnected {
+                browser
+            } else {
+                ContentUnavailableView {
+                    Label("Files", systemImage: WorkspaceSection.files.icon)
+                } description: {
+                    Text("Manage host files")
+                } actions: {
+                    Button("Connect") { workspace.connectSSH(for: host) }
+                        .workspaceButtonStyle(prominent: true)
+                }
+            }
+        }
+        .onAppear {
+            visible = true
+            if isConnected, directory == nil, operation == nil { browse(address) }
+        }
+        .onChange(of: isConnected) { _, connected in
+            if connected {
+                refreshWhenIdle(address)
+            } else {
+                administratorEnabled = false
+                operation?.cancel()
+            }
+        }
+        .onDisappear {
+            visible = false
+            administratorEnabled = false
+            operation?.cancel()
+        }
+    }
+
+    private var browser: some View {
         VStack(spacing: 0) {
             fileToolbar
 
@@ -131,7 +148,7 @@ struct FileWorkspace: View {
             HStack(spacing: 8) {
                 if operation != nil {
                     ProgressView().controlSize(.small)
-                    Text(activity)
+                    Text(activity).lineLimit(1)
                     Button("Cancel") { operation?.cancel() }
                         .workspaceButtonStyle()
                         .controlSize(.small)
@@ -143,6 +160,7 @@ struct FileWorkspace: View {
                     }
                 }
                 Spacer()
+                creationButtons
                 administratorToggle
             }
             .font(.caption)
@@ -150,18 +168,15 @@ struct FileWorkspace: View {
             .padding(.horizontal, 15)
             .frame(height: 38)
         }
-        .onAppear {
-            visible = true
-            if directory == nil, operation == nil { browse(address) }
-        }
-        .onDisappear {
-            visible = false
-            administratorEnabled = false
-            operation?.cancel()
-        }
         .sheet(item: $permissionsFile, onDismiss: applyPermissionChange) { file in
             FilePermissionsEditor(file: file) { permissions, recursively in
                 permissionChange = (file, permissions, recursively)
+            }
+        }
+        .sheet(item: $ownershipFile, onDismiss: applyOwnershipChange) { file in
+            FileOwnershipEditor(file: file, shell: RemoteFileShell(host: host, ssh: ssh),
+                                administratorEnabled: administratorEnabled) { ownership, recursively in
+                ownershipChange = (file, ownership, recursively)
             }
         }
         .alert("Enable Administrator Permissions?", isPresented: $confirmsAdministrator) {
@@ -178,16 +193,26 @@ struct FileWorkspace: View {
         } message: {
             Text(operationFailure ?? "")
         }
-        .alert(pendingEdit?.title ?? "Edit", isPresented: Binding(
-            get: { pendingEdit != nil },
-            set: { if !$0 { pendingEdit = nil } }
-        ), presenting: pendingEdit) { edit in
-            TextField(edit.field, text: $editValue)
+        .alert(newItemKind == .directory ? String(localized: "New Folder") : String(localized: "New File"),
+               isPresented: Binding(
+                   get: { newItemKind != nil },
+                   set: { if !$0 { newItemKind = nil } }
+               ), presenting: newItemKind) { kind in
+            TextField("Name", text: $newItemName)
             Button("Cancel", role: .cancel) {}
-            Button("Apply") { apply(edit) }
-                .disabled(!edit.accepts(editValue))
-        } message: { _ in
-            Text(verbatim: editFile?.name ?? "")
+            Button("Create") { createItem(kind) }
+                .disabled(!RemoteFileShell.isValidName(newItemName))
+        }
+        .alert("Rename", isPresented: Binding(
+            get: { renameFile != nil },
+            set: { if !$0 { renameFile = nil } }
+        ), presenting: renameFile) { file in
+            TextField("Name", text: $renameValue)
+            Button("Cancel", role: .cancel) {}
+            Button("Apply") { rename(file) }
+                .disabled(!RemoteFileShell.isValidName(renameValue))
+        } message: { file in
+            Text(verbatim: file.name)
         }
         .alert("Delete Remote Item?", isPresented: Binding(
             get: { pendingDelete != nil },
@@ -198,6 +223,23 @@ struct FileWorkspace: View {
         } message: { file in
             Text("Permanently delete “\(file.name)” and any contents from the remote host?")
         }
+    }
+
+    private var creationButtons: some View {
+        WorkspaceControlGroup {
+            HStack(spacing: 8) {
+                Button("New File", systemImage: "doc.badge.plus") { startCreating(.file) }
+                Button("New Folder", systemImage: "folder.badge.plus") { startCreating(.directory) }
+            }
+        }
+        .workspaceButtonStyle()
+        .controlSize(.small)
+        .disabled(directory == nil || sftpReadIssue != nil || operation != nil)
+    }
+
+    private func startCreating(_ kind: RemoteCreationKind) {
+        newItemName = ""
+        newItemKind = kind
     }
 
     private var administratorToggle: some View {
@@ -278,7 +320,7 @@ struct FileWorkspace: View {
             }
             TableColumn("Size") { entry in
                 if entry.kind == .file, let size = entry.size {
-                    Text(Int64(clamping: size), format: .byteCount(style: .file))
+                    Text(verbatim: formattedFileSize(size))
                         .monospacedDigit()
                 } else {
                     Text("—").foregroundStyle(.secondary)
@@ -321,10 +363,14 @@ struct FileWorkspace: View {
                 if item.kind == .directory {
                     Button("Open Folder") { browse(item.path) }
                 } else if item.kind == .file {
+                    Button("Open in Text Editor") { openEditor(item) }
                     Button("Download…") { chooseDownload(item) }
                 }
                 Divider()
-                Button("Rename…") { beginEdit(.rename, file: item) }
+                Button("Rename…") {
+                    renameValue = item.name
+                    renameFile = item
+                }
                 Button("Delete…", role: .destructive) { pendingDelete = item }
                 Divider()
                 Button("Copy") { clipboard = (item, false) }
@@ -332,7 +378,7 @@ struct FileWorkspace: View {
                 pasteButton(into: item.kind == .directory ? item.path : directory.path)
                 Divider()
                 Button("Change Permissions…") { permissionsFile = item }
-                Button("Change Owner…") { beginEdit(.owner, file: item) }
+                Button("Change Owner…") { ownershipFile = item }
                 Button("Copy Path") {
                     NSPasteboard.general.clearContents()
                     NSPasteboard.general.setString(item.path, forType: .string)
@@ -342,7 +388,12 @@ struct FileWorkspace: View {
             }
         } primaryAction: { paths in
             guard operation == nil, let item = entry(for: paths, in: directory) else { return }
-            if item.kind == .directory { browse(item.path) }
+            switch item.kind {
+            case .directory: browse(item.path)
+            case .file: openEditor(item)
+            case .symbolicLink: openLink(item)
+            case .other: break
+            }
         }
     }
 
@@ -358,26 +409,20 @@ struct FileWorkspace: View {
         .disabled(clipboard == nil || operation != nil)
     }
 
-    private func beginEdit(_ edit: Edit, file: RemoteFile) {
-        editFile = file
-        switch edit {
-        case .rename: editValue = file.name
-        case .owner: editValue = file.ownerLabel ?? ""
+    private func rename(_ file: RemoteFile) {
+        let value = renameValue
+        guard let directory, RemoteFileShell.isValidName(value), value != file.name else { return }
+        run(String(localized: "Updating remote item…")) { access in
+            try await access.shell.rename(file, to: value, in: directory.path)
+            try await readDirectory(directory.path, using: access)
         }
-        pendingEdit = edit
     }
 
-    private func apply(_ edit: Edit) {
-        guard let file = editFile, let directory, edit.accepts(editValue) else { return }
-        let value = editValue
-        if edit == .rename, value == file.name { return }
-        run(String(localized: "Updating remote item…")) { access in
-            switch edit {
-            case .rename:
-                try await access.shell.rename(file, to: value, in: directory.path)
-            case .owner:
-                try await access.shell.changeOwner(file, to: value)
-            }
+    private func createItem(_ kind: RemoteCreationKind) {
+        let name = newItemName
+        guard isConnected, let directory, sftpReadIssue == nil, RemoteFileShell.isValidName(name) else { return }
+        run(String(localized: "Creating “\(name)”…")) { access in
+            try await access.client.create(kind, named: name, in: directory.path)
             try await readDirectory(directory.path, using: access)
         }
     }
@@ -385,13 +430,26 @@ struct FileWorkspace: View {
     private func applyPermissionChange() {
         guard let change = permissionChange else { return }
         permissionChange = nil
+        updateAttributes(recursively: change.recursively) { shell in
+            try await shell.changePermissions(change.file, to: change.permissions, recursively: change.recursively)
+        }
+    }
+
+    private func applyOwnershipChange() {
+        guard let change = ownershipChange else { return }
+        ownershipChange = nil
+        updateAttributes(recursively: change.recursively) { shell in
+            try await shell.changeOwnership(change.file, to: change.ownership, recursively: change.recursively)
+        }
+    }
+
+    private func updateAttributes(recursively: Bool, action: @escaping (RemoteFileShell) async throws -> Void) {
         guard let directory else { return }
         run(String(localized: "Updating remote item…")) { access in
             do {
-                try await access.shell.changePermissions(change.file, to: change.permissions,
-                                                         recursively: change.recursively)
+                try await action(access.shell)
             } catch {
-                if change.recursively, !Task.isCancelled {
+                if recursively, !Task.isCancelled {
                     try? await readDirectory(directory.path, using: access)
                 }
                 throw error
@@ -439,6 +497,18 @@ struct FileWorkspace: View {
         }
     }
 
+    private func formattedFileSize(_ bytes: UInt64) -> String {
+        let units = ["B", "KiB", "MiB", "GiB", "TiB"]
+        var value = Double(bytes)
+        var unit = 0
+        while value >= 1024, unit < units.count - 1 {
+            value /= 1024
+            unit += 1
+        }
+        let number = value.formatted(.number.grouping(.never).precision(.fractionLength(0...2)))
+        return "\(number) \(units[unit])"
+    }
+
     private func entry(for paths: Set<String>, in directory: RemoteDirectory) -> RemoteFile? {
         guard paths.count == 1, let path = paths.first else { return nil }
         return directory.files.first { $0.path == path }
@@ -448,7 +518,7 @@ struct FileWorkspace: View {
         switch entry.kind {
         case .directory: "folder"
         case .file: "doc"
-        case .other: "arrow.turn.up.right"
+        case .symbolicLink, .other: "arrow.turn.up.right"
         }
     }
 
@@ -462,14 +532,14 @@ struct FileWorkspace: View {
         }
     }
 
-    private func readDirectory(_ path: String, using access: Access) async throws {
-        address = path
+    private func readDirectory(_ path: String, using access: Access, openedFromLink: Bool = false) async throws {
+        if !openedFromLink { address = path }
         do {
             let result = try await access.client.list(path)
             try Task.checkCancellation()
             show(result)
             sftpReadIssue = nil
-        } catch where access.readsSFTP && !Task.isCancelled && !RemoteFileFailure.isPermissionDenied(error) {
+        } catch where !openedFromLink && access.readsSFTP && !Task.isCancelled && !RemoteFileFailure.isPermissionDenied(error) {
             sftpReadIssue = error.localizedDescription
         }
     }
@@ -505,6 +575,78 @@ struct FileWorkspace: View {
         run(String(localized: "Downloading \(entry.name)…")) { access in
             try await access.client.download(entry, to: url)
         }
+    }
+
+    private func openLink(_ link: RemoteFile) {
+        run(String(localized: "Opening \(link.name)…")) { access in
+            let target = try await access.client.resolveLink(link)
+            try Task.checkCancellation()
+            switch target.kind {
+            case .directory: try await readDirectory(target.path, using: access, openedFromLink: true)
+            case .file: try await openEditor(target, using: access, textOnly: true)
+            case .symbolicLink, .other: throw RemoteFileFailure.unsupportedSymbolicLinkTarget
+            }
+        }
+    }
+
+    private func openEditor(_ file: RemoteFile) {
+        run(String(localized: "Opening \(file.name)…")) { access in
+            try await openEditor(file, using: access)
+        }
+    }
+
+    private func openEditor(_ file: RemoteFile, using access: Access, textOnly: Bool = false) async throws {
+        let editors = RemoteTextEditorWindows.shared
+        guard try !editors.focus(file, on: host, textOnly: textOnly), let parent = NSApp.keyWindow else { return }
+        let folder = directory?.path
+        var confirmedSize = false
+        if let size = file.size, size > RemoteTextFile.warningSize {
+            guard await confirmEditor(file, size: size, binary: false, on: parent) else { return }
+            confirmedSize = true
+        }
+        try Task.checkCancellation()
+        let cache = try RemoteTextFileCache()
+        try await access.client.download(file, to: cache.original)
+        let document = try await Task.detached(priority: .userInitiated) {
+            try RemoteTextFile.load(cache.original)
+        }.value
+        try Task.checkCancellation()
+        if textOnly, document.requiresBinaryConfirmation { throw RemoteFileFailure.unsupportedSymbolicLinkTarget }
+        if document.requiresBinaryConfirmation || (!confirmedSize && document.size > RemoteTextFile.warningSize) {
+            let size = confirmedSize ? 0 : document.size
+            guard await confirmEditor(file, size: size, binary: document.requiresBinaryConfirmation, on: parent) else { return }
+        }
+        try Task.checkCancellation()
+        try editors.open(file, on: host, workspace: workspace, cache: cache, document: document, textOnly: textOnly) { local in
+            try await access.client.replaceContents(of: file, from: local)
+        } didSave: {
+            if let folder { refreshWhenIdle(folder) }
+        }
+    }
+
+    private func refreshWhenIdle(_ folder: String) {
+        Task {
+            await operation?.value
+            guard visible, isConnected, address == folder else { return }
+            browse(folder)
+        }
+    }
+
+    private func confirmEditor(_ file: RemoteFile, size: UInt64, binary: Bool, on window: NSWindow) async -> Bool {
+        let title = binary ? String(localized: "This file does not appear to be text. Open it anyway?")
+            : String(localized: "This file is large. Open it anyway?")
+        var detail = file.name
+        if size > RemoteTextFile.editingLimit {
+            detail += "\n\n" + String(localized: "This file exceeds 20 MiB. The editor shows a read-only preview of the first 2 MiB.")
+        } else if size > RemoteTextFile.warningSize {
+            detail += "\n\n" + String(localized: "Files over 2 MiB may be slow to edit. Syntax highlighting is turned off.")
+        }
+        if binary {
+            detail += "\n\n" + String(localized: "Saving edits as text may change the original bytes.")
+        }
+        let response = await RemoteTextEditorWindow.alert(on: window, title: title, detail: detail,
+                                                          buttons: [String(localized: "Open"), String(localized: "Cancel")])
+        return response == .alertFirstButtonReturn
     }
 
     private func run(_ label: String, action: @escaping @MainActor (Access) async throws -> Void) {

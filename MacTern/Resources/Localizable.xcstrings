@@ -7,16 +7,6 @@
     "—" : {
       "shouldTranslate" : false
     },
-    "%@ available of %@" : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "可用 %1$@ / 共 %2$@"
-          }
-        }
-      }
-    },
     "/24 or 255.255.255.0" : {
       "localizations" : {
         "zh-Hans" : {
@@ -127,6 +117,16 @@
         }
       }
     },
+    "%@ available of %@" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "可用 %1$@ / 共 %2$@"
+          }
+        }
+      }
+    },
     "%@ h" : {
       "localizations" : {
         "zh-Hans" : {
@@ -229,6 +229,16 @@
         }
       }
     },
+    "%@, temporary" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@，临时"
+          }
+        }
+      }
+    },
     "%@: " : {
       "comment" : "A connection summary label before its value.",
       "localizations" : {
@@ -246,16 +256,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "%@：%@"
-          }
-        }
-      }
-    },
-    "%@, temporary" : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%@，临时"
           }
         }
       }
@@ -753,6 +753,16 @@
         }
       }
     },
+    "Also change the ownership of all contents. Symbolic links are skipped." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "同时修改所有子项的属主或属组，跳过符号链接。"
+          }
+        }
+      }
+    },
     "An executable runs with the file’s group as its effective group. New items in a directory inherit the directory’s group." : {
       "localizations" : {
         "zh-Hans" : {
@@ -829,6 +839,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "应用"
+          }
+        }
+      }
+    },
+    "Apply Numeric UID / GID?" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "应用数字 UID / GID？"
           }
         }
       }
@@ -1436,6 +1456,36 @@
         }
       }
     },
+    "Choose Group" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "选择用户组"
+          }
+        }
+      }
+    },
+    "Choose User" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "选择用户"
+          }
+        }
+      }
+    },
+    "Choose where to save “%@”." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "请选择「%@」的保存位置。"
+          }
+        }
+      }
+    },
     "Choose…" : {
       "localizations" : {
         "zh-Hans" : {
@@ -2025,6 +2075,16 @@
         }
       }
     },
+    "Could not load users and groups from the host." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "无法读取主机上的用户和用户组列表。"
+          }
+        }
+      }
+    },
     "Could not open %@" : {
       "localizations" : {
         "zh-Hans" : {
@@ -2115,12 +2175,42 @@
         }
       }
     },
+    "Could not save to the remote host" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "无法保存到远程"
+          }
+        }
+      }
+    },
+    "Could not save to your Mac" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "无法保存到本地"
+          }
+        }
+      }
+    },
     "Could not start the terminal process." : {
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "无法启动终端进程。"
+          }
+        }
+      }
+    },
+    "Could not verify the user or group on the host." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "无法在主机上验证用户或用户组。"
           }
         }
       }
@@ -2231,6 +2321,26 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "CPU 虚拟化"
+          }
+        }
+      }
+    },
+    "Create" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "创建"
+          }
+        }
+      }
+    },
+    "Creating “%@”…" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "正在创建“%@”…"
           }
         }
       }
@@ -2528,6 +2638,16 @@
         }
       }
     },
+    "Discard Changes" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "放弃修改"
+          }
+        }
+      }
+    },
     "Disconnected" : {
       "localizations" : {
         "zh-Hans" : {
@@ -2699,6 +2819,7 @@
       }
     },
     "Edit" : {
+      "extractionState" : "stale",
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
@@ -2764,6 +2885,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "开启"
+          }
+        }
+      }
+    },
+    "Enable Administrator Permissions to change ownership by numeric UID / GID." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "请先开启「管理员权限」，再使用数字 UID / GID 修改所有者。"
           }
         }
       }
@@ -2979,22 +3110,22 @@
         }
       }
     },
+    "Enter a valid numeric UID or GID." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "请输入有效的数字 UID 或 GID。"
+          }
+        }
+      }
+    },
     "Enter a valid remote folder path." : {
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "请输入有效的远程文件夹路径。"
-          }
-        }
-      }
-    },
-    "Enter a valid remote user name or UID." : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "请输入有效的远程用户名或 UID。"
           }
         }
       }
@@ -3269,6 +3400,16 @@
         }
       }
     },
+    "File Contents" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "文件内容"
+          }
+        }
+      }
+    },
     "File Group" : {
       "localizations" : {
         "zh-Hans" : {
@@ -3355,6 +3496,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "文件"
+          }
+        }
+      }
+    },
+    "Files over 2 MiB may be slow to edit. Syntax highlighting is turned off." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "超过 2 MiB 的文件可能会卡顿，打开后将关闭语法高亮。"
           }
         }
       }
@@ -3530,6 +3681,9 @@
         }
       }
     },
+    "GID" : {
+
+    },
     "GPU" : {
       "localizations" : {
         "zh-Hans" : {
@@ -3577,6 +3731,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "图形会话"
+          }
+        }
+      }
+    },
+    "Group does not exist." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "用户组不存在"
           }
         }
       }
@@ -4793,6 +4957,26 @@
         }
       }
     },
+    "New File" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "新建文件"
+          }
+        }
+      }
+    },
+    "New Folder" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "新建文件夹"
+          }
+        }
+      }
+    },
     "New Terminal" : {
       "localizations" : {
         "zh-Hans" : {
@@ -4829,6 +5013,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "暂无%@"
+          }
+        }
+      }
+    },
+    "No accounts to choose from." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "暂无可选项目。"
           }
         }
       }
@@ -5036,6 +5230,26 @@
         }
       }
     },
+    "Numeric IDs may not belong to a user or group on this host. Applying them can make files inaccessible." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "输入的数字 UID / GID 在主机上可能没有对应的用户或用户组。应用后可能导致文件无法访问，请谨慎操作。"
+          }
+        }
+      }
+    },
+    "Numeric UID / GID" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "数字 UID / GID"
+          }
+        }
+      }
+    },
     "Octal mode (e.g. 0755)" : {
       "extractionState" : "stale",
       "localizations" : {
@@ -5137,6 +5351,16 @@
         }
       }
     },
+    "Open" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "打开"
+          }
+        }
+      }
+    },
     "Open a terminal session for %@." : {
       "localizations" : {
         "zh-Hans" : {
@@ -5153,6 +5377,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "打开文件夹"
+          }
+        }
+      }
+    },
+    "Open in Text Editor" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "在文本编辑器中打开"
           }
         }
       }
@@ -5202,6 +5436,16 @@
     },
     "OpenGL" : {
 
+    },
+    "Opening %@…" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "正在打开 %@…"
+          }
+        }
+      }
     },
     "OpenSSH Log" : {
       "localizations" : {
@@ -5279,6 +5523,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "所有者"
+          }
+        }
+      }
+    },
+    "Ownership Input" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "输入方式"
           }
         }
       }
@@ -5834,6 +6088,16 @@
         }
       }
     },
+    "Recursive ownership changes require a folder." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "只能对文件夹递归修改所有者。"
+          }
+        }
+      }
+    },
     "Recursive permission changes require a folder." : {
       "localizations" : {
         "zh-Hans" : {
@@ -5910,16 +6174,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "远程文件夹"
-          }
-        }
-      }
-    },
-    "Remote user name or UID" : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "远程用户名或 UID"
           }
         }
       }
@@ -6154,6 +6408,56 @@
         }
       }
     },
+    "Save changes before closing?" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "关闭前要保存修改吗？"
+          }
+        }
+      }
+    },
+    "Save to Mac" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "保存到本地"
+          }
+        }
+      }
+    },
+    "Save to Mac…" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "保存到本地…"
+          }
+        }
+      }
+    },
+    "Save to Remote" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "保存到远程"
+          }
+        }
+      }
+    },
+    "Save using UTF-8?" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "要使用 UTF-8 保存吗？"
+          }
+        }
+      }
+    },
     "Saved connections could not be read. The original data is still stored." : {
       "localizations" : {
         "zh-Hans" : {
@@ -6190,6 +6494,26 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "已保存的 SSH 登录密码和远程管理员密码以明文存储。任何能读取凭据文件的人或程序都可以看到这些密码。"
+          }
+        }
+      }
+    },
+    "Saving edits as text may change the original bytes." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "将修改保存为文本可能会改变原始字节。"
+          }
+        }
+      }
+    },
+    "Saving…" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "正在保存…"
           }
         }
       }
@@ -7172,6 +7496,16 @@
         }
       }
     },
+    "The original encoding cannot represent some of the edited characters." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "原编码无法表示部分修改后的字符。"
+          }
+        }
+      }
+    },
     "The previous fingerprint could not be read." : {
       "localizations" : {
         "zh-Hans" : {
@@ -7352,6 +7686,26 @@
         }
       }
     },
+    "The symbolic link must point to a folder or a text file." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "符号链接的目标必须是文件夹或文本文件。"
+          }
+        }
+      }
+    },
+    "The symbolic link target could not be resolved." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "无法解析符号链接的目标。链接可能已失效或形成循环。"
+          }
+        }
+      }
+    },
     "The solid line shows downloads and the dashed line shows uploads. Totals combine both directions on physical interfaces while MacTern is recording." : {
       "localizations" : {
         "zh-Hans" : {
@@ -7368,6 +7722,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "实线为读取，虚线为写入。"
+          }
+        }
+      }
+    },
+    "The SSH connection could not be restored. Try again or save to your Mac." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "SSH 连接无法恢复。请重试或保存到本地。"
           }
         }
       }
@@ -7412,12 +7776,62 @@
         }
       }
     },
+    "The upload was incomplete. The remote file was left intact." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "上传未完成，远程文件保持原样。"
+          }
+        }
+      }
+    },
     "Thin" : {
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "纤细"
+          }
+        }
+      }
+    },
+    "This file does not appear to be text. Open it anyway?" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "该文件似乎不是文本类型的文件，仍要打开？"
+          }
+        }
+      }
+    },
+    "This file exceeds 20 MiB. The editor shows a read-only preview of the first 2 MiB." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "该文件超过 20 MiB，编辑器仅提供前 2 MiB 的只读预览。"
+          }
+        }
+      }
+    },
+    "This file is large. Open it anyway?" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "该文件较大，仍要打开？"
+          }
+        }
+      }
+    },
+    "This file was opened as text. Saving edits may change the original byte representation." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "此文件已按文本打开。保存修改可能会改变原始字节。"
           }
         }
       }
@@ -7662,6 +8076,16 @@
         }
       }
     },
+    "Try again or save to your Mac." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "请重试或保存到本地。"
+          }
+        }
+      }
+    },
     "Try enabling Administrator Permissions and retrying." : {
       "localizations" : {
         "zh-Hans" : {
@@ -7714,6 +8138,9 @@
           }
         }
       }
+    },
+    "UID" : {
+
     },
     "Ultra Light" : {
       "localizations" : {
@@ -8068,6 +8495,16 @@
         }
       }
     },
+    "Use UTF-8" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "使用 UTF-8"
+          }
+        }
+      }
+    },
     "Used to elevate file management and similar operations." : {
       "localizations" : {
         "zh-Hans" : {
@@ -8088,6 +8525,16 @@
         }
       }
     },
+    "User and Group Names" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "用户和用户组名称"
+          }
+        }
+      }
+    },
     "User Certificate" : {
       "localizations" : {
         "zh-Hans" : {
@@ -8104,6 +8551,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "用户态"
+          }
+        }
+      }
+    },
+    "User does not exist." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "用户不存在"
           }
         }
       }

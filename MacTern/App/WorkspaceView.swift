@@ -252,15 +252,12 @@ struct WorkspaceView: View {
     }
 
     @ViewBuilder private var activeWorkspace: some View {
-        if host.kind == .ssh, isRemoteToolSection, !workspace.sshConnection(for: host).isConnected {
+        if host.kind == .ssh, isRemoteToolSection, workspace.section != .files,
+           !workspace.sshConnection(for: host).isConnected {
             ContentUnavailableView {
                 Label(workspace.section.title, systemImage: workspace.section.icon)
             } description: {
-                if workspace.section == .files {
-                    Text("Manage host files")
-                } else {
-                    Text("Connect to the host to use its SSH tools.")
-                }
+                Text("Connect to the host to use its SSH tools.")
             } actions: {
                 Button("Connect") { workspace.connectSSH(for: host) }
                     .workspaceButtonStyle(prominent: true)
@@ -287,7 +284,7 @@ struct WorkspaceView: View {
             TerminalWorkspace(workspace: workspace, host: host, close: requestTerminalClose)
         case .files:
             if host.kind == .ssh {
-                FileWorkspace(host: host, ssh: workspace.ssh)
+                FileWorkspace(host: host, workspace: workspace)
                     .id(host)
             }
         case .monitor:
