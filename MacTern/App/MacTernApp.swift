@@ -19,6 +19,7 @@ struct MacTernApp: App {
     @State private var workspace: WorkspaceModel
     @State private var preferences: AppPreferences
     @State private var sidebarVisibility = NavigationSplitViewVisibility.automatic
+    @State private var settingsWindow = SettingsWindowReference()
 
     init() {
         let preferences = AppPreferences()
@@ -28,7 +29,8 @@ struct MacTernApp: App {
 
     var body: some Scene {
         Window("MacTern", id: "main") {
-            WorkspaceView(workspace: workspace, preferences: preferences, sidebarVisibility: $sidebarVisibility)
+            WorkspaceView(workspace: workspace, preferences: preferences, sidebarVisibility: $sidebarVisibility,
+                          onClose: mainWindowDidClose)
                 .frame(minWidth: 760, minHeight: 510)
                 .onAppear(perform: preferences.applyAppearance)
                 .onReceive(NotificationCenter.default.publisher(for: NSApplication.willTerminateNotification)) { _ in
@@ -53,7 +55,7 @@ struct MacTernApp: App {
         }
 
         Settings {
-            SettingsView(preferences: preferences, workspace: workspace)
+            SettingsView(preferences: preferences, workspace: workspace, windowReference: settingsWindow)
         }
         .defaultSize(width: 620, height: 580)
         .windowResizability(.contentMinSize)
@@ -61,6 +63,11 @@ struct MacTernApp: App {
 
     private func toggleSidebar() {
         sidebarVisibility = sidebarVisibility == .detailOnly ? .all : .detailOnly
+    }
+
+    private func mainWindowDidClose() {
+        settingsWindow.close()
+        workspace.closeAllTerminals()
     }
 }
 

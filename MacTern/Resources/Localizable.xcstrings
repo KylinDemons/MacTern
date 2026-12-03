@@ -4,6 +4,26 @@
     " " : {
 
     },
+    "YAML error on line %lld, column %lld (%@)." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "YAML 第 %lld 行第 %lld 列有误（%@）。"
+          }
+        }
+      }
+    },
+    "YAML Indentation" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "YAML 缩进"
+          }
+        }
+      }
+    },
     "—" : {
       "shouldTranslate" : false
     },
@@ -266,6 +286,66 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "%@/秒"
+          }
+        }
+      }
+    },
+    "%@: %@ has no equivalent in the output." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ 中的 %@ 无法等价转换。"
+          }
+        }
+      }
+    },
+    "%@: an image is required to generate docker run." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ 需要指定镜像才能生成 docker run 命令。"
+          }
+        }
+      }
+    },
+    "%@: docker run and Compose parse env files differently." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ 使用的环境变量文件在 docker run 与 Compose 中的解析规则不同。"
+          }
+        }
+      }
+    },
+    "%@: network %@ needs an existing Docker network." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ 引用的 Docker 网络 %@ 需要预先存在。"
+          }
+        }
+      }
+    },
+    "%@: replace unsupported Compose variable expressions before running the command." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "运行命令前，请手动替换 %@ 中无法转换的 Compose 变量表达式。"
+          }
+        }
+      }
+    },
+    "%@: the Compose services contain a circular dependency." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ 所在的 Compose 服务存在循环依赖。"
           }
         }
       }
@@ -567,6 +647,26 @@
     "2" : {
       "shouldTranslate" : false
     },
+    "2 Spaces" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "2 个空格"
+          }
+        }
+      }
+    },
+    "4 Spaces" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "4 个空格"
+          }
+        }
+      }
+    },
     "7" : {
       "shouldTranslate" : false
     },
@@ -792,6 +892,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "同时修改所有子项的属主或属组，跳过符号链接。"
+          }
+        }
+      }
+    },
+    "Always" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "总是"
           }
         }
       }
@@ -1043,6 +1153,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "均值"
+          }
+        }
+      }
+    },
+    "Backspace Sends ^H" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "删除键发送 ^H"
           }
         }
       }
@@ -1361,6 +1481,36 @@
         }
       }
     },
+    "Check the comma-separated Docker option and its quotes." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "请检查 Docker 选项中的逗号分隔值及引号。"
+          }
+        }
+      }
+    },
+    "Check the shell quotes and line continuations." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "请检查命令中的引号和续行符。"
+          }
+        }
+      }
+    },
+    "Check the value for %@." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "请检查 %@ 的参数值。"
+          }
+        }
+      }
+    },
     "Check whether openssh-sftp-server or a similar package is installed, or switch to SCP." : {
       "localizations" : {
         "zh-Hans" : {
@@ -1652,6 +1802,26 @@
         }
       }
     },
+    "Command %lld is missing a Docker image." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "第 %lld 条命令缺少 Docker 镜像。"
+          }
+        }
+      }
+    },
+    "Command %lld must be a Docker run or create command." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "第 %lld 条须为 Docker run 或 create 命令。"
+          }
+        }
+      }
+    },
     "Command exited with status %d." : {
       "localizations" : {
         "zh-Hans" : {
@@ -1688,6 +1858,26 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "已完成"
+          }
+        }
+      }
+    },
+    "Compose YAML" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Compose YAML"
+          }
+        }
+      }
+    },
+    "Compose → docker run" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Compose → docker run"
           }
         }
       }
@@ -2027,6 +2217,66 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "继续授权"
+          }
+        }
+      }
+    },
+    "Conversion Direction" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "转换方向"
+          }
+        }
+      }
+    },
+    "Conversion Options" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "转换选项"
+          }
+        }
+      }
+    },
+    "Conversion Output" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "转换结果"
+          }
+        }
+      }
+    },
+    "Conversion Warnings (%lld)" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "转换提示（%lld）"
+          }
+        }
+      }
+    },
+    "Convert" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "转换"
+          }
+        }
+      }
+    },
+    "Copied" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "已复制"
           }
         }
       }
@@ -2814,6 +3064,46 @@
         }
       }
     },
+    "Docker Command" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Docker 命令"
+          }
+        }
+      }
+    },
+    "Docker Commands" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Docker 命令"
+          }
+        }
+      }
+    },
+    "Docker Compose Converter" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Docker Compose 转换"
+          }
+        }
+      }
+    },
+    "docker run → Compose" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "docker run → Compose"
+          }
+        }
+      }
+    },
     "Done" : {
       "localizations" : {
         "zh-Hans" : {
@@ -3091,6 +3381,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "请输入 /0 到 /32 之间的 CIDR 前缀，或在第二个输入框中填写子网掩码。"
+          }
+        }
+      }
+    },
+    "Enter a Compose YAML mapping." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "请输入根节点为映射的 Compose YAML。"
           }
         }
       }
@@ -4032,12 +4332,12 @@
         }
       }
     },
-    "Host Fingerprint Changed" : {
+    "Host Fingerprint Changed (High Risk)" : {
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "主机指纹已变更"
+            "value" : "主机指纹已变更（高风险）"
           }
         }
       }
@@ -4962,6 +5262,16 @@
         }
       }
     },
+    "Merge into Existing Compose" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "合并到现有 Compose"
+          }
+        }
+      }
+    },
     "Metal 2 or earlier" : {
       "localizations" : {
         "zh-Hans" : {
@@ -5055,6 +5365,16 @@
         }
       }
     },
+    "More than one service uses the container name %@." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "多个服务使用了同一个容器名 %@。"
+          }
+        }
+      }
+    },
     "Motherboard" : {
       "localizations" : {
         "zh-Hans" : {
@@ -5111,6 +5431,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "上移"
+          }
+        }
+      }
+    },
+    "Multi-line Commands" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "多行命令"
           }
         }
       }
@@ -5659,6 +5989,16 @@
         }
       }
     },
+    "Only When Connected to External Power" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "仅在连接外部电源时"
+          }
+        }
+      }
+    },
     "Open" : {
       "localizations" : {
         "zh-Hans" : {
@@ -5925,6 +6265,36 @@
         }
       }
     },
+    "Paste a Compose file to add the generated services to it." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "粘贴 Compose 文件内容，将生成的服务添加到其中。"
+          }
+        }
+      }
+    },
+    "Paste Docker commands without pipes, redirects, or shell substitutions other than $(pwd)." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "请粘贴 Docker 命令。命令应省略管道、重定向和 $(pwd) 以外的 shell 命令替换。"
+          }
+        }
+      }
+    },
+    "Paste input and click Convert." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "粘贴内容后，点击“转换”。"
+          }
+        }
+      }
+    },
     "Pasting remote item…" : {
       "localizations" : {
         "zh-Hans" : {
@@ -6155,6 +6525,26 @@
         }
       }
     },
+    "Prevent System Sleep" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "阻止系统休眠"
+          }
+        }
+      }
+    },
+    "Prevent the system from sleeping while a terminal session is active" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "有活动的终端对话则阻止系统休眠"
+          }
+        }
+      }
+    },
     "Previous" : {
       "localizations" : {
         "zh-Hans" : {
@@ -6231,6 +6621,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "协议"
+          }
+        }
+      }
+    },
+    "Provide a value for %@." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "请为 %@ 提供参数值。"
           }
         }
       }
@@ -6566,6 +6966,16 @@
         }
       }
     },
+    "Remove Containers on Exit" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "退出时删除容器"
+          }
+        }
+      }
+    },
     "Remove hop %lld" : {
       "localizations" : {
         "zh-Hans" : {
@@ -6752,6 +7162,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "转速"
+          }
+        }
+      }
+    },
+    "Run in Background" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "在后台运行"
           }
         }
       }
@@ -7082,6 +7502,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "发送速率"
+          }
+        }
+      }
+    },
+    "Separate Option Values with =" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "使用 = 连接选项和参数值"
           }
         }
       }
@@ -7886,6 +8316,46 @@
         }
       }
     },
+    "The Compose field %@ must be a mapping." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Compose 字段 %@ 必须是映射。"
+          }
+        }
+      }
+    },
+    "The Compose file has no services to convert." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Compose 文件中没有可转换的服务。"
+          }
+        }
+      }
+    },
+    "The Compose file has no services with an image." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Compose 文件中没有指定镜像的服务。"
+          }
+        }
+      }
+    },
+    "The Compose YAML contains too many nested or expanded values." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Compose YAML 嵌套过深或锚点展开后的数据过多。"
+          }
+        }
+      }
+    },
     "The connection changed while you were verifying your identity. Try again." : {
       "extractionState" : "stale",
       "localizations" : {
@@ -8323,6 +8793,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "上传未完成，远程文件保持原样。"
+          }
+        }
+      }
+    },
+    "The YAML mapping repeats the key %@." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "YAML 映射中的键 %@ 重复出现。"
           }
         }
       }
@@ -8857,6 +9337,16 @@
         }
       }
     },
+    "Unknown Docker option %@." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "无法识别 Docker 选项 %@。"
+          }
+        }
+      }
+    },
     "Unknown Type" : {
       "extractionState" : "stale",
       "localizations" : {
@@ -9078,12 +9568,32 @@
         }
       }
     },
+    "Use Example" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "使用示例"
+          }
+        }
+      }
+    },
     "Use Ligatures" : {
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "使用连字"
+          }
+        }
+      }
+    },
+    "Use Long Option Names" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "使用长选项名"
           }
         }
       }

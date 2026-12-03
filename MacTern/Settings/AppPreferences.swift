@@ -103,16 +103,19 @@ final class AppPreferences {
     private static let languageKey = "AppleLanguages"
     private static let appearanceKey = "appAppearance.v1"
     private static let fileIconStyleKey = "fileIconStyle.v1"
+    private static let preventSystemSleepKey = "preventSystemSleep.v1"
     private static let terminalThemeKey = "terminalTheme.v1"
     private static let terminalFontKey = "terminalFont.v1"
     private static let terminalCursorKey = "terminalCursor.v1"
     private static let terminalEncodingKey = "terminalEncoding.v1"
     private static let terminalTypeKey = "terminalType.v1"
+    private static let terminalBackspaceSendsControlHKey = "terminalBackspaceSendsControlH.v1"
     private static let terminalScrollbackLinesKey = "terminalScrollbackLines.v1"
     private static let terminalScrollbackAutomaticKey = "terminalScrollbackAutomatic.v1"
 
     private let defaults: UserDefaults
     private let launchLanguage: AppLanguage
+    private let terminalSleepPrevention: TerminalSleepPrevention
 
     var language: AppLanguage {
         didSet {
@@ -137,6 +140,14 @@ final class AppPreferences {
         didSet {
             guard fileIconStyle != oldValue else { return }
             defaults.set(fileIconStyle.rawValue, forKey: Self.fileIconStyleKey)
+        }
+    }
+
+    var preventSystemSleep: TerminalSleepPrevention.Mode {
+        didSet {
+            guard preventSystemSleep != oldValue else { return }
+            defaults.set(preventSystemSleep.rawValue, forKey: Self.preventSystemSleepKey)
+            terminalSleepPrevention.mode = preventSystemSleep
         }
     }
 
@@ -175,6 +186,13 @@ final class AppPreferences {
         }
     }
 
+    var terminalBackspaceSendsControlH: Bool {
+        didSet {
+            guard terminalBackspaceSendsControlH != oldValue else { return }
+            defaults.set(terminalBackspaceSendsControlH, forKey: Self.terminalBackspaceSendsControlHKey)
+        }
+    }
+
     var terminalScrollback: TerminalScrollbackPreferences {
         didSet {
             if terminalScrollback.lines != oldValue.lines {
@@ -200,6 +218,10 @@ final class AppPreferences {
             .flatMap(AppAppearance.init(rawValue:)) ?? .system
         fileIconStyle = defaults.string(forKey: Self.fileIconStyleKey)
             .flatMap(FileIconStyle.init(rawValue:)) ?? .minimal
+        let sleepPreventionMode = defaults.string(forKey: Self.preventSystemSleepKey)
+            .flatMap(TerminalSleepPrevention.Mode.init(rawValue:)) ?? .off
+        preventSystemSleep = sleepPreventionMode
+        terminalSleepPrevention = TerminalSleepPrevention(mode: sleepPreventionMode)
         terminalThemes = defaults.data(forKey: Self.terminalThemeKey)
             .flatMap { try? JSONDecoder().decode(TerminalThemePreferences.self, from: $0) }
             ?? TerminalThemePreferences()
@@ -213,6 +235,7 @@ final class AppPreferences {
             .flatMap(TerminalEncoding.init(rawValue:)) ?? .utf8
         terminalType = defaults.string(forKey: Self.terminalTypeKey)
             .flatMap(TerminalType.init(rawValue:)) ?? .default
+        terminalBackspaceSendsControlH = defaults.bool(forKey: Self.terminalBackspaceSendsControlHKey)
         terminalScrollback = TerminalScrollbackPreferences(
             lines: defaults.object(forKey: Self.terminalScrollbackLinesKey) == nil
                 ? TerminalScrollbackPreferences.defaultLines : defaults.integer(forKey: Self.terminalScrollbackLinesKey),
@@ -222,6 +245,10 @@ final class AppPreferences {
 
     func applyAppearance() {
         NSApp?.appearance = appearance.nativeAppearance
+    }
+
+    func updateTerminalActivity(_ hasActiveTerminal: Bool) {
+        terminalSleepPrevention.hasActiveTerminal = hasActiveTerminal
     }
 
     func reopenApplication() async throws {

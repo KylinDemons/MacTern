@@ -3,9 +3,20 @@ import SwiftUI
 
 private let settingsSidebarMaximumWidth: CGFloat = 190
 
+@MainActor
+final class SettingsWindowReference {
+    weak var window: NSWindow?
+
+    func close() {
+        guard let window, window.isVisible || window.isMiniaturized else { return }
+        window.close()
+    }
+}
+
 struct SettingsView: View {
     @Bindable var preferences: AppPreferences
     let workspace: WorkspaceModel
+    let windowReference: SettingsWindowReference
 
     @State private var pane: Pane = .general
     @State private var confirmsReopen = false
@@ -19,7 +30,7 @@ struct SettingsView: View {
     @State private var storageConfirmation: CredentialStorageMode?
 
     private enum Pane: CaseIterable, Identifiable {
-        case general, appearance, terminal, security
+        case general, appearance, terminal, files, security
 
         var id: Self { self }
 
@@ -28,6 +39,7 @@ struct SettingsView: View {
             case .general: String(localized: "General")
             case .appearance: String(localized: "Appearance")
             case .terminal: String(localized: "Terminal")
+            case .files: String(localized: "Files")
             case .security: String(localized: "Security")
             }
         }
@@ -37,6 +49,7 @@ struct SettingsView: View {
             case .general: "gearshape"
             case .appearance: "circle.lefthalf.filled"
             case .terminal: "terminal"
+            case .files: "folder"
             case .security: "lock.shield"
             }
         }
@@ -53,7 +66,7 @@ struct SettingsView: View {
             .listStyle(.sidebar)
             .navigationSplitViewColumnWidth(min: 140, ideal: 164, max: settingsSidebarMaximumWidth)
             .toolbar(removing: .sidebarToggle)
-            .background { SettingsWindowConfiguration() }
+            .background { SettingsWindowConfiguration(windowReference: windowReference) }
         } detail: {
             Form {
                 switch pane {
@@ -63,7 +76,10 @@ struct SettingsView: View {
                     Section {
                         AppearancePicker(selection: $preferences.appearance)
                     }
-                    Section("Files") {
+                case .terminal:
+                    TerminalSettings(preferences: preferences)
+                case .files:
+                    Section {
                         Picker("File Icon Style", selection: $preferences.fileIconStyle) {
                             ForEach(FileIconStyle.allCases) { style in
                                 Text(style.title).tag(style)
@@ -71,8 +87,6 @@ struct SettingsView: View {
                         }
                         .pickerStyle(.menu)
                     }
-                case .terminal:
-                    TerminalSettings(preferences: preferences)
                 case .security:
                     securitySettings
                 }
@@ -156,7 +170,7 @@ struct SettingsView: View {
         }
     }
 
-    private var generalSettings: some View {
+    @ViewBuilder private var generalSettings: some View {
         Section {
             Picker("Language", selection: $preferences.language) {
                 ForEach(AppLanguage.allCases) { language in
@@ -178,6 +192,17 @@ struct SettingsView: View {
                         .disabled(reopening)
                 }
             }
+        }
+
+        Section {
+            Picker("Prevent System Sleep", selection: $preferences.preventSystemSleep) {
+                ForEach(TerminalSleepPrevention.Mode.allCases) { mode in
+                    Text(mode.title).tag(mode)
+                }
+            }
+            .pickerStyle(.menu)
+        } footer: {
+            Text("Prevent the system from sleeping while a terminal session is active")
         }
     }
 
@@ -342,13 +367,18 @@ struct SettingsView: View {
 }
 
 private struct SettingsWindowConfiguration: NSViewRepresentable {
+    let windowReference: SettingsWindowReference
+
     func makeNSView(context: Context) -> NSView {
-        SidebarHost()
+        let view = SidebarHost()
+        view.windowReference = windowReference
+        return view
     }
 
     func updateNSView(_ nsView: NSView, context: Context) {}
 
     private final class SidebarHost: NSView {
+        weak var windowReference: SettingsWindowReference?
         private weak var observedSidebar: NSSplitViewItem?
         private var collapseObservation: NSKeyValueObservation?
 
@@ -359,6 +389,7 @@ private struct SettingsWindowConfiguration: NSViewRepresentable {
                 observedSidebar = nil
                 return
             }
+            windowReference?.window = window
 
             // The Settings scene applies AppKit's preference toolbar style during window setup.
             DispatchQueue.main.async { [weak self, weak window] in

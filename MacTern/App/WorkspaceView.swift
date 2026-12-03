@@ -10,6 +10,7 @@ struct WorkspaceView: View {
     @Bindable var workspace: WorkspaceModel
     let preferences: AppPreferences
     @Binding var sidebarVisibility: NavigationSplitViewVisibility
+    let onClose: () -> Void
     @Environment(\.colorScheme) private var colorScheme
     @AppStorage("localMonitorRefreshInterval") private var localMonitorRefreshInterval = LocalMonitorRefreshInterval.fiveSeconds
     @State private var pendingDeletion: HostProfile?
@@ -48,15 +49,18 @@ struct WorkspaceView: View {
             .navigationTitle(showsUtility ? workspace.section.title : host.name)
         }
         .background {
-            WindowCloseHandler(shouldClose: shouldCloseWindow, didClose: workspace.closeAllTerminals)
+            WindowCloseHandler(shouldClose: shouldCloseWindow, didClose: onClose)
         }
         .onAppear { workspace.start() }
         .onChange(of: terminalTheme, initial: true) { _, theme in workspace.applyTerminalTheme(theme) }
         .onChange(of: preferences.terminalFont, initial: true) { _, font in workspace.applyTerminalFont(font) }
         .onChange(of: preferences.terminalCursor, initial: true) { _, cursor in workspace.applyTerminalCursor(cursor) }
+        .onChange(of: preferences.terminalBackspaceSendsControlH) { _, sendsControlH in
+            workspace.applyTerminalBackspaceBehavior(sendsControlH: sendsControlH)
+        }
         .onChange(of: preferences.terminalScrollback) { _, _ in workspace.updateTerminalScrollback() }
         .task { await workspace.localTraffic.poll() }
-        .sheet(item: $workspace.editor) { draft in
+        .sheet(item: $workspace.editor, onDismiss: workspace.finishConnectionEditor) { draft in
             ConnectionEditor(draft: draft, profiles: workspace.store.profiles, save: workspace.save)
         }
         .sheet(item: $workspace.sshDiagnostics) { presentation in
@@ -312,6 +316,8 @@ struct WorkspaceView: View {
             IPv4SubnetWorkspace()
         case .fileChecksum:
             FileChecksumWorkspace()
+        case .dockerCompose:
+            DockerComposeWorkspace()
         case .system(let tool):
             if host.kind == .ssh {
                 SystemWorkspace(host: host, ssh: workspace.ssh, tool: tool)

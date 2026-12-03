@@ -3,7 +3,7 @@ import Observation
 import SwiftTerm
 
 enum WorkspaceSection: Hashable, Identifiable {
-    case overview, terminal, files, monitor, ports, processes, portScanner, natTypeDetector, ipv4SubnetCalculator, fileChecksum
+    case overview, terminal, files, monitor, ports, processes, portScanner, natTypeDetector, ipv4SubnetCalculator, fileChecksum, dockerCompose
     case system(SystemTool)
 
     var id: Self { self }
@@ -20,6 +20,7 @@ enum WorkspaceSection: Hashable, Identifiable {
         case .natTypeDetector: String(localized: "NAT Type Test")
         case .ipv4SubnetCalculator: String(localized: "IPv4 Subnet Calculator")
         case .fileChecksum: String(localized: "File Checksum")
+        case .dockerCompose: String(localized: "Docker Compose Converter")
         case .system(let tool): tool.title
         }
     }
@@ -36,11 +37,12 @@ enum WorkspaceSection: Hashable, Identifiable {
         case .natTypeDetector: "point.3.filled.connected.trianglepath.dotted"
         case .ipv4SubnetCalculator: "point.3.connected.trianglepath.dotted"
         case .fileChecksum: "doc.text.magnifyingglass"
+        case .dockerCompose: "arrow.left.arrow.right.square"
         case .system(let tool): tool.icon
         }
     }
 
-    static let utilities: [Self] = [.portScanner, .natTypeDetector, .ipv4SubnetCalculator, .fileChecksum]
+    static let utilities: [Self] = [.portScanner, .natTypeDetector, .ipv4SubnetCalculator, .fileChecksum, .dockerCompose]
 
     static func available(for kind: HostKind) -> [Self] {
         switch kind {
@@ -89,6 +91,7 @@ final class WorkspaceModel {
     private var started = false
     @ObservationIgnored private var monitorHistories: [HostProfile: MonitorHistory] = [:]
     @ObservationIgnored private var sshConnections: [String: SSHWorkspaceConnection] = [:]
+    @ObservationIgnored private var newSSHProfileToConnect: HostProfile.ID?
     @ObservationIgnored private var afterCredentialUnlock: (() -> Void)?
     @ObservationIgnored private var vaultUnlockTask: Task<Void, Never>?
     @ObservationIgnored private var scrollbackMemoryMonitor: TerminalScrollbackMemoryMonitor?
@@ -141,7 +144,18 @@ final class WorkspaceModel {
         let host = try store.save(host, password: password, sudoPassword: sudoPassword)
         reconcileSSHConnections()
         showHost(host.id)
+        if editor?.isNew == true, host.kind == .ssh {
+            newSSHProfileToConnect = host.id
+        }
         editor = nil
+    }
+
+    func finishConnectionEditor() {
+        guard let id = newSSHProfileToConnect else { return }
+        newSSHProfileToConnect = nil
+        let selected = host
+        guard selected.id == id, selected.kind == .ssh else { return }
+        connectSSH(for: selected)
     }
 
     func remove(_ host: HostProfile) {
@@ -188,6 +202,10 @@ final class WorkspaceModel {
         guard terminalCursor != cursor else { return }
         terminalCursor = cursor
         for session in sessions { cursor.apply(to: session.view) }
+    }
+
+    func applyTerminalBackspaceBehavior(sendsControlH: Bool) {
+        for session in sessions { session.view.backspaceSendsControlH = sendsControlH }
     }
 
     func updateTerminalScrollback() {
@@ -258,7 +276,11 @@ final class WorkspaceModel {
         }
         let session = TerminalSession(host: host, ssh: ssh, theme: terminalTheme, font: terminalFont,
                                       cursor: terminalCursor, encoding: preferences.terminalEncoding,
-                                      terminalType: preferences.terminalType)
+                                      terminalType: preferences.terminalType,
+                                      backspaceSendsControlH: preferences.terminalBackspaceSendsControlH) { [weak self] in
+            guard let self else { return }
+            preferences.updateTerminalActivity(sessions.contains { $0.state.isActive })
+        }
         sessions.append(session)
         if asPrimary { currentSessions[host.id] = session.id }
         updateTerminalScrollback()
@@ -293,7 +315,8 @@ final class WorkspaceModel {
         authorizeConnection(for: host) { [weak self, weak session] in
             guard let self, let session, sessions.contains(where: { $0.id == session.id }) else { return }
             session.reconnect(to: host, theme: terminalTheme, font: terminalFont, cursor: terminalCursor,
-                              encoding: preferences.terminalEncoding, terminalType: preferences.terminalType)
+                              encoding: preferences.terminalEncoding, terminalType: preferences.terminalType,
+                              backspaceSendsControlH: preferences.terminalBackspaceSendsControlH)
             updateTerminalScrollback()
         }
     }

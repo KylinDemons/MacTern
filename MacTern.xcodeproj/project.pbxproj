@@ -9,6 +9,7 @@
 /* Begin PBXBuildFile section */
 		A1000000000000000000000E /* SwiftTerm in Frameworks */ = {isa = PBXBuildFile; productRef = A1000000000000000000000D /* SwiftTerm */; };
 		A10000000000000000000016 /* libiconv.tbd in Frameworks */ = {isa = PBXBuildFile; fileRef = A10000000000000000000017 /* libiconv.tbd */; };
+		A10000000000000000000018 /* Yams in Frameworks */ = {isa = PBXBuildFile; productRef = A10000000000000000000019 /* Yams */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXFileReference section */
@@ -31,6 +32,7 @@
 			files = (
 				A1000000000000000000000E /* SwiftTerm in Frameworks */,
 				A10000000000000000000016 /* libiconv.tbd in Frameworks */,
+				A10000000000000000000018 /* Yams in Frameworks */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -76,6 +78,7 @@
 			name = MacTern;
 			packageProductDependencies = (
 				A1000000000000000000000D /* SwiftTerm */,
+				A10000000000000000000019 /* Yams */,
 			);
 			productName = MacTern;
 			productReference = A10000000000000000000006 /* MacTern.app */;
@@ -103,6 +106,7 @@
 			minimizedProjectReferenceProxies = 1;
 			packageReferences = (
 				A1000000000000000000000C /* XCLocalSwiftPackageReference "Vendor/SwiftTerm" */,
+				A1000000000000000000001A /* XCRemoteSwiftPackageReference "Yams" */,
 			);
 			preferredProjectObjectVersion = 77;
 			productRefGroup = A10000000000000000000003 /* Products */;
@@ -324,11 +328,27 @@
 		};
 /* End XCLocalSwiftPackageReference section */
 
+/* Begin XCRemoteSwiftPackageReference section */
+		A1000000000000000000001A /* XCRemoteSwiftPackageReference "Yams" */ = {
+			isa = XCRemoteSwiftPackageReference;
+			repositoryURL = "https://github.com/jpsim/Yams.git";
+			requirement = {
+				kind = exactVersion;
+				version = 6.3.0;
+			};
+		};
+/* End XCRemoteSwiftPackageReference section */
+
 /* Begin XCSwiftPackageProductDependency section */
 		A1000000000000000000000D /* SwiftTerm */ = {
 			isa = XCSwiftPackageProductDependency;
 			package = A1000000000000000000000C /* XCLocalSwiftPackageReference "Vendor/SwiftTerm" */;
 			productName = SwiftTerm;
+		};
+		A10000000000000000000019 /* Yams */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = A1000000000000000000001A /* XCRemoteSwiftPackageReference "Yams" */;
+			productName = Yams;
 		};
 /* End XCSwiftPackageProductDependency section */
 	};

@@ -160,21 +160,22 @@ struct SSHConnectionDetails: View {
     }
 
     private func hostFingerprint(_ challenge: SSHHostKeyChallenge) -> some View {
-        VStack(alignment: .leading, spacing: 16) {
-            sheetHeading(challenge.changed ? String(localized: "Host Fingerprint Changed")
+        let warningColor = challenge.changed ? Color.red : Color.accentColor
+        return VStack(alignment: .leading, spacing: 16) {
+            sheetHeading(challenge.changed ? String(localized: "Host Fingerprint Changed (High Risk)")
                          : String(localized: "Verify Host Fingerprint"),
                          icon: challenge.changed ? "exclamationmark.triangle.fill" : "lock.shield",
-                         color: challenge.changed ? .orange : .accentColor,
+                         color: warningColor, titleColor: challenge.changed ? .red : .primary,
                          subtitle: challenge.current.destination)
 
             Text(challenge.changed
                  ? String(localized: "The server presented a different SSH host key. A changed key can indicate interception. Verify the new SHA256 fingerprint with your server administrator before continuing.")
                  : String(localized: "This host key has not been saved. Verify the SHA256 fingerprint with your server administrator before continuing."))
                 .font(.callout)
+                .foregroundStyle(challenge.changed ? Color.red : Color.primary)
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .padding(10)
-                .background((challenge.changed ? Color.orange : Color.accentColor).opacity(0.1),
-                            in: RoundedRectangle(cornerRadius: 7))
+                .background(warningColor.opacity(0.1), in: RoundedRectangle(cornerRadius: 7))
 
             fingerprint(challenge.current, title: String(localized: "Current Fingerprint"))
             if challenge.changed {
@@ -197,7 +198,7 @@ struct SSHConnectionDetails: View {
                     connection.chooseTrust(.save)
                 }
                 .buttonStyle(.borderedProminent)
-                .tint(challenge.changed ? .orange : .accentColor)
+                .tint(warningColor)
             }
         }
     }
@@ -217,7 +218,8 @@ struct SSHConnectionDetails: View {
         .textSelection(.enabled)
     }
 
-    private func sheetHeading(_ title: String, icon: String, color: Color, subtitle: String? = nil) -> some View {
+    private func sheetHeading(_ title: String, icon: String, color: Color, titleColor: Color = .primary,
+                              subtitle: String? = nil) -> some View {
         HStack(alignment: .top, spacing: 11) {
             Image(systemName: icon)
                 .font(.title2)
@@ -225,6 +227,7 @@ struct SSHConnectionDetails: View {
                 .accessibilityHidden(true)
             VStack(alignment: .leading, spacing: 4) {
                 Text(title).font(.title3.weight(.semibold))
+                    .foregroundStyle(titleColor)
                     .accessibilityAddTraits(.isHeader)
                 Text(subtitle ?? connection.endpoint)
                     .font(.callout)

@@ -9,6 +9,7 @@ final class TerminalSession: Identifiable {
     enum State {
         case ready, connecting, running, ended
 
+        var isActive: Bool { self == .running }
         var isOpen: Bool { self == .connecting || self == .running }
 
         var label: String {
@@ -23,7 +24,11 @@ final class TerminalSession: Identifiable {
 
     let id = UUID()
     private(set) var host: HostProfile
-    private(set) var state = State.ready
+    private(set) var state = State.ready {
+        didSet {
+            if state.isActive != oldValue.isActive { onActivityChange() }
+        }
+    }
     private(set) var title: String
     private(set) var message: String?
     private(set) var view: TerminalView
@@ -33,18 +38,22 @@ final class TerminalSession: Identifiable {
     @ObservationIgnored private var telnet: TelnetConnection?
     @ObservationIgnored private var generation = UUID()
     @ObservationIgnored private let ssh: OpenSSH
+    @ObservationIgnored private let onActivityChange: () -> Void
     @ObservationIgnored private var encoding: TerminalEncoding
     @ObservationIgnored private var terminalType: TerminalType
     @ObservationIgnored private var consoleDecoder: TerminalTranscoder?
 
     init(host: HostProfile, ssh: OpenSSH, theme: TerminalTheme, font: TerminalFontPreferences,
-         cursor: TerminalCursorPreferences, encoding: TerminalEncoding, terminalType: TerminalType) {
+         cursor: TerminalCursorPreferences, encoding: TerminalEncoding, terminalType: TerminalType,
+         backspaceSendsControlH: Bool, onActivityChange: @escaping () -> Void) {
         self.host = host
         self.ssh = ssh
+        self.onActivityChange = onActivityChange
         self.encoding = encoding
         self.terminalType = terminalType
         title = host.kind == .local ? String(localized: "Shell") : host.name
-        view = Self.makeView(for: host, theme: theme, font: font, cursor: cursor)
+        view = Self.makeView(for: host, theme: theme, font: font, cursor: cursor,
+                             backspaceSendsControlH: backspaceSendsControlH)
     }
 
     func start() {
@@ -107,7 +116,6 @@ final class TerminalSession: Identifiable {
             return
         }
 
-        state = .running
         if let terminal = view as? ProcessTerminalView {
             terminal.processDelegate = callbacks
             if host.kind == .local {
@@ -116,7 +124,11 @@ final class TerminalSession: Identifiable {
                 let path = FileManager.default.isExecutableFile(atPath: shell) ? shell : "/bin/zsh"
                 terminal.startProcess(executable: path, args: ["-l"], environment: childEnvironment.environmentEntries,
                                       currentDirectory: FileManager.default.homeDirectoryForCurrentUser.path)
-                if !terminal.process.running { finish(String(localized: "Could not start the terminal process.")) }
+                if terminal.process.running {
+                    state = .running
+                } else {
+                    finish(String(localized: "Could not start the terminal process."))
+                }
             } else {
                 startSSH(terminal)
             }
@@ -139,6 +151,7 @@ final class TerminalSession: Identifiable {
                     }
                 }
             )
+            state = .running
         } catch {
             finish(error.localizedDescription)
         }
@@ -166,13 +179,15 @@ final class TerminalSession: Identifiable {
     }
 
     func reconnect(to profile: HostProfile, theme: TerminalTheme, font: TerminalFontPreferences,
-                   cursor: TerminalCursorPreferences, encoding: TerminalEncoding, terminalType: TerminalType) {
+                   cursor: TerminalCursorPreferences, encoding: TerminalEncoding, terminalType: TerminalType,
+                   backspaceSendsControlH: Bool) {
         stop()
         host = profile
         self.encoding = encoding
         self.terminalType = terminalType
         title = host.kind == .local ? String(localized: "Shell") : host.name
-        view = Self.makeView(for: host, theme: theme, font: font, cursor: cursor)
+        view = Self.makeView(for: host, theme: theme, font: font, cursor: cursor,
+                             backspaceSendsControlH: backspaceSendsControlH)
         message = nil
         state = .ready
         start()
@@ -214,7 +229,7 @@ final class TerminalSession: Identifiable {
     }
 
     private static func makeView(for host: HostProfile, theme: TerminalTheme, font: TerminalFontPreferences,
-                                 cursor: TerminalCursorPreferences) -> TerminalView {
+                                 cursor: TerminalCursorPreferences, backspaceSendsControlH: Bool) -> TerminalView {
         let frame = NSRect(x: 0, y: 0, width: 800, height: 500)
         let view: TerminalView
         switch host.kind {
@@ -222,6 +237,7 @@ final class TerminalSession: Identifiable {
         case .serial, .telnet: view = ConsoleTerminalView(frame: frame)
         }
         view.scrollerStyle = .legacy
+        view.backspaceSendsControlH = backspaceSendsControlH
         font.apply(to: view)
         theme.apply(to: view)
         cursor.apply(to: view)

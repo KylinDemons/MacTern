@@ -41,6 +41,8 @@ struct TerminalSettings: View {
             }
             Toggle("Based on Available Memory", isOn: $preferences.terminalScrollback.usesAvailableMemory)
                 .toggleStyle(.checkbox)
+            Toggle("Backspace Sends ^H", isOn: $preferences.terminalBackspaceSendsControlH)
+                .toggleStyle(.checkbox)
         }
 
         TerminalThemeSettings(preferences: preferences)
