@@ -23,10 +23,6 @@ struct RemoteFileShell: RemoteFileClient {
         try await place(file, in: directory, as: name, move: true)
     }
 
-    func paste(_ file: RemoteFile, into directory: String, move: Bool) async throws {
-        try await place(file, in: directory, as: file.name, move: move)
-    }
-
     func delete(_ file: RemoteFile) async throws {
         try RemoteFileFailure.check(await run("rm -rf -- \"$1\"", [checkedPath(file)], timeout: 3600))
     }
@@ -229,26 +225,42 @@ struct RemoteFileShell: RemoteFileClient {
         try RemoteFileFailure.check(result)
     }
 
-    private static let placeScript = #"""
+    static let outsideDirectoryScript = #"""
+        is_outside_directory() (
+            ancestor=$2
+            while :; do
+                [ ! "$1" -ef "$ancestor" ] || return 1
+                [ "$ancestor" != / ] || return 0
+                ancestor=${ancestor%/*}
+                ancestor=${ancestor:-/}
+            done
+        )
+        """#
+
+    static let placeScript = outsideDirectoryScript + "\n" + #"""
         source=$1
         unset CDPATH
         cd -P -- "$2" || exit 1
         destination=${PWD%/}/$3
         [ ! -e "$destination" ] && [ ! -L "$destination" ] || exit 66
         if [ -d "$source" ] && [ ! -L "$source" ]; then
-            physical_source=$(cd -P -- "$source" && printf '%s.' "$PWD") || exit 1
-            case $destination in "${physical_source%.}"/*) exit 67 ;; esac
+            is_outside_directory "$source" "$PWD" || exit 67
         fi
+        if [ -n "${MACTERN_FILE_JOB:-}" ]; then task_measure "$source"; fi
         stage=
         trap '[ -z "$stage" ] || rm -rf -- "$stage"' EXIT
         trap 'exit 1' HUP INT TERM
         if [ "$4" = copy ]; then
             stage=$(mktemp -d "./.mactern-copy.XXXXXXXXXX") || exit 1
-            cp -RP -- "$source" "$stage/item" || exit 1
-            source=$stage/item
+            if [ -n "${MACTERN_FILE_JOB:-}" ]; then task_watch "${PWD%/}/$stage/$3"; fi
+            cp -RP -- "$source" "$stage/$3" || exit 1
+            source=$stage/$3
         fi
         [ ! -e "$destination" ] && [ ! -L "$destination" ] || exit 66
-        if mv --help 2>&1 | grep -q -- '--no-target-directory'; then
+        if [ "$4" = move ] && [ -n "${MACTERN_FILE_JOB:-}" ]; then task_watch "$destination"; fi
+        if [ "${source##*/}" = "$3" ]; then
+            mv -n -- "$source" . || exit 1
+        elif mv --help 2>&1 | grep -q -- '--no-target-directory'; then
             mv -nT -- "$source" "$destination" || exit 1
         else
             mv -n -- "$source" "$destination" || exit 1
@@ -261,7 +273,7 @@ struct RemoteFileShell: RemoteFileClient {
             throw MacTernError(message: String(localized: "Select a regular file to upload."))
         }
         guard Self.isValidName(file.lastPathComponent) else { throw RemoteFileFailure.invalidName }
-        try await withUploadStaging(file) { stagedFile in
+        try await withUploadStaging(.file(file)) { stagedFile in
             let result = try await run(Self.placeScript, [stagedFile, directory, file.lastPathComponent, "copy"],
                                        timeout: 3600)
             if result.status == 66 { throw RemoteFileFailure.destinationExists }
@@ -269,14 +281,14 @@ struct RemoteFileShell: RemoteFileClient {
         }
     }
 
-    private func withUploadStaging(_ file: URL, use: (String) async throws -> Void) async throws {
+    func withUploadStaging(_ input: CommandRunner.Input, use: (String) async throws -> Void) async throws {
         // The upload stream and sudo authentication use separate SSH channels.
         let login = Self(host: host, ssh: ssh)
         let temporary = "/tmp/.mactern-upload-\(UUID().uuidString)"
         let stagedFile = temporary + "/upload"
         let stage = #"umask 077; mkdir -- "$1" && cat > "$2""#
         do {
-            try RemoteFileFailure.check(await login.run(stage, [temporary, stagedFile], timeout: 3600, input: .file(file)))
+            try RemoteFileFailure.check(await login.run(stage, [temporary, stagedFile], timeout: 3600, input: input))
             try Task.checkCancellation()
             try await use(stagedFile)
         } catch {
@@ -305,7 +317,7 @@ struct RemoteFileShell: RemoteFileClient {
         if administratorPasswordID == nil {
             try await replace(using: "", input: .file(local))
         } else {
-            try await withUploadStaging(local) { try await replace(using: $0, input: nil) }
+            try await withUploadStaging(.file(local)) { try await replace(using: $0, input: nil) }
         }
     }
 
@@ -363,7 +375,7 @@ struct RemoteFileShell: RemoteFileClient {
         }.value
     }
 
-    private func checkedPath(_ file: RemoteFile) throws -> String {
+    func checkedPath(_ file: RemoteFile) throws -> String {
         guard file.path.hasPrefix("/"), file.path.hasSuffix("/" + file.name), Self.isValidName(file.name) else {
             throw RemoteFileFailure.invalidName
         }
@@ -374,9 +386,13 @@ struct RemoteFileShell: RemoteFileClient {
         !name.isEmpty && name != "." && name != ".." && !name.utf8.contains(0) && !name.utf8.contains(47)
     }
 
-    private func run(_ script: String, _ arguments: [String], timeout: TimeInterval = 20,
+    static func isValidAbsoluteDirectory(_ path: String) -> Bool {
+        path.hasPrefix("/") && !path.utf8.contains(0) && path.utf8.count <= 4096
+    }
+
+    func run(_ script: String, _ arguments: [String], timeout: TimeInterval = 20,
                      outputLimit: Int = 1_048_576, input: CommandRunner.Input? = nil,
-                     outputFile: URL? = nil, keepPrompt: Bool = false) async throws -> CommandOutput {
+                     outputFile: URL? = nil, outputOffset: UInt64 = 0, keepPrompt: Bool = false) async throws -> CommandOutput {
         let operands = arguments.map(Self.quote).joined(separator: " ")
         let command: String
         var commandInput = input
@@ -400,7 +416,7 @@ struct RemoteFileShell: RemoteFileClient {
         let invocation = try ssh.commandInvocation(on: host, command: command)
         let result = try await CommandRunner.run(OpenSSH.executable, arguments: invocation.arguments, timeout: timeout,
                                                  outputLimit: outputLimit, sshInvocation: invocation,
-                                                 input: commandInput, outputFile: outputFile)
+                                                 input: commandInput, outputFile: outputFile, outputOffset: outputOffset)
         guard administratorPasswordID != nil else { return result }
         if result.status == 90 { throw RemoteFileFailure.sudoMissing }
         let detail = String(decoding: result.stderr, as: UTF8.self)

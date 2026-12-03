@@ -69,6 +69,8 @@ struct SSHDiagnosticsPresentation: Identifiable {
 @MainActor @Observable
 final class WorkspaceModel {
     let store = HostStore()
+    let sshHostTrust = SSHHostTrustStore()
+    let fileTasks = FileTaskCenter()
     let ssh: OpenSSH
     let localTraffic = MacTrafficHistory()
     let localMonitor = MonitorHistory()
@@ -164,7 +166,7 @@ final class WorkspaceModel {
             for session in terminals(for: host) { close(session) }
             monitorHistories = monitorHistories.filter { $0.key.id != host.id }
             reconcileSSHConnections()
-            UserDefaults.standard.removeObject(forKey: SSHWorkspaceConnection.trustPreference(for: host.id))
+            try sshHostTrust.removeProfile(host.id)
             UserDefaults.standard.removeObject(forKey: SSHWorkspaceConnection.detailsPreference(for: host.id))
             if selectedHostID == host.id {
                 showHost(HostProfile.local.id)
@@ -491,6 +493,7 @@ final class WorkspaceModel {
     }
 
     func shutdown() {
+        fileTasks.saveProgressBeforeQuit()
         closeAllTerminals()
         ssh.shutdown()
     }

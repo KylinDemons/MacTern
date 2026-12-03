@@ -216,6 +216,8 @@ struct SettingsView: View {
         if workspace.store.storageMode == .keychain {
             keychainSettings
         }
+
+        SSHHostFingerprintSettings(trust: workspace.sshHostTrust, profiles: workspace.store.profiles)
     }
 
     private var touchIDSettings: some View {

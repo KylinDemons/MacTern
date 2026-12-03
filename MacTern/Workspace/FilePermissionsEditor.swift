@@ -1,38 +1,41 @@
 import SwiftUI
 
 struct FilePermissionsEditor: View {
-    let file: RemoteFile
+    let selection: FileSelection
     let apply: (RemoteFilePermissions, Bool) -> Void
     @Environment(\.dismiss) private var dismiss
     @State private var octalText: String
-    @State private var permissions: RemoteFilePermissions
+    @State private var permissions: RemoteFilePermissions?
     @State private var recursively = false
 
-    init(file: RemoteFile, apply: @escaping (RemoteFilePermissions, Bool) -> Void) {
-        self.file = file
+    init(selection: FileSelection, apply: @escaping (RemoteFilePermissions, Bool) -> Void) {
+        self.selection = selection
         self.apply = apply
-        _octalText = State(initialValue: file.permissions?.octal ?? "")
-        _permissions = State(initialValue: file.permissions ?? RemoteFilePermissions(bits: 0))
+        let current = selection.files.first?.permissions
+        let common = selection.files.allSatisfy { $0.permissions?.bits == current?.bits } ? current : nil
+        _octalText = State(initialValue: common?.octal ?? "")
+        _permissions = State(initialValue: common ?? selection.singleFile.map { _ in RemoteFilePermissions(bits: 0) })
     }
 
     var body: some View {
         VStack(alignment: .leading, spacing: 16) {
             VStack(alignment: .leading, spacing: 4) {
                 Text("Change Permissions").font(.headline)
-                Text(verbatim: file.name)
+                Text(verbatim: selection.summary)
                     .foregroundStyle(.secondary)
                     .lineLimit(1)
                     .truncationMode(.middle)
-                    .help(file.name)
+                    .help(selection.summary)
             }
 
             permissionGrid
+                .disabled(permissions == nil)
 
             Divider()
             octalField
 
             HStack(spacing: 8) {
-                if file.kind == .directory {
+                if selection.containsDirectory {
                     Toggle("Recursive", isOn: $recursively)
                         .toggleStyle(.checkbox)
                         .help("Apply the permissions to this folder and all its contents. Symbolic links are skipped.")
@@ -97,11 +100,13 @@ struct FilePermissionsEditor: View {
 
     private func selection(for bit: UInt32) -> Binding<Bool> {
         Binding {
-            permissions.bits & bit != 0
+            (permissions?.bits ?? 0) & bit != 0
         } set: { enabled in
+            guard let permissions else { return }
             let bits = enabled ? permissions.bits | bit : permissions.bits & ~bit
-            permissions = RemoteFilePermissions(bits: bits)
-            octalText = permissions.octal
+            let updated = RemoteFilePermissions(bits: bits)
+            self.permissions = updated
+            octalText = updated.octal
         }
     }
 
@@ -131,6 +136,10 @@ struct FilePermissionsEditor: View {
                 Text("Invalid input")
                     .font(.caption)
                     .foregroundStyle(.red)
+            } else if permissions == nil {
+                Text("Enter the permissions to apply to all selected items.")
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
             }
         }
     }

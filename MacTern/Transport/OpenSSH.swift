@@ -80,7 +80,7 @@ final class OpenSSH: Sendable {
         return await checkMaster(at: path)
     }
 
-    func connect(_ host: HostProfile, attempt: SSHDiagnosticAttempt,
+    func connect(_ host: HostProfile, attempt: SSHDiagnosticAttempt, hopAttempts: [SSHDiagnosticAttempt],
                  x11Display: X11DisplayConfiguration?, progress: @escaping @Sendable (String) -> Void) async throws -> CommandOutput {
         if let message = host.validationMessage { throw MacTernError(message: message) }
         try credentials.requireTouchIDVaultUnlocked()
@@ -95,19 +95,10 @@ final class OpenSSH: Sendable {
             try? FileManager.default.removeItem(atPath: path)
         }
 
-        let configuration = try masterInvocation(for: host, path: path, attempt: attempt,
-                                                 x11Display: x11Display, configOnly: true)
-        let evaluated = try await CommandRunner.run(Self.executable, arguments: ["-G"] + configuration.arguments,
-                                                    sshInvocation: configuration)
-        guard evaluated.status == 0 else { return evaluated }
-        let options = try evaluated.checkedText().split(whereSeparator: \.isNewline)
-        let hasHostKeyProvider = options.contains {
-            $0.hasPrefix("knownhostscommand ") && $0 != "knownhostscommand none"
-        }
-        try attempt.prepareHostKeys(in: controlDirectory, usingOpenSSHProvider: hasHostKeyProvider)
         try Task.checkCancellation()
         try credentials.requireTouchIDVaultUnlocked()
-        let invocation = try masterInvocation(for: host, path: path, attempt: attempt, x11Display: x11Display)
+        let invocation = try masterInvocation(for: host, path: path, directory: controlDirectory, attempt: attempt,
+                                              hopAttempts: hopAttempts, x11Display: x11Display)
         let logFile = controlDirectory.appendingPathComponent("log-\(UUID().uuidString)")
         do {
             let output = try await CommandRunner.run(Self.executable, arguments: invocation.arguments, timeout: 180,
@@ -189,10 +180,10 @@ final class OpenSSH: Sendable {
                 auth.certificatePath, host.sshPasswordID?.uuidString ?? "", auth.passwordRevision?.uuidString ?? ""]
     }
 
-    private func masterInvocation(for host: HostProfile, path: String, attempt: SSHDiagnosticAttempt,
-                                  x11Display: X11DisplayConfiguration?, configOnly: Bool = false) throws -> SSHInvocation {
-        let prompt = configOnly ? nil : try passwordPrompt(for: host, diagnostic: attempt)
-        var args = attempt.arguments + connectionArguments(hasPassword: prompt != nil)
+    private func masterInvocation(for host: HostProfile, path: String, directory: URL, attempt: SSHDiagnosticAttempt,
+                                  hopAttempts: [SSHDiagnosticAttempt], x11Display: X11DisplayConfiguration?) throws -> SSHInvocation {
+        let prompt = try passwordPrompt(for: host, diagnostic: attempt)
+        var args = try attempt.connectionArguments(in: directory) + connectionArguments()
         args += ["-f", "-N", "-T", "-o", "BatchMode=no", "-o", "ClearAllForwardings=yes", "-o", "RemoteCommand=none",
                  "-o", "ServerAliveInterval=15", "-o", "ServerAliveCountMax=3",
                  "-S", path, "-o", "ControlMaster=yes", "-o", "ControlPersist=yes"]
@@ -210,7 +201,7 @@ final class OpenSSH: Sendable {
         var proxyScripts: SSHProxyScripts?
         var hopPrompts: [SSHPasswordPrompt] = []
         if !host.jumpChain.isEmpty {
-            let route = try proxyRoute(for: host, diagnostic: attempt, configOnly: configOnly)
+            let route = try proxyRoute(for: host, directory: directory, attempts: hopAttempts)
             proxyScripts = route.scripts
             hopPrompts = route.prompts
             args += ["-o", route.proxyCommand]
@@ -249,16 +240,17 @@ final class OpenSSH: Sendable {
         return SSHInvocation(arguments: args, passwordPrompt: nil, hopPrompts: [], proxyScripts: nil, x11Display: nil)
     }
 
-    private func proxyRoute(for host: HostProfile, diagnostic: SSHDiagnosticAttempt, configOnly: Bool) throws
+    private func proxyRoute(for host: HostProfile, directory: URL, attempts: [SSHDiagnosticAttempt]) throws
         -> (scripts: SSHProxyScripts, prompts: [SSHPasswordPrompt], proxyCommand: String) {
-        guard let controlDirectory, !host.address.contains("'") else {
+        guard attempts.count == host.jumpChain.count, !host.address.contains("'") else {
             throw MacTernError(message: String(localized: "Could not prepare the SSH jump host chain."))
         }
-        let scripts = try SSHProxyScripts(in: controlDirectory)
+        let scripts = try SSHProxyScripts(in: directory)
         var prompts: [SSHPasswordPrompt] = []
         var proxyCommand = "ProxyCommand=none"
         for (index, hop) in host.jumpChain.enumerated() {
-            var args: [String]
+            let diagnostic = attempts[index]
+            var args = try diagnostic.connectionArguments(in: directory) + connectionArguments()
             let target: String
             let prompt: SSHPasswordPrompt?
             switch hop {
@@ -266,20 +258,16 @@ final class OpenSSH: Sendable {
                 guard let server = host.jumpProfiles[id] else {
                     throw MacTernError(message: String(localized: "Select an available SSH connection for hop \(index + 1)."))
                 }
-                prompt = configOnly ? nil : try passwordPrompt(for: server, proxyDepth: host.jumpChain.count - index, diagnostic: diagnostic)
-                args = connectionArguments(hasPassword: prompt != nil) + endpointArguments(for: server)
+                prompt = try passwordPrompt(for: server, proxyDepth: host.jumpChain.count - index, diagnostic: diagnostic)
+                args += endpointArguments(for: server)
                 target = server.address
             case .legacy(let value):
                 guard let destination = legacyDestination(value) else {
                     throw MacTernError(message: String(localized: "Enter a jump host alias or user@host without spaces."))
                 }
-                if !configOnly {
-                    prompt = SSHPasswordPrompt(password: nil, directory: controlDirectory, terminal: false,
-                                               proxyDepth: host.jumpChain.count - index, diagnostic: diagnostic)
-                } else {
-                    prompt = nil
-                }
-                args = connectionArguments(hasPassword: false) + destination.options
+                prompt = SSHPasswordPrompt(password: nil, directory: directory, terminal: false,
+                                           proxyDepth: host.jumpChain.count - index, diagnostic: diagnostic)
+                args += destination.options
                 target = destination.address
             }
             // OpenSSH expands %h into a single-quoted shell argument in the preceding hop.
@@ -287,7 +275,6 @@ final class OpenSSH: Sendable {
                 throw MacTernError(message: String(localized: "Could not prepare the SSH jump host chain."))
             }
             if let prompt { prompts.append(prompt) }
-            args = ["-o", "LogLevel=DEBUG1", "-o", "StrictHostKeyChecking=yes", "-o", "NoHostAuthenticationForProxyCommand=no"] + args
             args += ["-o", prompt != nil ? "BatchMode=no" : "BatchMode=yes",
                      "-x", "-o", "ControlPath=none", "-o", "RemoteCommand=none", "-o", proxyCommand]
             proxyCommand = try scripts.addHop(arguments: args, target: target, prompt: prompt, index: index)
@@ -308,14 +295,8 @@ final class OpenSSH: Sendable {
         return prompt
     }
 
-    private func connectionArguments(hasPassword: Bool) -> [String] {
-        var args = configurationFile.map { ["-F", $0.path] } ?? []
-        args += ["-o", "ConnectTimeout=10", "-o", "ForwardAgent=no"]
-        if hasPassword {
-            // OpenSSH must verify the host key before receiving a saved credential.
-            args += ["-o", "StrictHostKeyChecking=ask", "-o", "NoHostAuthenticationForProxyCommand=no"]
-        }
-        return args
+    private func connectionArguments() -> [String] {
+        (configurationFile.map { ["-F", $0.path] } ?? []) + ["-o", "ConnectTimeout=10", "-o", "ForwardAgent=no"]
     }
 
     private func endpointArguments(for host: HostProfile) -> [String] {
@@ -432,13 +413,13 @@ struct CommandOutput: Sendable {
 enum CommandRunner {
     enum Input: Sendable {
         case data(Data)
-        case file(URL)
+        case file(URL, offset: UInt64 = 0)
     }
 
     static func run(_ executable: String, arguments: [String], timeout: TimeInterval = 20,
                     outputLimit: Int? = 1_048_576, sshInvocation: SSHInvocation? = nil,
                     stderrLine: (@Sendable (String) -> Void)? = nil, stderrFile: URL? = nil,
-                    input: Input? = nil, outputFile: URL? = nil) async throws -> CommandOutput {
+                    input: Input? = nil, outputFile: URL? = nil, outputOffset: UInt64 = 0) async throws -> CommandOutput {
         let job = CommandJob()
         return try await withTaskCancellationHandler {
             try await withCheckedThrowingContinuation { continuation in
@@ -447,7 +428,7 @@ enum CommandRunner {
                         continuation.resume(returning: try job.run(executable, arguments: arguments, timeout: timeout,
                                                                   outputLimit: outputLimit, sshInvocation: sshInvocation,
                                                                   stderrLine: stderrLine, stderrFile: stderrFile,
-                                                                  input: input, outputFile: outputFile))
+                                                                  input: input, outputFile: outputFile, outputOffset: outputOffset))
                     } catch {
                         continuation.resume(throwing: error)
                     }
@@ -473,7 +454,7 @@ private final class CommandJob: @unchecked Sendable {
 
     func run(_ executable: String, arguments: [String], timeout: TimeInterval, outputLimit: Int?,
              sshInvocation: SSHInvocation?, stderrLine: (@Sendable (String) -> Void)?, stderrFile: URL?,
-             input: CommandRunner.Input?, outputFile: URL?) throws -> CommandOutput {
+             input: CommandRunner.Input?, outputFile: URL?, outputOffset: UInt64) throws -> CommandOutput {
         let child = Process()
         let output = Pipe()
         let errors = Pipe()
@@ -490,14 +471,16 @@ private final class CommandJob: @unchecked Sendable {
         switch input {
         case .data:
             child.standardInput = inputPipe
-        case .file(let file):
+        case .file(let file, let offset):
             source = try FileHandle(forReadingFrom: file)
+            try source?.seek(toOffset: offset)
             child.standardInput = source
         case nil:
             child.standardInput = FileHandle.nullDevice
         }
         if let outputFile {
             destination = try FileHandle(forWritingTo: outputFile)
+            try destination?.seek(toOffset: outputOffset)
             child.standardOutput = destination
         } else {
             child.standardOutput = output

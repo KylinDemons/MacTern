@@ -31,6 +31,19 @@ struct SFTPClient: RemoteFileClient {
         try await perform { try $0.download(remote.path, to: local) }
     }
 
+    func transfer(_ job: FileTransferRequest, id: UUID, manifest: URL,
+                  progress: @escaping @Sendable (FileTransferProgress) -> Void) async throws {
+        try await perform { try $0.transfer(job, id: id, manifest: manifest, progress: progress) }
+    }
+
+    func discardTransfer(_ job: FileTransferRequest, id: UUID) async throws {
+        if job.direction == .upload {
+            try await perform { try $0.removeTransferTree(job.remoteStage(id)) }
+        } else if try FileTransferDisk.metadata(job.localStage(id)) != nil {
+            try FileManager.default.removeItem(at: job.localStage(id))
+        }
+    }
+
     func replaceContents(of remote: RemoteFile, from local: URL) async throws {
         if try await perform({ try $0.replaceContents(of: remote.path, from: local) }) { return }
         try await RemoteFileShell(host: host, ssh: ssh).replaceContents(of: remote, from: local)
@@ -74,8 +87,9 @@ private final class SFTPCancellation: @unchecked Sendable {
 private final class SFTPSession {
     private enum Message: UInt8 {
         case initialize = 1, version, open, close, read, write, openDirectory = 11, readDirectory
-        case lstat = 7, setstat = 9
-        case remove = 13, makeDirectory = 14, realPath = 16, stat = 17, rename = 18
+        case lstat = 7, fstat = 8, setstat = 9, fsetstat = 10
+        case remove = 13, makeDirectory = 14, removeDirectory = 15, realPath = 16, stat = 17, rename = 18
+        case readLink = 19, symbolicLink = 20
         case status = 101, handle, data, names, attributes
         case extended = 200, extendedReply
     }
@@ -198,7 +212,7 @@ private final class SFTPSession {
         return kinds
     }
 
-    func list(_ path: String) throws -> RemoteDirectory {
+    func list(_ path: String, lookupOwners: Bool = true) throws -> RemoteDirectory {
         let directory = try canonicalPath(path)
         var entries = try withHandle(.openDirectory, payload: { $0.add(directory) }) { handle in
             var files: [RemoteFile] = []
@@ -226,7 +240,7 @@ private final class SFTPSession {
                 }
             }
         }
-        if supportsOwnerLookup {
+        if lookupOwners && supportsOwnerLookup {
             let names = try lookupOwnerNames(Set(entries.compactMap(\.ownerID)))
             for index in entries.indices {
                 entries[index].ownerName = entries[index].ownerID.flatMap { names[$0] }
@@ -529,6 +543,304 @@ private final class SFTPSession {
 }
 
 private let invalidPacket = MacTernError(message: String(localized: "The SFTP server returned an invalid packet."))
+
+private extension SFTPSession {
+    func transfer(_ job: FileTransferRequest, id: UUID, manifest: URL,
+                  progress: @Sendable (FileTransferProgress) -> Void) throws {
+        let uploads = job.direction == .upload
+        let localStage = job.localStage(id)
+        let remoteStage = job.remoteStage(id)
+        let remoteItem = RemoteDirectory.itemPath("item", in: remoteStage)
+        let localItem = localStage.appendingPathComponent("item")
+        let receipt = manifest.appendingPathExtension("publication")
+
+        // A reconnect can occur after rename succeeded but before its response reached the client.
+        if FileManager.default.fileExists(atPath: receipt.path) {
+            let expected = try JSONDecoder().decode([FileTransferEntry].self, from: Data(contentsOf: receipt))
+            if uploads, try transferEntry(remoteItem) == nil, try transferEntry(job.remote) != nil,
+               try transferInventory(job.remote) == expected {
+                _ = try? request(.removeDirectory, payload: { $0.add(remoteStage) }, expecting: .status)
+                return
+            }
+            if !uploads, try FileTransferDisk.metadata(localItem) == nil, try FileTransferDisk.metadata(job.local) != nil,
+               try FileTransferDisk.inventory(job.local, checkCancellation: cancellation.check) == expected {
+                try? FileManager.default.removeItem(at: localStage)
+                return
+            }
+        }
+        let source = try uploads ? FileTransferDisk.inventory(job.local, checkCancellation: cancellation.check)
+                                 : transferInventory(job.remote)
+        guard let root = source.first, root.kind == (job.isDirectory ? .directory : .file) else {
+            throw FileTransferFailure.sourceChanged
+        }
+        if uploads {
+            guard try transferEntry(job.remote) == nil else { throw RemoteFileFailure.destinationExists }
+            try ensureTransferDirectory(remoteStage, privateDirectory: true)
+        } else {
+            guard try FileTransferDisk.metadata(job.local) == nil else { throw RemoteFileFailure.destinationExists }
+            try FileTransferDisk.validateDestinationNames(source, in: job.local.deletingLastPathComponent())
+            try FileTransferDisk.createDirectory(localStage, privateDirectory: true)
+        }
+
+        if FileManager.default.fileExists(atPath: manifest.path) {
+            let saved = try JSONDecoder().decode([FileTransferEntry].self, from: Data(contentsOf: manifest))
+            if saved != source {
+                guard job.isDirectory else { throw FileTransferFailure.sourceChanged }
+                let current = Dictionary(uniqueKeysWithValues: source.map { (Data($0.key.utf8), $0) })
+                for item in saved.reversed() where current[Data(item.key.utf8)] != item {
+                    try cancellation.check()
+                    if uploads {
+                        let path = item.remotePath(below: remoteItem)
+                        if let staged = try transferEntry(path) {
+                            try request(staged.kind == .directory ? .removeDirectory : .remove,
+                                        payload: { $0.add(path) }, expecting: .status)
+                        }
+                    } else {
+                        let path = item.localPath(below: localItem)
+                        if try FileTransferDisk.metadata(path) != nil { try FileManager.default.removeItem(at: path) }
+                    }
+                }
+                try JSONEncoder().encode(source).write(to: manifest, options: .atomic)
+            }
+        } else {
+            try JSONEncoder().encode(source).write(to: manifest, options: .atomic)
+        }
+
+        let total = try source.reduce(UInt64(0)) {
+            let (sum, overflow) = $0.addingReportingOverflow($1.byteCount)
+            guard !overflow else { throw FileTransferFailure.unsupportedItem }
+            return sum
+        }
+        var completed: UInt64 = 0
+        var lastUpdate: UInt64 = 0
+        for item in source {
+            try cancellation.check()
+            let local = item.localPath(below: uploads ? job.local : localItem)
+            let remote = item.remotePath(below: uploads ? remoteItem : job.remote)
+            switch item.kind {
+            case .directory:
+                if uploads { try ensureTransferDirectory(remote) }
+                else { try FileTransferDisk.createDirectory(local) }
+            case .symbolicLink:
+                guard let link = item.link else { throw invalidPacket }
+                if uploads { try transferLink(link, at: remote) }
+                else { try FileTransferDisk.createLink(link, at: local) }
+            case .file:
+                guard let version = item.version else { throw invalidPacket }
+                func update(_ bytes: UInt64) {
+                    let now = DispatchTime.now().uptimeNanoseconds
+                    if now - lastUpdate >= 250_000_000 {
+                        lastUpdate = now
+                        progress(.init(bytes: completed + bytes, total: total))
+                    }
+                }
+                if uploads { try uploadTransferFile(local, to: remote, version: version, progress: update) }
+                else { try downloadTransferFile(remote, to: local, version: version, progress: update) }
+                completed += version.size
+            }
+        }
+
+        let current = try uploads ? FileTransferDisk.inventory(job.local, checkCancellation: cancellation.check)
+                                  : transferInventory(job.remote)
+        guard current == source else { throw FileTransferFailure.sourceChanged }
+        progress(.init(bytes: total, total: total))
+        try cancellation.check()
+        if uploads {
+            guard try transferEntry(job.remote) == nil else { throw RemoteFileFailure.destinationExists }
+            let staged = try transferInventory(remoteItem)
+            guard staged.count == source.count else { throw RemoteFileFailure.destinationExists }
+            try JSONEncoder().encode(staged).write(to: receipt, options: .atomic)
+            try request(.rename, payload: { $0.add(remoteItem); $0.add(job.remote) }, expecting: .status)
+            _ = try? request(.removeDirectory, payload: { $0.add(remoteStage) }, expecting: .status, checkCancellation: false)
+        } else {
+            let staged = try FileTransferDisk.inventory(localItem, checkCancellation: cancellation.check)
+            try JSONEncoder().encode(staged).write(to: receipt, options: .atomic)
+            try FileTransferDisk.publish(localItem, to: job.local)
+            try? FileManager.default.removeItem(at: localStage)
+        }
+    }
+
+    func transferInventory(_ root: String) throws -> [FileTransferEntry] {
+        guard let first = try transferEntry(root) else { throw FileTransferFailure.sourceChanged }
+        var output: [FileTransferEntry] = []
+        var pending = [first]
+        while let item = pending.popLast() {
+            try cancellation.check()
+            output.append(item)
+            guard item.kind == .directory else { continue }
+            let folder = item.remotePath(below: root)
+            let children = try list(folder, lookupOwners: false).files.sorted { $0.name.utf8.lexicographicallyPrecedes($1.name.utf8) }
+            for child in children.reversed() {
+                let components = item.components + [child.name]
+                switch child.kind {
+                case .directory: pending.append(.init(components: components, kind: .directory))
+                case .file:
+                    guard let size = child.size else { throw invalidPacket }
+                    pending.append(.init(components: components, kind: .file, version: .init(size: size, modified: child.modified)))
+                case .symbolicLink:
+                    pending.append(.init(components: components, kind: .symbolicLink, link: try transferLinkTarget(child.path)))
+                case .other: throw FileTransferFailure.unsupportedItem
+                }
+            }
+        }
+        return output
+    }
+
+    func transferEntry(_ path: String) throws -> FileTransferEntry? {
+        do {
+            var response = try request(.lstat, payload: { $0.add(path) }, expecting: .attributes)
+            let attrs = try response.attributes()
+            switch attrs.kind {
+            case .directory: return .init(components: [], kind: .directory)
+            case .file:
+                guard let size = attrs.size else { throw invalidPacket }
+                return .init(components: [], kind: .file, version: .init(size: size, modified: attrs.modified))
+            case .symbolicLink: return .init(components: [], kind: .symbolicLink)
+            case .other: throw FileTransferFailure.unsupportedItem
+            }
+        } catch let status as SFTPStatus where status.code == 2 {
+            return nil
+        }
+    }
+
+    func ensureTransferDirectory(_ path: String, privateDirectory: Bool = false) throws {
+        if let entry = try transferEntry(path) {
+            guard entry.kind == .directory else { throw RemoteFileFailure.destinationExists }
+            return
+        }
+        try request(.makeDirectory, payload: {
+            $0.add(path)
+            $0.add(UInt32(privateDirectory ? 4 : 0))
+            if privateDirectory { $0.add(UInt32(0o700)) }
+        }, expecting: .status)
+    }
+
+    func transferLinkTarget(_ path: String) throws -> String {
+        var response = try request(.readLink, payload: { $0.add(path) }, expecting: .names)
+        guard try response.integer() == 1 else { throw invalidPacket }
+        let link = try response.string()
+        guard !link.isEmpty, !link.utf8.contains(0) else { throw invalidPacket }
+        return link
+    }
+
+    func transferLink(_ link: String, at path: String) throws {
+        if let entry = try transferEntry(path) {
+            guard entry.kind == .symbolicLink, try transferLinkTarget(path).utf8.elementsEqual(link.utf8) else {
+                throw RemoteFileFailure.destinationExists
+            }
+            return
+        }
+        // OpenSSH SFTP v3 takes the target before the name of the new link.
+        try request(.symbolicLink, payload: { $0.add(link); $0.add(path) }, expecting: .status)
+    }
+
+    func removeTransferTree(_ path: String) throws {
+        guard let entry = try transferEntry(path) else { return }
+        guard entry.kind == .directory else { throw RemoteFileFailure.destinationExists }
+        try removeTransferDirectory(path)
+    }
+
+    func removeTransferDirectory(_ path: String) throws {
+        for child in try list(path, lookupOwners: false).files {
+            if child.kind == .directory { try removeTransferDirectory(child.path) }
+            else { try request(.remove, payload: { $0.add(child.path) }, expecting: .status) }
+        }
+        try request(.removeDirectory, payload: { $0.add(path) }, expecting: .status)
+    }
+
+    func uploadTransferFile(_ local: URL, to remote: String, version: FileTransferVersion,
+                            progress: (UInt64) -> Void) throws {
+        guard try FileTransferDisk.metadata(local)?.version == version else { throw FileTransferFailure.sourceChanged }
+        let existing = try transferEntry(remote)
+        guard existing == nil || existing?.kind == .file else { throw RemoteFileFailure.destinationExists }
+        let source = try FileHandle(forReadingFrom: local)
+        defer { try? source.close() }
+        try withHandle(.open, payload: {
+            $0.add(remote); $0.add(UInt32(existing == nil ? 0x2B : 3)); $0.add(UInt32(0))
+        }) { handle in
+            var offset = existing?.byteCount ?? 0
+            if try offset > version.size || !matchesTransferPrefix(source, handle: handle, size: offset) {
+                try request(.fsetstat, payload: { $0.add(handle); $0.add(UInt32(1)); $0.add(UInt64(0)) }, expecting: .status)
+                offset = 0
+            }
+            progress(offset)
+            try source.seek(toOffset: offset)
+            while offset < version.size {
+                try cancellation.check()
+                let length = Int(min(version.size - offset, 32_768))
+                guard let chunk = try source.read(upToCount: length), !chunk.isEmpty else { throw FileTransferFailure.sourceChanged }
+                try request(.write, payload: { $0.add(handle); $0.add(offset); $0.add(chunk) }, expecting: .status)
+                offset += UInt64(chunk.count)
+                progress(offset)
+            }
+            guard try FileTransferDisk.metadata(local)?.version == version else { throw FileTransferFailure.sourceChanged }
+        }
+    }
+
+    func downloadTransferFile(_ remote: String, to local: URL, version: FileTransferVersion,
+                              progress: (UInt64) -> Void) throws {
+        let existing = try FileTransferDisk.metadata(local)
+        guard existing == nil || existing?.kind == .file else { throw RemoteFileFailure.destinationExists }
+        if existing == nil {
+            try FileTransferDisk.createPartialFile(local)
+        }
+        let target = try FileHandle(forUpdating: local)
+        defer { try? target.close() }
+        try withHandle(.open, payload: { $0.add(remote); $0.add(UInt32(1)); $0.add(UInt32(0)) }) { handle in
+            try checkTransferSource(handle, version: version)
+            var offset = existing?.byteCount ?? 0
+            if try offset > version.size || !matchesTransferPrefix(target, handle: handle, size: offset) {
+                try target.truncate(atOffset: 0)
+                offset = 0
+            }
+            progress(offset)
+            try target.seek(toOffset: offset)
+            while offset < version.size {
+                try cancellation.check()
+                let data = try readTransferChunk(handle, at: offset, length: UInt32(min(32_768, version.size - offset)))
+                try target.write(contentsOf: data)
+                offset += UInt64(data.count)
+                progress(offset)
+            }
+            try checkTransferSource(handle, version: version)
+            try target.synchronize()
+        }
+    }
+
+    func checkTransferSource(_ handle: Data, version: FileTransferVersion) throws {
+        var response = try request(.fstat, payload: { $0.add(handle) }, expecting: .attributes)
+        let current = try response.attributes()
+        guard current.kind == .file, current.size == version.size, current.modified == version.modified else {
+            throw FileTransferFailure.sourceChanged
+        }
+    }
+
+    func readTransferChunk(_ handle: Data, at offset: UInt64, length: UInt32) throws -> Data {
+        do {
+            var response = try request(.read, payload: { $0.add(handle); $0.add(offset); $0.add(length) }, expecting: .data)
+            let chunk = try response.blob()
+            guard !chunk.isEmpty, chunk.count <= length else { throw invalidPacket }
+            return chunk
+        } catch let status as SFTPStatus where status.code == 1 {
+            throw FileTransferFailure.sourceChanged
+        }
+    }
+
+    func matchesTransferPrefix(_ local: FileHandle, handle: Data, size: UInt64) throws -> Bool {
+        guard size > 0 else { return true }
+        let length = min(size, 32_768)
+        for start in size > length ? [0, size - length] : [0] {
+            try local.seek(toOffset: start)
+            var offset = start
+            while offset < start + length {
+                let bytes = try readTransferChunk(handle, at: offset, length: UInt32(start + length - offset))
+                guard try local.read(upToCount: bytes.count) == bytes else { return false }
+                offset += UInt64(bytes.count)
+            }
+        }
+        return true
+    }
+}
 
 private struct SFTPStatus: LocalizedError {
     let code: UInt32

@@ -4,22 +4,182 @@
     " " : {
 
     },
-    "YAML error on line %lld, column %lld (%@)." : {
+    "A transfer to this location already exists in File Tasks." : {
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "YAML 第 %lld 行第 %lld 列有误（%@）。"
+            "value" : "「文件任务」中已有传输到此位置的任务。"
           }
         }
       }
     },
-    "YAML Indentation" : {
+    "Cleaning Up…" : {
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "YAML 缩进"
+            "value" : "正在清理…"
+          }
+        }
+      }
+    },
+    "Download Packed…" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "打包下载…"
+          }
+        }
+      }
+    },
+    "Switch to the permission mode used to start this transfer." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "请切换到此任务开始时使用的权限模式。"
+          }
+        }
+      }
+    },
+    "Pause Transfer" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "暂停"
+          }
+        }
+      }
+    },
+    "Paused" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "已暂停"
+          }
+        }
+      }
+    },
+    "Restart Transfer" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "重新开始"
+          }
+        }
+      }
+    },
+    "Resume Transfer" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "继续传输"
+          }
+        }
+      }
+    },
+    "Save as TAR.GZ…" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "存为 TAR.GZ…"
+          }
+        }
+      }
+    },
+    "Save as TAR…" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "存为 TAR…"
+          }
+        }
+      }
+    },
+    "TAR · Extract After Download" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "TAR · 下载后解包"
+          }
+        }
+      }
+    },
+    "TAR.GZ · Extract After Download" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "TAR.GZ · 下载后解包"
+          }
+        }
+      }
+    },
+    "The transfer source changed. Start the transfer again." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "源文件或目录已发生变化，请重新开始传输。"
+          }
+        }
+      }
+    },
+    "This item cannot be transferred." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "无法传输此项目。"
+          }
+        }
+      }
+    },
+    "Transfer Progress" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "传输进度"
+          }
+        }
+      }
+    },
+    "Transferring…" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "正在传输…"
+          }
+        }
+      }
+    },
+    "Upload Folder as TAR.GZ…" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "压缩为 TAR.GZ 上传…"
+          }
+        }
+      }
+    },
+    "Upload Folder as TAR…" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "打包为 TAR 上传…"
           }
         }
       }
@@ -280,16 +440,6 @@
         }
       }
     },
-    "%@/s" : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%@/秒"
-          }
-        }
-      }
-    },
     "%@: %@ has no equivalent in the output." : {
       "localizations" : {
         "zh-Hans" : {
@@ -346,6 +496,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "%@ 所在的 Compose 服务存在循环依赖。"
+          }
+        }
+      }
+    },
+    "%@/s" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@/秒"
           }
         }
       }
@@ -522,6 +682,16 @@
         }
       }
     },
+    "%lld of %lld processed" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "已处理 %lld 项，共 %lld 项"
+          }
+        }
+      }
+    },
     "%lld open" : {
       "localizations" : {
         "zh-Hans" : {
@@ -576,6 +746,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "%lld 个进程"
+          }
+        }
+      }
+    },
+    "%lld selected" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "已选中 %lld 项"
           }
         }
       }
@@ -685,6 +865,16 @@
     },
     "A" : {
       "shouldTranslate" : false
+    },
+    "A command required for this archive is missing." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "远端缺少处理此压缩包所需的命令。"
+          }
+        }
+      }
     },
     "A file already exists at that location. Choose a new name." : {
       "localizations" : {
@@ -926,6 +1116,16 @@
         }
       }
     },
+    "And %lld more failed items." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "另有 %lld 项失败。"
+          }
+        }
+      }
+    },
     "Animate Large Cursor Movements" : {
       "localizations" : {
         "zh-Hans" : {
@@ -1012,6 +1212,26 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "架构"
+          }
+        }
+      }
+    },
+    "Archive" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "归档"
+          }
+        }
+      }
+    },
+    "Archive Name" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "压缩包名称"
           }
         }
       }
@@ -1611,6 +1831,16 @@
         }
       }
     },
+    "Choose a destination outside the folder being compressed." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "请选择待压缩文件夹之外的保存位置。"
+          }
+        }
+      }
+    },
     "Choose a different location. The manifest would replace a file that was checksummed." : {
       "localizations" : {
         "zh-Hans" : {
@@ -1862,12 +2092,12 @@
         }
       }
     },
-    "Compose YAML" : {
+    "Completed %lld of %lld items." : {
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Compose YAML"
+            "value" : "已完成 %lld 项，共 %lld 项。"
           }
         }
       }
@@ -1882,6 +2112,16 @@
         }
       }
     },
+    "Compose YAML" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Compose YAML"
+          }
+        }
+      }
+    },
     "Composition" : {
       "localizations" : {
         "zh-Hans" : {
@@ -1892,12 +2132,63 @@
         }
       }
     },
+    "Compress" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "压缩"
+          }
+        }
+      }
+    },
+    "Compress…" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "压缩…"
+          }
+        }
+      }
+    },
     "Compressed" : {
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "已压缩"
+          }
+        }
+      }
+    },
+    "Compressing remote item…" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "正在压缩远端项目…"
+          }
+        }
+      }
+    },
+    "Compression Level" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "压缩级别"
+          }
+        }
+      }
+    },
+    "Compression Method" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "压缩方式"
           }
         }
       }
@@ -2301,6 +2592,16 @@
         }
       }
     },
+    "Copy Fingerprint" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "复制指纹信息"
+          }
+        }
+      }
+    },
     "Copy Log" : {
       "localizations" : {
         "zh-Hans" : {
@@ -2322,6 +2623,16 @@
       }
     },
     "Copy Path" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "复制路径"
+          }
+        }
+      }
+    },
+    "Copy Paths" : {
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
@@ -2431,6 +2742,16 @@
         }
       }
     },
+    "Could not prepare SSH host key verification." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "无法准备 SSH 主机指纹校验。"
+          }
+        }
+      }
+    },
     "Could not prepare the shared SSH connection." : {
       "localizations" : {
         "zh-Hans" : {
@@ -2467,6 +2788,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "无法读取串口设置"
+          }
+        }
+      }
+    },
+    "Could not read the remote file task status." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "无法读取远端文件任务状态。"
           }
         }
       }
@@ -2661,6 +2992,16 @@
         }
       }
     },
+    "Create a Folder for Each Archive" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "为每个压缩包创建文件夹"
+          }
+        }
+      }
+    },
     "Creating “%@”…" : {
       "localizations" : {
         "zh-Hans" : {
@@ -2802,7 +3143,44 @@
       }
     },
     "Delete" : {
-
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "删除"
+          }
+        }
+      }
+    },
+    "Delete All Fingerprints" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "删除全部指纹"
+          }
+        }
+      }
+    },
+    "Delete All Fingerprints…" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "删除全部指纹…"
+          }
+        }
+      }
+    },
+    "Delete All Saved Host Fingerprints?" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "删除全部已保存的主机指纹？"
+          }
+        }
+      }
     },
     "Delete Encrypted Credential Vault?" : {
       "localizations" : {
@@ -2820,6 +3198,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "删除加密保险库…"
+          }
+        }
+      }
+    },
+    "Delete Fingerprint" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "删除指纹"
           }
         }
       }
@@ -2860,6 +3248,26 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "删除远程项目？"
+          }
+        }
+      }
+    },
+    "Delete Remote Items?" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "删除远端项目？"
+          }
+        }
+      }
+    },
+    "Delete This Host Fingerprint?" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "删除此主机指纹？"
           }
         }
       }
@@ -2910,6 +3318,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "桌面环境"
+          }
+        }
+      }
+    },
+    "Destination Folder" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "目标文件夹"
           }
         }
       }
@@ -3596,12 +4014,32 @@
         }
       }
     },
+    "Enter the absolute path of an existing folder on the remote host." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "请输入远端主机上现有文件夹的绝对路径。"
+          }
+        }
+      }
+    },
     "Enter the master password to use your saved connection credentials." : {
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "输入主密码后即可使用已保存的连接凭据。"
+          }
+        }
+      }
+    },
+    "Enter the permissions to apply to all selected items." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "请输入要应用到所有选中项目的权限。"
           }
         }
       }
@@ -3652,6 +4090,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "预计剩余寿命"
+          }
+        }
+      }
+    },
+    "Estimated Task Progress" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "任务估算进度"
           }
         }
       }
@@ -3776,6 +4224,47 @@
         }
       }
     },
+    "Extract" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "解压"
+          }
+        }
+      }
+    },
+    "Extract into a New Folder" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "解压到新文件夹"
+          }
+        }
+      }
+    },
+    "Extract…" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "解压…"
+          }
+        }
+      }
+    },
+    "Extracting remote archive…" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "正在解压远端压缩包…"
+          }
+        }
+      }
+    },
     "Fade In" : {
       "localizations" : {
         "zh-Hans" : {
@@ -3822,6 +4311,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "风扇"
+          }
+        }
+      }
+    },
+    "Fast Compression" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "快速压缩"
           }
         }
       }
@@ -3936,6 +4435,16 @@
         }
       }
     },
+    "File Tasks" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "文件任务"
+          }
+        }
+      }
+    },
     "Files" : {
       "localizations" : {
         "zh-Hans" : {
@@ -4002,6 +4511,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "固件与安全"
+          }
+        }
+      }
+    },
+    "Folder Name" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "文件夹名称"
           }
         }
       }
@@ -4077,7 +4596,6 @@
       }
     },
     "Format" : {
-      "extractionState" : "stale",
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
@@ -4624,6 +5142,16 @@
         }
       }
     },
+    "Keep Both" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "保留两者"
+          }
+        }
+      }
+    },
     "Kernel Boot Option Requests IOMMU Off" : {
       "localizations" : {
         "zh-Hans" : {
@@ -5072,6 +5600,16 @@
         }
       }
     },
+    "MacTern uses its own saved fingerprints to verify SSH hosts. Deleted fingerprints must be verified again on the next connection." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "MacTern 使用自己保存的指纹验证 SSH 主机。删除指纹后，下次连接时需要重新确认。"
+          }
+        }
+      }
+    },
     "MacTern will move your credentials to macOS Keychain and delete the previous unencrypted copy." : {
       "localizations" : {
         "zh-Hans" : {
@@ -5395,6 +5933,16 @@
         }
       }
     },
+    "Move" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "移动"
+          }
+        }
+      }
+    },
     "Move Credentials" : {
       "localizations" : {
         "zh-Hans" : {
@@ -5425,12 +5973,43 @@
         }
       }
     },
+    "Move Remote Items" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "移动远端项目"
+          }
+        }
+      }
+    },
     "Move up" : {
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "上移"
+          }
+        }
+      }
+    },
+    "Move…" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "移动…"
+          }
+        }
+      }
+    },
+    "Moving remote item…" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "正在移动远端项目…"
           }
         }
       }
@@ -5451,6 +6030,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "名称"
+          }
+        }
+      }
+    },
+    "Name Conflicts" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "遇到同名项目时"
           }
         }
       }
@@ -5676,6 +6265,16 @@
         }
       }
     },
+    "No file tasks yet." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "暂无文件任务。"
+          }
+        }
+      }
+    },
     "No Files Found" : {
       "localizations" : {
         "zh-Hans" : {
@@ -5752,6 +6351,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "未检测到物理网络接口"
+          }
+        }
+      }
+    },
+    "No saved host fingerprints." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "暂无已保存的主机指纹。"
           }
         }
       }
@@ -6296,6 +6905,7 @@
       }
     },
     "Pasting remote item…" : {
+      "extractionState" : "stale",
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
@@ -6361,6 +6971,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "要从远程主机永久删除“%@”及其内容吗？"
+          }
+        }
+      }
+    },
+    "Permanently delete %lld selected items and their contents from the remote host?" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "要从远端主机永久删除选中的 %lld 个项目及其内容吗？"
           }
         }
       }
@@ -6521,6 +7141,26 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "正在准备连接到 %@…"
+          }
+        }
+      }
+    },
+    "Preparing…" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "正在准备…"
+          }
+        }
+      }
+    },
+    "Preserve Modification Dates" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "保留修改时间"
           }
         }
       }
@@ -7256,6 +7896,16 @@
         }
       }
     },
+    "Saved Host Fingerprints" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "已保存的主机指纹"
+          }
+        }
+      }
+    },
     "Saved in Keychain" : {
       "localizations" : {
         "zh-Hans" : {
@@ -7859,6 +8509,16 @@
         }
       }
     },
+    "Standard Compression" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "标准压缩"
+          }
+        }
+      }
+    },
     "Start an X11 app in a new SSH terminal to open its window in MacTern. The server must allow X11 forwarding." : {
       "localizations" : {
         "zh-Hans" : {
@@ -7929,6 +8589,16 @@
         }
       }
     },
+    "Stop Extraction" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "停止解压"
+          }
+        }
+      }
+    },
     "Stop Scan" : {
       "localizations" : {
         "zh-Hans" : {
@@ -7945,6 +8615,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "停止检测"
+          }
+        }
+      }
+    },
+    "Store Only" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "仅打包，不压缩"
           }
         }
       }
@@ -8236,6 +8916,16 @@
         }
       }
     },
+    "The archive contains unsupported file types." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "压缩包中含有不支持的文件类型。"
+          }
+        }
+      }
+    },
     "The checksum file contains no checksums." : {
       "localizations" : {
         "zh-Hans" : {
@@ -8487,12 +9177,42 @@
         }
       }
     },
+    "The remote host could not confirm this task." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "远端主机未能确认此任务。"
+          }
+        }
+      }
+    },
+    "The remote host needs the “%@” command for this archive." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "处理此压缩包需要远端主机安装“%@”命令。"
+          }
+        }
+      }
+    },
     "The remote host rejected the sudo password." : {
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "远程主机拒绝了 sudo 密码，请检查密码是否正确。"
+          }
+        }
+      }
+    },
+    "The remote item changed. Refresh the folder and try again." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "远端项目已变化，请刷新文件夹后重试。"
           }
         }
       }
@@ -8533,6 +9253,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "远程 sudo 策略未要求输入密码，无法验证所保存的密码。"
+          }
+        }
+      }
+    },
+    "The remote task ended before all items were processed." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "远端任务提前结束，部分项目尚未处理。"
           }
         }
       }
@@ -8927,16 +9657,6 @@
         }
       }
     },
-    "This profile now uses a custom OpenSSH host key provider." : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "此连接现已使用自定义 OpenSSH 主机密钥提供程序。"
-          }
-        }
-      }
-    },
     "This removes the saved profile and closes its open terminal sessions." : {
       "localizations" : {
         "zh-Hans" : {
@@ -9272,6 +9992,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "当前 CPU 配置下不可用"
+          }
+        }
+      }
+    },
+    "Uncompressed" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "不压缩"
           }
         }
       }
@@ -9868,6 +10598,16 @@
         }
       }
     },
+    "Waiting for SSH" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "等待 SSH 连接"
+          }
+        }
+      }
+    },
     "Warning" : {
       "localizations" : {
         "zh-Hans" : {
@@ -10034,6 +10774,36 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "小米 MiWiFi"
+          }
+        }
+      }
+    },
+    "YAML error on line %lld, column %lld (%@)." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "YAML 第 %lld 行第 %lld 列有误（%@）。"
+          }
+        }
+      }
+    },
+    "YAML Indentation" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "YAML 缩进"
+          }
+        }
+      }
+    },
+    "You’ll be asked to verify the affected host fingerprints the next time you establish an SSH connection." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "下次建立 SSH 连接时，需要重新确认受影响的主机指纹。"
           }
         }
       }

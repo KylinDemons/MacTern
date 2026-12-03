@@ -13,7 +13,7 @@ struct FileOwnershipEditor: View {
         var missingMessage: LocalizedStringKey { self == .owner ? "User does not exist." : "Group does not exist." }
     }
 
-    let file: RemoteFile
+    let selection: FileSelection
     let shell: RemoteFileShell
     let administratorEnabled: Bool
     let apply: (RemoteOwnershipChange, Bool) -> Void
@@ -58,11 +58,11 @@ struct FileOwnershipEditor: View {
         VStack(alignment: .leading, spacing: 16) {
             VStack(alignment: .leading, spacing: 4) {
                 Text("Change Owner").font(.headline)
-                Text(verbatim: file.name)
+                Text(verbatim: selection.summary)
                     .foregroundStyle(.secondary)
                     .lineLimit(1)
                     .truncationMode(.middle)
-                    .help(file.name)
+                    .help(selection.summary)
             }
 
             Picker("Ownership Input", selection: $mode) {
@@ -76,7 +76,7 @@ struct FileOwnershipEditor: View {
             ownershipField(.group)
 
             HStack(spacing: 8) {
-                if file.kind == .directory {
+                if selection.containsDirectory {
                     Toggle("Recursive", isOn: $recursively)
                         .toggleStyle(.checkbox)
                         .help("Also change the ownership of all contents. Symbolic links are skipped.")
@@ -188,6 +188,7 @@ struct FileOwnershipEditor: View {
     }
 
     private func currentValue(for field: Field) -> String? {
+        guard let file = selection.singleFile else { return nil }
         let id = field == .owner ? file.ownerID : file.groupID
         if mode == .names {
             if field == .owner, let name = file.ownerName { return name }

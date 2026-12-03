@@ -29,6 +29,47 @@ struct SSHHostKey: Codable, Equatable, Sendable {
     }
 
     fileprivate var knownHostsEntry: String { "\(destination) \(type) \(publicKey.base64EncodedString())" }
+
+    fileprivate static func presentedHostKey(destination: String, type: String, key: String) -> SSHHostKey? {
+        guard let presented = SSHHostKey(destination: destination, type: type, key: key) else { return nil }
+        let suffix = "-cert-v01@openssh.com"
+        guard type.hasSuffix(suffix) else { return presented }
+
+        // Pin the certificate's public key. OpenSSH uses it when no host CA is configured.
+        let baseType = String(type.dropLast(suffix.count))
+        let fieldCount: Int
+        let keyType: String
+        switch baseType {
+        case "ssh-ed25519": (keyType, fieldCount) = (baseType, 1)
+        case "ssh-rsa", "ecdsa-sha2-nistp256", "ecdsa-sha2-nistp384", "ecdsa-sha2-nistp521":
+            (keyType, fieldCount) = (baseType, 2)
+        case "ssh-dss": (keyType, fieldCount) = (baseType, 4)
+        case "ssh-mldsa44-ed25519": (keyType, fieldCount) = (baseType + "@openssh.com", 1)
+        case "sk-ssh-ed25519": (keyType, fieldCount) = (baseType + "@openssh.com", 2)
+        case "sk-ecdsa-sha2-nistp256": (keyType, fieldCount) = (baseType + "@openssh.com", 3)
+        default: return nil
+        }
+        let certificate = presented.publicKey
+        var offset = 0
+        func readField() -> Data.SubSequence? {
+            guard certificate.count - offset >= 4 else { return nil }
+            let length = certificate[offset..<(offset + 4)].reduce(0) { ($0 << 8) | Int($1) }
+            offset += 4
+            guard length <= certificate.count - offset else { return nil }
+            defer { offset += length }
+            return certificate[offset..<(offset + length)]
+        }
+        guard let encodedType = readField(), encodedType.elementsEqual(type.utf8), readField() != nil else { return nil }
+        let fieldsStart = offset
+        for _ in 0..<fieldCount {
+            guard readField() != nil else { return nil }
+        }
+        var length = UInt32(keyType.utf8.count).bigEndian
+        var plainKey = withUnsafeBytes(of: &length) { Data($0) }
+        plainKey.append(contentsOf: keyType.utf8)
+        plainKey.append(contentsOf: certificate[fieldsStart..<offset])
+        return SSHHostKey(destination: destination, type: keyType, key: plainKey.base64EncodedString())
+    }
 }
 
 struct SSHHostKeyChallenge: Sendable {
@@ -68,16 +109,16 @@ enum SSHDiagnosticEvent: Sendable {
 
 final class SSHDiagnosticAttempt: @unchecked Sendable {
     private static let helperArgument = "--ssh-host-key-check"
-    private let trusted: [SSHHostKey]
+    private let trustPolicy: SSHHostTrustPolicy
     private let approved: SSHHostKey?
     private let events: AsyncStream<SSHDiagnosticEvent>.Continuation
 
     // Only the inspection task prepares or reads these files, on either side of the ssh process.
     private var directory: URL?
 
-    init(trusted: [SSHHostKey], approved: SSHHostKey?,
+    init(trustPolicy: SSHHostTrustPolicy, approved: SSHHostKey?,
          events: AsyncStream<SSHDiagnosticEvent>.Continuation) {
-        self.trusted = trusted
+        self.trustPolicy = trustPolicy
         self.approved = approved
         self.events = events
     }
@@ -88,77 +129,37 @@ final class SSHDiagnosticAttempt: @unchecked Sendable {
 
     func credential(_ request: SSHCredentialRequest) { events.yield(.credential(request)) }
 
-    var arguments: [String] {
-        // With -v, a detached control master keeps the diagnostics pipe open.
-        var arguments = ["-o", "LogLevel=DEBUG2", "-o", "StrictHostKeyChecking=yes", "-o", "NoHostAuthenticationForProxyCommand=no",
-                         "-o", "VerifyHostKeyDNS=no", "-o", "UpdateHostKeys=no", "-o", "FingerprintHash=sha256"]
-        if let directory, let executable = Bundle.main.executablePath {
-            func quote(_ path: String) -> String {
-                "\"" + path.replacingOccurrences(of: "\\", with: "\\\\").replacingOccurrences(of: "\"", with: "\\\"") + "\""
-            }
-            let path = directory.path.replacingOccurrences(of: "%", with: "%%")
-            arguments += ["-o", "KnownHostsCommand=\(quote(executable)) \(Self.helperArgument) \(quote(path)) %I %H %t %K"]
-        }
-        return arguments
-    }
-
-    func prepareHostKeys(in parent: URL, usingOpenSSHProvider: Bool) throws {
-        if usingOpenSSHProvider {
-            guard trusted.isEmpty, approved == nil else {
-                throw MacTernError(message: String(localized: "This profile now uses a custom OpenSSH host key provider."))
-            }
-            return
+    func connectionArguments(in parent: URL) throws -> [String] {
+        guard let executable = Bundle.main.executablePath else {
+            throw MacTernError(message: String(localized: "Could not prepare SSH host key verification."))
         }
         let directory = parent.appendingPathComponent("k-\(UUID().uuidString)", isDirectory: true)
         try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: false,
                                                 attributes: [.posixPermissions: 0o700])
         self.directory = directory
-        try JSONEncoder().encode(trusted).write(to: directory.appendingPathComponent("trusted"), options: .atomic)
+        try JSONEncoder().encode(trustPolicy).write(to: directory.appendingPathComponent("trust"), options: .atomic)
         if let approved {
             try JSONEncoder().encode(approved).write(to: directory.appendingPathComponent("approved"), options: .atomic)
         }
+
+        func quote(_ path: String) -> String {
+            "\"" + path.replacingOccurrences(of: "%", with: "%%")
+                .replacingOccurrences(of: "\\", with: "\\\\").replacingOccurrences(of: "\"", with: "\\\"") + "\""
+        }
+        // CLI options take precedence over trust settings from ssh_config.
+        return ["-o", "LogLevel=DEBUG2", "-o", "StrictHostKeyChecking=yes",
+                "-o", "NoHostAuthenticationForLocalhost=no", "-o", "NoHostAuthenticationForProxyCommand=no",
+                "-o", "UserKnownHostsFile=none", "-o", "GlobalKnownHostsFile=none", "-o", "CheckHostIP=no",
+                "-o", "VerifyHostKeyDNS=no", "-o", "UpdateHostKeys=no", "-o", "FingerprintHash=sha256",
+                "-o", "KnownHostsCommand=\(quote(executable)) \(Self.helperArgument) \(quote(directory.path)) %I %H %t %K"]
     }
 
     func challenge(from output: CommandOutput) -> SSHHostKeyChallenge? {
         guard output.status != 0, let directory,
               let current = Self.read(SSHHostKey.self, in: directory, named: "candidate") else { return nil }
-        let log = String(decoding: output.stderr, as: UTF8.self)
-        if let expected = approved ?? trusted.first(where: { $0.destination == current.destination }),
-           expected != current {
-            return SSHHostKeyChallenge(current: current, previous: expected, changed: true)
-        }
-        let keyExchange = log.range(of: "debug1: Server host key:", options: .backwards)
-            ?? log.range(of: "debug1: Server host certificate:", options: .backwards)
-        // A jump host can authenticate before the destination's key exchange starts.
-        guard approved == nil, let keyExchange else { return nil }
-        let verification = log[keyExchange.upperBound...]
-        guard verification.contains("Host key verification failed."),
-              !verification.contains("REVOKED HOST KEY DETECTED"),
-              !verification.contains("Authenticated to ") else { return nil }
-        if verification.contains("Host key for \(current.destination) has changed and you have requested strict checking.") {
-            return SSHHostKeyChallenge(current: current, previous: Self.offendingKey(in: verification, for: current.destination),
-                                       changed: true)
-        }
-        guard verification.contains("is known for \(current.destination) and you have requested strict checking.") else { return nil }
-        return SSHHostKeyChallenge(current: current, previous: nil, changed: false)
-    }
-
-    private static func offendingKey(in log: Substring, for destination: String) -> SSHHostKey? {
-        for line in log.split(whereSeparator: \.isNewline) where line.hasPrefix("Offending ") {
-            guard let location = line.range(of: " key in "), let colon = line.lastIndex(of: ":"),
-                  location.upperBound < colon, let number = Int(line[line.index(after: colon)...]), number > 0 else { continue }
-            let path = String(line[location.upperBound..<colon])
-            guard path.hasPrefix("/"), let bytes = FileManager.default.contents(atPath: path), bytes.count <= 8_388_608 else {
-                continue
-            }
-            let rows = String(decoding: bytes, as: UTF8.self).split(separator: "\n", omittingEmptySubsequences: false)
-            guard number <= rows.count else { continue }
-            let parts = rows[number - 1].split(whereSeparator: \.isWhitespace)
-            if parts.count >= 3, let key = SSHHostKey(destination: destination, type: String(parts[1]), key: String(parts[2])) {
-                return key
-            }
-        }
-        return nil
+        let expected = approved ?? trustPolicy.keys.first { $0.destination == current.destination }
+        guard expected != current else { return nil }
+        return SSHHostKeyChallenge(current: current, previous: expected, changed: expected != nil)
     }
 
     static func runHelperIfRequested(_ arguments: ArraySlice<String>) {
@@ -169,27 +170,26 @@ final class SSHDiagnosticAttempt: @unchecked Sendable {
         let reason = args[2]
         let destination = args[3]
         let approved = read(SSHHostKey.self, in: directory, named: "approved")
-        let trusted = read([SSHHostKey].self, in: directory, named: "trusted") ?? []
+        guard let trustPolicy = read(SSHHostTrustPolicy.self, in: directory, named: "trust") else {
+            exit(EXIT_FAILURE)
+        }
         let expected = approved.flatMap { $0.destination == destination ? $0 : nil }
-            ?? trusted.first { $0.destination == destination }
+            ?? trustPolicy.keys.first { $0.destination == destination }
         if reason == "ORDER" {
             if let expected { print(expected.knownHostsEntry) }
             exit(EXIT_SUCCESS)
         }
-        // OpenSSH checks addresses separately when CheckHostIP is enabled.
         guard reason == "HOSTNAME" else { exit(EXIT_SUCCESS) }
-        // Let OpenSSH validate signed host certificates using its configured CAs.
-        if args[4].contains("-cert-") {
-            exit(expected == nil && approved == nil ? EXIT_SUCCESS : EXIT_FAILURE)
+        guard let key = SSHHostKey.presentedHostKey(destination: destination, type: args[4], key: args[5]) else {
+            exit(EXIT_FAILURE)
         }
-        guard let key = SSHHostKey(destination: destination, type: args[4], key: args[5]) else { exit(EXIT_FAILURE) }
         do {
             try JSONEncoder().encode(key).write(to: directory.appendingPathComponent("candidate"), options: .atomic)
         } catch {
             exit(EXIT_FAILURE)
         }
-        guard let expected else { exit(approved == nil ? EXIT_SUCCESS : EXIT_FAILURE) }
-        guard expected == key else { exit(EXIT_FAILURE) }
+        // OpenSSH stops before user authentication when the helper rejects a key.
+        guard let expected, expected == key else { exit(EXIT_FAILURE) }
         print(expected.knownHostsEntry)
         exit(EXIT_SUCCESS)
     }

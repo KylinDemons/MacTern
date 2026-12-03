@@ -1,11 +1,37 @@
 import AppKit
 import SwiftUI
 
+struct FileSelection: Identifiable {
+    let files: [RemoteFile]
+
+    var id: [String] { files.map(\.id) }
+    var singleFile: RemoteFile? { files.count == 1 ? files.first : nil }
+    var containsDirectory: Bool { files.contains { $0.kind == .directory } }
+    var summary: String { singleFile?.name ?? String(localized: "\(files.count) selected") }
+}
+
 struct FileWorkspace: View {
     private struct Access {
         let client: any RemoteFileClient
         let shell: RemoteFileShell
         let readsSFTP: Bool
+    }
+
+    private struct BatchFailure: LocalizedError {
+        let completed: Int
+        let total: Int
+        let failures: [(file: RemoteFile, error: Error)]
+
+        var errorDescription: String? {
+            var lines = [String(localized: "Completed \(completed) of \(total) items.")]
+            for failure in failures.prefix(5) {
+                lines.append(failure.file.name + " — " + failure.error.localizedDescription)
+            }
+            if failures.count > 5 {
+                lines.append(String(localized: "And \(failures.count - 5) more failed items."))
+            }
+            return lines.joined(separator: "\n")
+        }
     }
 
     private let host: HostProfile
@@ -22,7 +48,7 @@ struct FileWorkspace: View {
     @State private var listingID = UUID()
     @State private var sftpLinkTargetKinds: [String: RemoteFile.LinkTargetKind]?
     @State private var address = "."
-    @State private var selectedPath: String?
+    @State private var selectedPaths: Set<String> = []
     @State private var issue: String?
     @State private var sftpReadIssue: String?
     @State private var operation: Task<Void, Never>?
@@ -31,16 +57,22 @@ struct FileWorkspace: View {
     @State private var confirmsAdministrator = false
     @State private var visible = false
     @State private var operationFailure: String?
-    @State private var clipboard: (file: RemoteFile, move: Bool)?
+    @State private var clipboard: (files: [RemoteFile], move: Bool)?
+    @State private var cutTask: UUID?
+    @State private var showsFileTasks = false
     @State private var newItemKind: RemoteCreationKind?
     @State private var newItemName = ""
     @State private var renameFile: RemoteFile?
     @State private var renameValue = ""
-    @State private var permissionsFile: RemoteFile?
-    @State private var permissionChange: (file: RemoteFile, permissions: RemoteFilePermissions, recursively: Bool)?
-    @State private var ownershipFile: RemoteFile?
-    @State private var ownershipChange: (file: RemoteFile, ownership: RemoteOwnershipChange, recursively: Bool)?
-    @State private var pendingDelete: RemoteFile?
+    @State private var permissionsSelection: FileSelection?
+    @State private var permissionChange: (selection: FileSelection, permissions: RemoteFilePermissions, recursively: Bool)?
+    @State private var ownershipSelection: FileSelection?
+    @State private var ownershipChange: (selection: FileSelection, ownership: RemoteOwnershipChange, recursively: Bool)?
+    @State private var archiveRequest: FileArchiveRequest?
+    @State private var archiveChange: (request: FileArchiveRequest, action: FileArchiveAction)?
+    @State private var pendingDelete: FileSelection?
+    @State private var pendingMove: FileSelection?
+    @State private var moveDestination = ""
 
     init(host: HostProfile, workspace: WorkspaceModel, iconStyle: FileIconStyle) {
         self.host = host
@@ -62,8 +94,9 @@ struct FileWorkspace: View {
                       readsSFTP: !administratorEnabled && fileProtocol == .sftp)
     }
 
-    private var selection: RemoteFile? {
-        directory?.files.first(where: { $0.path == selectedPath })
+    private var singleSelection: RemoteFile? {
+        guard selectedPaths.count == 1, let path = selectedPaths.first else { return nil }
+        return directory?.files.first(where: { $0.path == path })
     }
 
     private var isConnected: Bool { workspace.sshConnection(for: host).isConnected }
@@ -73,13 +106,22 @@ struct FileWorkspace: View {
             if isConnected {
                 browser
             } else {
-                ContentUnavailableView {
-                    Label("Files", systemImage: WorkspaceSection.files.icon)
-                } description: {
-                    Text("Manage host files")
-                } actions: {
-                    Button("Connect") { workspace.connectSSH(for: host) }
-                        .workspaceButtonStyle(prominent: true)
+                VStack(spacing: 0) {
+                    ContentUnavailableView {
+                        Label("Files", systemImage: WorkspaceSection.files.icon)
+                    } description: {
+                        Text("Manage host files")
+                    } actions: {
+                        Button("Connect") { workspace.connectSSH(for: host) }
+                            .workspaceButtonStyle(prominent: true)
+                    }
+                    .frame(maxWidth: .infinity, maxHeight: .infinity)
+                    HStack {
+                        fileTasksButton
+                        Spacer()
+                    }
+                    .padding(.horizontal, 15)
+                    .frame(height: 38)
                 }
             }
         }
@@ -100,6 +142,16 @@ struct FileWorkspace: View {
             administratorEnabled = false
             operation?.cancel()
         }
+        .task(id: isConnected) {
+            guard isConnected else { return }
+            let shell = RemoteFileShell(host: host, ssh: ssh)
+            while !Task.isCancelled {
+                if await workspace.fileTasks.poll(using: shell), !Task.isCancelled {
+                    refreshWhenIdle(address)
+                }
+                try? await Task.sleep(for: .seconds(2))
+            }
+        }
     }
 
     private var browser: some View {
@@ -107,7 +159,7 @@ struct FileWorkspace: View {
         let files = directory?.files(sortedBy: sort, includingHidden: showsHiddenFiles) ?? []
         let hasOnlyHiddenItems = directory?.files.isEmpty == false && files.isEmpty
         return VStack(spacing: 0) {
-            fileToolbar
+            fileToolbar(visibleCount: files.count)
 
             if let issue {
                 HStack(alignment: .top, spacing: 8) {
@@ -163,18 +215,13 @@ struct FileWorkspace: View {
             }
 
             HStack(spacing: 8) {
+                fileTasksButton
                 if operation != nil {
                     ProgressView().controlSize(.small)
                     Text(activity).lineLimit(1)
                     Button("Cancel") { operation?.cancel() }
                         .workspaceButtonStyle()
                         .controlSize(.small)
-                } else {
-                    if directory != nil, sftpReadIssue == nil {
-                        Text("\(files.count) items")
-                    } else {
-                        Text(verbatim: fileProtocol.title)
-                    }
                 }
                 Spacer()
                 creationButtons
@@ -186,15 +233,20 @@ struct FileWorkspace: View {
             .padding(.horizontal, 15)
             .frame(height: 38)
         }
-        .sheet(item: $permissionsFile, onDismiss: applyPermissionChange) { file in
-            FilePermissionsEditor(file: file) { permissions, recursively in
-                permissionChange = (file, permissions, recursively)
+        .sheet(item: $permissionsSelection, onDismiss: applyPermissionChange) { selection in
+            FilePermissionsEditor(selection: selection) { permissions, recursively in
+                permissionChange = (selection, permissions, recursively)
             }
         }
-        .sheet(item: $ownershipFile, onDismiss: applyOwnershipChange) { file in
-            FileOwnershipEditor(file: file, shell: RemoteFileShell(host: host, ssh: ssh),
+        .sheet(item: $ownershipSelection, onDismiss: applyOwnershipChange) { selection in
+            FileOwnershipEditor(selection: selection, shell: RemoteFileShell(host: host, ssh: ssh),
                                 administratorEnabled: administratorEnabled) { ownership, recursively in
-                ownershipChange = (file, ownership, recursively)
+                ownershipChange = (selection, ownership, recursively)
+            }
+        }
+        .sheet(item: $archiveRequest, onDismiss: applyArchiveChange) { request in
+            FileArchiveEditor(request: request) { action in
+                archiveChange = (request, action)
             }
         }
         .alert("Enable Administrator Permissions?", isPresented: $confirmsAdministrator) {
@@ -232,14 +284,73 @@ struct FileWorkspace: View {
         } message: { file in
             Text(verbatim: file.name)
         }
-        .alert("Delete Remote Item?", isPresented: Binding(
+        .alert(pendingDelete?.singleFile == nil ? String(localized: "Delete Remote Items?")
+               : String(localized: "Delete Remote Item?"), isPresented: Binding(
             get: { pendingDelete != nil },
             set: { if !$0 { pendingDelete = nil } }
-        ), presenting: pendingDelete) { file in
+        ), presenting: pendingDelete) { selection in
             Button("Cancel", role: .cancel) {}
-            Button("Delete", role: .destructive) { delete(file) }
-        } message: { file in
-            Text("Permanently delete “\(file.name)” and any contents from the remote host?")
+            Button("Delete", role: .destructive) { delete(selection) }
+        } message: { selection in
+            if let file = selection.singleFile {
+                Text("Permanently delete “\(file.name)” and any contents from the remote host?")
+            } else {
+                Text("Permanently delete \(selection.files.count) selected items and their contents from the remote host?")
+            }
+        }
+        .alert("Move Remote Items", isPresented: Binding(
+            get: { pendingMove != nil },
+            set: { if !$0 { pendingMove = nil } }
+        ), presenting: pendingMove) { selection in
+            TextField("Destination Folder", text: $moveDestination)
+            Button("Cancel", role: .cancel) {}
+            Button("Move") { move(selection, to: moveDestination) }
+                .disabled(!RemoteFileShell.isValidAbsoluteDirectory(moveDestination) || moveDestination == directory?.path)
+        } message: { selection in
+            Text(selection.summary + "\n" + String(localized: "Enter the absolute path of an existing folder on the remote host."))
+        }
+    }
+
+    private var fileTasksButton: some View {
+        let tasks = workspace.fileTasks.tasks(for: host)
+        let active = tasks.count(where: \.isActive)
+        return Button {
+            showsFileTasks.toggle()
+        } label: {
+            HStack(spacing: 5) {
+                Label("File Tasks", systemImage: "list.bullet.rectangle")
+                if active > 0 {
+                    Text(active, format: .number)
+                        .monospacedDigit()
+                        .foregroundStyle(.secondary)
+                }
+            }
+        }
+        .workspaceButtonStyle()
+        .controlSize(.small)
+        .popover(isPresented: $showsFileTasks, arrowEdge: .bottom) {
+            FileTasksPopover(tasks: workspace.fileTasks.tasks(for: host), isConnected: isConnected) { id in
+                workspace.fileTasks.pause(id)
+            } resume: { id in
+                let folder = address
+                workspace.fileTasks.resume(id, using: access.shell) { completed in
+                    if !completed.isEmpty { refreshWhenIdle(folder) }
+                }
+            } cancel: { id in
+                workspace.fileTasks.cancel(id, using: access.shell)
+            }
+        }
+    }
+
+    @ViewBuilder private func itemCount(visibleCount: Int) -> some View {
+        if directory != nil, sftpReadIssue == nil {
+            if selectedPaths.isEmpty {
+                Text("\(visibleCount) items")
+            } else {
+                Text("\(selectedPaths.count) selected")
+            }
+        } else {
+            Text(verbatim: fileProtocol.title)
         }
     }
 
@@ -268,7 +379,9 @@ struct FileWorkspace: View {
             .padding(.vertical, 3)
             .workspaceControlSurface(interactive: true)
             .onChange(of: showsHiddenFiles) { _, showsHiddenFiles in
-                if !showsHiddenFiles, selection?.isHidden == true { selectedPath = nil }
+                if !showsHiddenFiles, let directory {
+                    selectedPaths.subtract(directory.files.lazy.filter(\.isHidden).map(\.id))
+                }
             }
     }
 
@@ -293,7 +406,7 @@ struct FileWorkspace: View {
               : Text("Operate on remote files as an administrator."))
     }
 
-    private var fileToolbar: some View {
+    private func fileToolbar(visibleCount: Int) -> some View {
         WorkspaceControlGroup {
             HStack(spacing: 9) {
                 HStack(spacing: 8) {
@@ -315,6 +428,11 @@ struct FileWorkspace: View {
                             .help("Administrator Permissions")
                     }
 
+                    itemCount(visibleCount: visibleCount)
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                        .fixedSize()
+
                     Button("Refresh", systemImage: "arrow.clockwise") { browse(address) }
                         .labelStyle(.iconOnly)
                         .buttonStyle(.borderless)
@@ -329,12 +447,20 @@ struct FileWorkspace: View {
                 }
                 .workspaceControlSurface(tint: administratorEnabled ? .red : nil)
 
-                Button("Upload…", systemImage: "arrow.up.document", action: chooseUpload)
+                Menu {
+                    Button("Upload…") { chooseUpload() }
+                    Button("Upload Folder as TAR…") { chooseUpload(packing: .tar) }
+                    Button("Upload Folder as TAR.GZ…") { chooseUpload(packing: .gzip) }
+                } label: {
+                    Label("Upload…", systemImage: "arrow.up.document")
+                } primaryAction: {
+                    chooseUpload()
+                }
                     .workspaceButtonStyle()
                     .disabled(directory == nil || sftpReadIssue != nil || operation != nil)
                 Button("Download…", systemImage: "arrow.down.document", action: chooseDownload)
                     .workspaceButtonStyle()
-                    .disabled(selection?.kind != .file || sftpReadIssue != nil || operation != nil)
+                    .disabled(!canDownload || sftpReadIssue != nil || operation != nil)
             }
         }
         .padding(.horizontal, 16)
@@ -344,7 +470,7 @@ struct FileWorkspace: View {
     private func fileTable(_ files: [RemoteFile], in directory: RemoteDirectory) -> some View {
         let linkLookupID = iconStyle == .atom && access.readsSFTP ? listingID : nil
         let linkTargetKinds = sftpLinkTargetKinds
-        return Table(files, selection: $selectedPath, sortOrder: $sortOrder) {
+        return Table(files, selection: $selectedPaths, sortOrder: $sortOrder) {
             TableColumn("Name", sortUsing: RemoteFileSort(column: .name)) { entry in
                 fileLabel(entry, linkTargetKind: entry.linkTargetKind ?? linkTargetKinds?[entry.path])
                     .lineLimit(1)
@@ -352,7 +478,7 @@ struct FileWorkspace: View {
             }
             TableColumn("Size", sortUsing: RemoteFileSort(column: .size)) { entry in
                 if entry.kind == .file, let size = entry.size {
-                    Text(verbatim: formattedFileSize(size))
+                    Text(verbatim: Self.formattedFileSize(size))
                         .monospacedDigit()
                 } else {
                     Text("—").foregroundStyle(.secondary)
@@ -405,32 +531,12 @@ struct FileWorkspace: View {
             }
         }
         .contextMenu(forSelectionType: String.self) { paths in
-            if operation == nil, let item = entry(for: paths, in: directory) {
-                if item.kind == .directory {
-                    Button("Open Folder") { browse(item.path) }
-                } else if item.kind == .file {
-                    Button("Open in Text Editor") { openEditor(item) }
-                    Button("Download…") { chooseDownload(item) }
+            if operation == nil {
+                if paths.isEmpty {
+                    pasteButton(into: directory.path)
+                } else {
+                    itemMenu(FileSelection(files: files.filter { paths.contains($0.id) }), in: directory.path)
                 }
-                Divider()
-                Button("Rename…") {
-                    renameValue = item.name
-                    renameFile = item
-                }
-                Button("Delete…", role: .destructive) { pendingDelete = item }
-                Divider()
-                Button("Copy") { clipboard = (item, false) }
-                Button("Cut") { clipboard = (item, true) }
-                pasteButton(into: item.kind == .directory ? item.path : directory.path)
-                Divider()
-                Button("Change Permissions…") { permissionsFile = item }
-                Button("Change Owner…") { ownershipFile = item }
-                Button("Copy Path") {
-                    NSPasteboard.general.clearContents()
-                    NSPasteboard.general.setString(item.path, forType: .string)
-                }
-            } else if paths.isEmpty, operation == nil {
-                pasteButton(into: directory.path)
             }
         } primaryAction: { paths in
             guard operation == nil, let item = entry(for: paths, in: directory) else { return }
@@ -443,16 +549,81 @@ struct FileWorkspace: View {
         }
     }
 
-    private func pasteButton(into path: String) -> some View {
-        Button("Paste") {
-            guard let clipboard, let directory else { return }
-            run(String(localized: "Pasting remote item…")) { access in
-                try await access.shell.paste(clipboard.file, into: path, move: clipboard.move)
-                if clipboard.move { self.clipboard = nil }
-                try await readDirectory(directory.path, using: access)
+    @ViewBuilder private func itemMenu(_ selection: FileSelection, in directoryPath: String) -> some View {
+        if !selection.files.isEmpty {
+            if let item = selection.singleFile {
+                if item.kind == .directory {
+                    Button("Open Folder") { browse(item.path) }
+                    Button("Download…") { chooseDownload(item) }
+                    Menu("Download Packed…") {
+                        Button("TAR · Extract After Download") { chooseDownload(item, packing: .tar) }
+                        Button("TAR.GZ · Extract After Download") { chooseDownload(item, packing: .gzip) }
+                        Button("Save as TAR…") { chooseDownload(item, packing: .tar, keepsArchive: true) }
+                        Button("Save as TAR.GZ…") { chooseDownload(item, packing: .gzip, keepsArchive: true) }
+                    }
+                } else if item.kind == .file {
+                    Button("Open in Text Editor") { openEditor(item) }
+                    Button("Download…") { chooseDownload(item) }
+                }
+                Divider()
+                Button("Rename…") {
+                    renameValue = item.name
+                    renameFile = item
+                }
+            }
+            Button("Delete…", role: .destructive) { pendingDelete = selection }
+            Divider()
+            Button("Copy") {
+                cutTask = nil
+                clipboard = (selection.files, false)
+            }
+            Button("Cut") {
+                cutTask = nil
+                clipboard = (selection.files, true)
+            }
+            Button("Move…") {
+                moveDestination = directoryPath
+                pendingMove = selection
+            }
+            pasteButton(into: selection.singleFile.flatMap { $0.kind == .directory ? $0.path : nil } ?? directoryPath)
+            Divider()
+            if selection.files.allSatisfy({ $0.kind != .other }) {
+                Button("Compress…") {
+                    archiveRequest = FileArchiveRequest(selection: selection, directory: directoryPath)
+                }
+                if selection.files.allSatisfy({ RemoteArchive(file: $0) != nil }) {
+                    Button("Extract…") {
+                        archiveRequest = FileArchiveRequest(selection: selection, directory: directoryPath, isExtracting: true)
+                    }
+                }
+                Divider()
+            }
+            Button("Change Permissions…") { permissionsSelection = selection }
+            Button("Change Owner…") { ownershipSelection = selection }
+            Button(selection.singleFile == nil ? "Copy Paths" : "Copy Path") { copyPaths(selection) }
+        }
+    }
+
+    private func copyPaths(_ selection: FileSelection) {
+        var paths = selection.files.map(\.path)
+        if paths.count > 1, paths.contains(where: { $0.utf8.contains(10) || $0.utf8.contains(13) }) {
+            paths = paths.map {
+                $0.replacingOccurrences(of: "\\", with: "\\\\")
+                    .replacingOccurrences(of: "\r", with: "\\r")
+                    .replacingOccurrences(of: "\n", with: "\\n")
             }
         }
-        .disabled(clipboard == nil || operation != nil)
+        NSPasteboard.general.clearContents()
+        NSPasteboard.general.setString(paths.joined(separator: "\n"), forType: .string)
+    }
+
+    private func pasteButton(into path: String) -> some View {
+        Button("Paste") {
+            guard let clipboard else { return }
+            let task = transfer(clipboard.files, to: path, move: clipboard.move)
+            if clipboard.move { cutTask = task }
+        }
+        .disabled(clipboard == nil || cutTask != nil || operation != nil)
     }
 
     private func rename(_ file: RemoteFile) {
@@ -476,39 +647,107 @@ struct FileWorkspace: View {
     private func applyPermissionChange() {
         guard let change = permissionChange else { return }
         permissionChange = nil
-        updateAttributes(recursively: change.recursively) { shell in
-            try await shell.changePermissions(change.file, to: change.permissions, recursively: change.recursively)
+        runBatch(String(localized: "Updating remote item…"), files: change.selection.files) { file, shell in
+            try await shell.changePermissions(file, to: change.permissions,
+                                              recursively: change.recursively && file.kind == .directory)
         }
     }
 
     private func applyOwnershipChange() {
         guard let change = ownershipChange else { return }
         ownershipChange = nil
-        updateAttributes(recursively: change.recursively) { shell in
-            try await shell.changeOwnership(change.file, to: change.ownership, recursively: change.recursively)
+        runBatch(String(localized: "Updating remote item…"), files: change.selection.files) { file, shell in
+            try await shell.changeOwnership(file, to: change.ownership,
+                                            recursively: change.recursively && file.kind == .directory)
         }
     }
 
-    private func updateAttributes(recursively: Bool, action: @escaping (RemoteFileShell) async throws -> Void) {
-        guard let directory else { return }
-        run(String(localized: "Updating remote item…")) { access in
-            do {
-                try await action(access.shell)
-            } catch {
-                if recursively, !Task.isCancelled {
-                    try? await readDirectory(directory.path, using: access)
-                }
-                throw error
+    private func applyArchiveChange() {
+        guard let change = archiveChange else { return }
+        archiveChange = nil
+        guard isConnected else { return }
+        let files = change.request.selection.files
+        let shell = access.shell
+        do {
+            let plan: RemoteFileTaskPlan
+            switch change.action {
+            case .compress(let encoding, let name, let path):
+                plan = try shell.compressionTask(files, encoding: encoding, named: name, in: path)
+            case .extract(let path, let folder, let conflict, let preservesDates):
+                plan = try shell.extractionTask(files, in: path, folder: folder.name,
+                                                conflict: conflict, preservesDates: preservesDates)
             }
-            try await readDirectory(directory.path, using: access)
+            workspace.fileTasks.start(plan, using: shell) { _ in }
+        } catch {
+            operationFailure = error.localizedDescription
         }
     }
 
-    private func delete(_ file: RemoteFile) {
-        guard let directory else { return }
-        run(String(localized: "Deleting remote item…")) { access in
-            try await access.shell.delete(file)
-            if clipboard?.file.path == file.path { clipboard = nil }
+    private func move(_ selection: FileSelection, to path: String) {
+        _ = transfer(selection.files, to: path, move: true)
+    }
+
+    private func transfer(_ files: [RemoteFile], to path: String, move: Bool) -> UUID? {
+        guard isConnected, !files.isEmpty else { return nil }
+        let shell = access.shell
+        do {
+            let plan = try shell.transferTask(files, into: path, move: move)
+            return workspace.fileTasks.start(plan, using: shell) { completed in
+                if move {
+                    let ids = Set(completed.compactMap { index in
+                        index > 0 && index <= files.count ? files[index - 1].id : nil
+                    })
+                    removeFromClipboard(ids)
+                }
+                if let cutTask, workspace.fileTasks.tasks(for: host).allSatisfy({ $0.id != cutTask || !$0.isActive }) {
+                    self.cutTask = nil
+                }
+            }
+        } catch {
+            operationFailure = error.localizedDescription
+            return nil
+        }
+    }
+
+    private func delete(_ selection: FileSelection) {
+        runBatch(String(localized: "Deleting remote item…"), files: selection.files) { file, shell in
+            try await shell.delete(file)
+            removeFromClipboard([file.id])
+        }
+    }
+
+    private func removeFromClipboard(_ ids: Set<String>) {
+        guard let clipboard else { return }
+        let remaining = clipboard.files.filter { !ids.contains($0.id) }
+        self.clipboard = remaining.isEmpty ? nil : (remaining, clipboard.move)
+    }
+
+    private func runBatch(_ label: String, files: [RemoteFile],
+                          action: @escaping @MainActor (RemoteFile, RemoteFileShell) async throws -> Void) {
+        guard let directory, isConnected, !files.isEmpty else { return }
+        run(label) { access in
+            var completed = 0
+            var failures: [(file: RemoteFile, error: Error)] = []
+            defer {
+                if Task.isCancelled { refreshWhenIdle(directory.path) }
+            }
+            for (index, file) in files.enumerated() {
+                try Task.checkCancellation()
+                if files.count > 1 { activity = label + " \(index + 1)/\(files.count)" }
+                do {
+                    try await action(file, access.shell)
+                    completed += 1
+                } catch {
+                    try Task.checkCancellation()
+                    if (error as? RemoteFileFailure)?.disablesAdministratorMode == true { throw error }
+                    failures.append((file, error))
+                }
+            }
+            if let failure = failures.first {
+                try? await readDirectory(directory.path, using: access)
+                if files.count == 1 { throw failure.error }
+                throw BatchFailure(completed: completed, total: files.count, failures: failures)
+            }
             try await readDirectory(directory.path, using: access)
         }
     }
@@ -531,7 +770,7 @@ struct FileWorkspace: View {
         let path = directory?.path ?? address
         administratorEnabled = false
         directory = nil
-        selectedPath = nil
+        selectedPaths.removeAll()
         if let operation {
             operation.cancel()
             Task {
@@ -543,7 +782,7 @@ struct FileWorkspace: View {
         }
     }
 
-    private func formattedFileSize(_ bytes: UInt64) -> String {
+    static func formattedFileSize(_ bytes: UInt64) -> String {
         let units = ["B", "KiB", "MiB", "GiB", "TiB"]
         var value = Double(bytes)
         var unit = 0
@@ -606,37 +845,70 @@ struct FileWorkspace: View {
     }
 
     private func show(_ result: RemoteDirectory) {
+        if directory?.path == result.path {
+            selectedPaths.formIntersection(result.files.lazy.filter { showsHiddenFiles || !$0.isHidden }.map(\.id))
+        } else {
+            selectedPaths.removeAll()
+        }
         directory = result
         listingID = UUID()
         sftpLinkTargetKinds = nil
         address = result.path
-        selectedPath = nil
     }
 
-    private func chooseUpload() {
+    private func chooseUpload(packing: FileTransferRequest.Packing? = nil) {
         guard let directory else { return }
         let panel = NSOpenPanel()
-        panel.canChooseDirectories = false
+        panel.canChooseDirectories = true
+        panel.canChooseFiles = packing == nil
         panel.allowsMultipleSelection = false
         panel.prompt = String(localized: "Upload")
         guard panel.runModal() == .OK, let file = panel.url else { return }
-        run(String(localized: "Uploading \(file.lastPathComponent)…")) { access in
-            try await access.client.upload(file, into: directory.path)
-            try await readDirectory(directory.path, using: access)
+        do {
+            guard RemoteFileShell.isValidName(file.lastPathComponent), let entry = try FileTransferDisk.metadata(file),
+                  entry.kind == .file || entry.kind == .directory else {
+                throw FileTransferFailure.unsupportedItem
+            }
+            enqueueTransfer(.init(direction: .upload, local: file,
+                                  remote: RemoteDirectory.itemPath(file.lastPathComponent, in: directory.path),
+                                  isDirectory: entry.kind == .directory, usesSFTP: access.readsSFTP,
+                                  administratorID: access.shell.administratorPasswordID,
+                                  packing: packing ?? (entry.kind == .directory && !access.readsSFTP ? .gzip : nil)))
+        } catch {
+            operationFailure = error.localizedDescription
         }
     }
 
-    private func chooseDownload() {
-        if let selection { chooseDownload(selection) }
+    private var canDownload: Bool {
+        guard let singleSelection else { return false }
+        return singleSelection.kind == .file || singleSelection.kind == .directory
     }
 
-    private func chooseDownload(_ entry: RemoteFile) {
+    private func chooseDownload() {
+        if let singleSelection { chooseDownload(singleSelection) }
+    }
+
+    private func chooseDownload(_ entry: RemoteFile, packing: FileTransferRequest.Packing? = nil, keepsArchive: Bool = false) {
         let panel = NSSavePanel()
-        panel.nameFieldStringValue = entry.name
+        panel.nameFieldStringValue = keepsArchive ? packing.map { entry.name + "." + $0.suffix } ?? entry.name : entry.name
         panel.prompt = String(localized: "Download")
         guard panel.runModal() == .OK, let url = panel.url else { return }
-        run(String(localized: "Downloading \(entry.name)…")) { access in
-            try await access.client.download(entry, to: url)
+        enqueueTransfer(.init(direction: .download, local: url, remote: entry.path,
+                              isDirectory: entry.kind == .directory, usesSFTP: access.readsSFTP,
+                              administratorID: access.shell.administratorPasswordID,
+                              packing: packing ?? (entry.kind == .directory && !access.readsSFTP ? .gzip : nil),
+                              keepsArchive: keepsArchive))
+    }
+
+    private func enqueueTransfer(_ job: FileTransferRequest) {
+        let folder = address
+        do {
+            try workspace.fileTasks.enqueue(job, using: access.shell) { completed in
+                if !completed.isEmpty && job.direction == .upload { refreshWhenIdle(folder) }
+            }
+            showsFileTasks = true
+        } catch {
+            operationFailure = error.localizedDescription
         }
     }
 
@@ -725,10 +997,13 @@ struct FileWorkspace: View {
                 if (error as? RemoteFileFailure)?.disablesAdministratorMode == true, administratorEnabled {
                     administratorEnabled = false
                     directory = nil
-                    selectedPath = nil
+                    selectedPaths.removeAll()
                 }
                 var message = error.localizedDescription
-                if !administratorEnabled, RemoteFileFailure.isPermissionDenied(error) {
+                let permissionDenied = (error as? BatchFailure)?.failures.contains {
+                    RemoteFileFailure.isPermissionDenied($0.error)
+                } ?? RemoteFileFailure.isPermissionDenied(error)
+                if !administratorEnabled, permissionDenied {
                     message += "\n\n" + String(localized: "Try enabling Administrator Permissions and retrying.")
                 }
                 operationFailure = message

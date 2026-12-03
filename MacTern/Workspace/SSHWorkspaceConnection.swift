@@ -84,7 +84,7 @@ final class SSHWorkspaceConnection: SSHConnectionProgress {
                     resetConnection()
                     try workspace.checkSSHCredentialStorage()
                     let x11Configuration = try await prepareDisplay()
-                    try await establish(using: workspace.ssh, x11Display: x11Configuration)
+                    try await establish(using: workspace.ssh, trust: workspace.sshHostTrust, x11Display: x11Configuration)
                     isConnected = true
                     watchConnection(using: workspace.ssh)
                 }
@@ -140,8 +140,6 @@ final class SSHWorkspaceConnection: SSHConnectionProgress {
         credential = nil
         request?.complete(with: value.map { Data($0.utf8) })
     }
-
-    static func trustPreference(for id: UUID) -> String { "sshOverviewTrustedHostKeys.v1.\(id.uuidString)" }
 
     static func detailsPreference(for id: UUID) -> String { "sshHostDetails.v1.\(id.uuidString)" }
 
@@ -213,16 +211,24 @@ final class SSHWorkspaceConnection: SSHConnectionProgress {
         }
     }
 
-    private func establish(using ssh: OpenSSH, x11Display: X11DisplayConfiguration?) async throws {
-        let preference = Self.trustPreference(for: host.id)
-        var trusted = defaults.data(forKey: preference)
-            .flatMap { try? JSONDecoder().decode([SSHHostKey].self, from: $0) } ?? []
-        var approved: SSHHostKey?
-        var choice = SSHHostTrustDecision.cancel
-        while true {
+    private func establish(using ssh: OpenSSH, trust: SSHHostTrustStore, x11Display: X11DisplayConfiguration?) async throws {
+        let hopProfiles = host.jumpChain.map { hop in
+            if case .profile(let id) = hop { return id }
+            return host.id
+        }
+        let profiles = hopProfiles + [host.id]
+        let policies = profiles.map { trust.policy(for: $0) }
+        var approvals: [Int: (key: SSHHostKey, save: Bool)] = [:]
+
+        retry: while true {
             try Task.checkCancellation()
             let (events, continuation) = AsyncStream<SSHDiagnosticEvent>.makeStream()
-            let attempt = SSHDiagnosticAttempt(trusted: trusted, approved: approved, events: continuation)
+            func check(at index: Int) -> SSHDiagnosticAttempt {
+                SSHDiagnosticAttempt(trustPolicy: policies[index], approved: approvals[index]?.key, events: continuation)
+            }
+            let hopAttempts = hopProfiles.indices.map { check(at: $0) }
+            let attempt = check(at: hopProfiles.count)
+            let attempts = hopAttempts + [attempt]
             let reader = Task {
                 for await event in events {
                     switch event {
@@ -240,7 +246,7 @@ final class SSHWorkspaceConnection: SSHConnectionProgress {
             }
             let output: CommandOutput
             do {
-                output = try await ssh.connect(host, attempt: attempt, x11Display: x11Display) {
+                output = try await ssh.connect(host, attempt: attempt, hopAttempts: hopAttempts, x11Display: x11Display) {
                     continuation.yield(.log($0))
                 }
             } catch {
@@ -252,16 +258,17 @@ final class SSHWorkspaceConnection: SSHConnectionProgress {
             await reader.value
             respondToCredential(with: nil)
             try Task.checkCancellation()
-            if let challenge = attempt.challenge(from: output) {
-                choice = await withCheckedContinuation { continuation in
+            for (index, check) in attempts.enumerated() {
+                guard let challenge = check.challenge(from: output) else { continue }
+                let choice = await withCheckedContinuation { continuation in
                     self.decision = continuation
                     self.challenge = challenge
                 }
                 guard choice != .cancel else { throw CancellationError() }
-                approved = challenge.current
+                approvals[index] = (challenge.current, choice == .save)
                 phase = .network
                 append(String(localized: "Retrying with the confirmed host fingerprint."))
-                continue
+                continue retry
             }
             if output.status != 0 {
                 let tail = String(decoding: output.stderr, as: UTF8.self)
@@ -269,10 +276,13 @@ final class SSHWorkspaceConnection: SSHConnectionProgress {
                 throw MacTernError(message: tail.map { Self.displayLine(String($0)) }
                                    ?? String(localized: "SSH exited with status \(output.status)."))
             }
-            if choice == .save, let approved, attempt.verifiedApprovedKey() {
-                trusted.removeAll { $0.destination == approved.destination }
-                trusted.append(approved)
-                defaults.set(try JSONEncoder().encode(trusted), forKey: preference)
+            let verified = profiles.indices.filter {
+                approvals[$0]?.save == true && attempts[$0].verifiedApprovedKey()
+            }
+            for (profileID, indices) in Dictionary(grouping: verified, by: { profiles[$0] }) {
+                guard let first = indices.first else { continue }
+                let keys = indices.compactMap { approvals[$0]?.key }
+                try trust.remember(keys, for: profileID, ifUnchanged: policies[first])
             }
             return
         }
