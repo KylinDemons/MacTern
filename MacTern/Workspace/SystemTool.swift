@@ -32,7 +32,7 @@ enum SystemTool: String, CaseIterable, Identifiable {
         }
     }
 
-    var command: String {
+    var command: String? {
         switch self {
         case .processes:
             #"""
@@ -44,17 +44,7 @@ enum SystemTool: String, CaseIterable, Identifiable {
             if ! command -v systemctl >/dev/null 2>&1; then exit 64; fi
             LC_ALL=C systemctl --no-pager --plain list-units --type=service --all
             """#
-        case .containers:
-            #"""
-            export LC_ALL=C
-            if command -v docker >/dev/null 2>&1; then
-                docker ps -a
-            elif command -v podman >/dev/null 2>&1; then
-                podman ps -a
-            else
-                exit 64
-            fi
-            """#
+        case .containers: nil
         case .journal:
             #"""
             if ! command -v journalctl >/dev/null 2>&1; then exit 64; fi

@@ -1,8 +1,14 @@
 {
   "sourceLanguage" : "en",
   "strings" : {
+    "" : {
+
+    },
     " " : {
 
+    },
+    "—" : {
+      "shouldTranslate" : false
     },
     "“%@” disconnected." : {
       "localizations" : {
@@ -13,169 +19,6 @@
           }
         }
       }
-    },
-    "No" : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "否"
-          }
-        }
-      }
-    },
-    "Permission denied." : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "权限不足。"
-          }
-        }
-      }
-    },
-    "Power" : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "电源"
-          }
-        }
-      }
-    },
-    "Power Action Failed" : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "电源操作执行失败"
-          }
-        }
-      }
-    },
-    "Power Action Unconfirmed" : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "电源操作结果未确认"
-          }
-        }
-      }
-    },
-    "Restart" : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "重启"
-          }
-        }
-      }
-    },
-    "Restart %@?" : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "重启“%@”？"
-          }
-        }
-      }
-    },
-    "Retry the power action on %@ as administrator?" : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "是否以管理员身份在“%@”上重试此电源操作？"
-          }
-        }
-      }
-    },
-    "Shut Down" : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "关机"
-          }
-        }
-      }
-    },
-    "Shut down %@?" : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "关闭“%@”？"
-          }
-        }
-      }
-    },
-    "Suspend" : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "挂起"
-          }
-        }
-      }
-    },
-    "Suspend %@?" : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "挂起“%@”？"
-          }
-        }
-      }
-    },
-    "This action will briefly disconnect the SSH connection. Please confirm." : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "此操作将短暂断开 SSH 连接，请确认。"
-          }
-        }
-      }
-    },
-    "This power action requires a Linux host with systemd or a macOS host." : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "此电源操作需要使用 systemd 的 Linux 主机或 macOS 主机。"
-          }
-        }
-      }
-    },
-    "Yes" : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "是"
-          }
-        }
-      }
-    },
-    "You will lose the SSH connection to this host. Please confirm." : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "操作后将失去与此主机的 SSH 连接，请确认。"
-          }
-        }
-      }
-    },
-    "—" : {
-      "shouldTranslate" : false
     },
     "/ · Free of %@" : {
       "extractionState" : "stale",
@@ -308,12 +151,52 @@
         }
       }
     },
+    "%@ completed" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@完成"
+          }
+        }
+      }
+    },
+    "%@ failed" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@失败"
+          }
+        }
+      }
+    },
     "%@ h" : {
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "%@ 小时"
+          }
+        }
+      }
+    },
+    "%@ is unavailable on this host." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "此主机上的 %@ 不可用。"
+          }
+        }
+      }
+    },
+    "%@ Logs" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ 的日志"
           }
         }
       }
@@ -345,6 +228,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "已用 %@，共 %@"
+          }
+        }
+      }
+    },
+    "%@ reclaimable" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "可回收 %@"
           }
         }
       }
@@ -635,6 +528,16 @@
         }
       }
     },
+    "%lld images" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld 个镜像"
+          }
+        }
+      }
+    },
     "%lld items" : {
       "localizations" : {
         "en" : {
@@ -751,12 +654,32 @@
         }
       }
     },
+    "%lld running" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld 个运行中"
+          }
+        }
+      }
+    },
     "%lld selected" : {
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "已选中 %lld 项"
+          }
+        }
+      }
+    },
+    "%lld stopped" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld 个已停止"
           }
         }
       }
@@ -851,12 +774,12 @@
     "8" : {
       "shouldTranslate" : false
     },
-    "192.168.1.42 or 192.168.1.42/24" : {
+    "192.168.1.42/24 or 2001:db8::42/64" : {
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "192.168.1.42 或 192.168.1.42/24"
+            "value" : "192.168.1.42/24 或 2001:db8::42/64"
           }
         }
       }
@@ -930,6 +853,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "接受并更新"
+          }
+        }
+      }
+    },
+    "Actions for %@" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ 的操作"
           }
         }
       }
@@ -1114,22 +1047,22 @@
         }
       }
     },
-    "An executable runs with the file’s group as its effective group. New items in a directory inherit the directory’s group." : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "运行可执行文件时，程序使用文件的属组权限。目录中的新建项目会继承目录的属组。"
-          }
-        }
-      }
-    },
     "AMD GPU" : {
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "AMD GPU"
+          }
+        }
+      }
+    },
+    "An executable runs with the file’s group as its effective group. New items in a directory inherit the directory’s group." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "运行可执行文件时，程序使用文件的属组权限。目录中的新建项目会继承目录的属组。"
           }
         }
       }
@@ -2070,6 +2003,16 @@
         }
       }
     },
+    "CIDR Prefix" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "CIDR 前缀"
+          }
+        }
+      }
+    },
     "CIDR Prefix or Subnet Mask" : {
       "localizations" : {
         "zh-Hans" : {
@@ -2190,6 +2133,16 @@
         }
       }
     },
+    "Command" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "命令"
+          }
+        }
+      }
+    },
     "Command %lld is missing a Docker image." : {
       "localizations" : {
         "zh-Hans" : {
@@ -2210,12 +2163,32 @@
         }
       }
     },
+    "Command and Arguments" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "命令与参数"
+          }
+        }
+      }
+    },
     "Command exited with status %d." : {
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "命令已退出，状态码为 %d。"
+          }
+        }
+      }
+    },
+    "Command Preview" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "命令预览"
           }
         }
       }
@@ -2640,12 +2613,102 @@
         }
       }
     },
+    "Container Actions" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "容器操作"
+          }
+        }
+      }
+    },
+    "Container Created" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "已创建"
+          }
+        }
+      }
+    },
+    "Container Details" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "容器详情"
+          }
+        }
+      }
+    },
+    "Container Engine" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "容器引擎"
+          }
+        }
+      }
+    },
+    "Container Engine Unavailable" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "容器引擎不可用"
+          }
+        }
+      }
+    },
+    "Container ID" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "容器 ID"
+          }
+        }
+      }
+    },
+    "Container Logs" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "容器日志"
+          }
+        }
+      }
+    },
     "Container Platforms" : {
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "容器平台"
+          }
+        }
+      }
+    },
+    "Container Settings" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "容器设置"
+          }
+        }
+      }
+    },
+    "Container View" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "容器工作区"
           }
         }
       }
@@ -3010,22 +3073,22 @@
         }
       }
     },
-    "Could not resolve an address for the selected IP protocol." : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "无法解析出所选协议栈的地址。"
-          }
-        }
-      }
-    },
     "Could not reserve the serial device" : {
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "无法独占串口设备"
+          }
+        }
+      }
+    },
+    "Could not resolve an address for the selected IP protocol." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "无法解析出所选协议栈的地址。"
           }
         }
       }
@@ -3150,6 +3213,16 @@
         }
       }
     },
+    "CPU %@" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "CPU %@"
+          }
+        }
+      }
+    },
     "CPU Chart" : {
       "localizations" : {
         "zh-Hans" : {
@@ -3206,6 +3279,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "为每个压缩包创建文件夹"
+          }
+        }
+      }
+    },
+    "Created" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "创建时间"
           }
         }
       }
@@ -3366,6 +3449,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "生产日期"
+          }
+        }
+      }
+    },
+    "Default" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "默认"
           }
         }
       }
@@ -3540,6 +3633,16 @@
         }
       }
     },
+    "Depending on the engine version, pruning volumes can also remove unused named volumes and their data." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "部分引擎版本也会清理未使用的具名卷及其中的数据。"
+          }
+        }
+      }
+    },
     "Desktop Environment" : {
       "localizations" : {
         "zh-Hans" : {
@@ -3566,6 +3669,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "详情"
+          }
+        }
+      }
+    },
+    "Details…" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "详情…"
           }
         }
       }
@@ -3932,6 +4045,16 @@
         }
       }
     },
+    "Edit %@" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "编辑 %@"
+          }
+        }
+      }
+    },
     "Edit Connection" : {
       "localizations" : {
         "zh-Hans" : {
@@ -3948,6 +4071,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "编辑连接…"
+          }
+        }
+      }
+    },
+    "Edit…" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "编辑…"
           }
         }
       }
@@ -4058,6 +4191,36 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "端点无关"
+          }
+        }
+      }
+    },
+    "Engine" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "引擎"
+          }
+        }
+      }
+    },
+    "Engine Endpoint" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "引擎地址"
+          }
+        }
+      }
+    },
+    "Engine: %@" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "引擎：%@"
           }
         }
       }
@@ -4243,6 +4406,16 @@
         }
       }
     },
+    "Enter a valid IPv6 address, such as 2001:db8::42." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "请输入有效的 IPv6 地址，例如 2001:db8::42。"
+          }
+        }
+      }
+    },
     "Enter a valid numeric UID or GID." : {
       "localizations" : {
         "zh-Hans" : {
@@ -4263,12 +4436,22 @@
         }
       }
     },
-    "Enter an IPv4 address with a CIDR prefix or subnet mask to find the network address, broadcast address, and usable host range." : {
+    "Enter an IPv4 or IPv6 address with a CIDR prefix to calculate its subnet. You can also enter a dotted subnet mask for IPv4." : {
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "输入 IPv4 地址及 CIDR 前缀或子网掩码，即可计算网络地址、广播地址和可用主机地址范围。"
+            "value" : "输入 IPv4 或 IPv6 地址及 CIDR 前缀，即可计算子网。IPv4 也可使用点分十进制子网掩码。"
+          }
+        }
+      }
+    },
+    "Enter an IPv6 CIDR prefix from /0 to /128." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "请输入 /0 到 /128 之间的 IPv6 CIDR 前缀。"
           }
         }
       }
@@ -4824,12 +5007,42 @@
         }
       }
     },
+    "First Address" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "首地址"
+          }
+        }
+      }
+    },
+    "First Subnet" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "第一个子网"
+          }
+        }
+      }
+    },
     "Folder Name" : {
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "文件夹名称"
+          }
+        }
+      }
+    },
+    "Follow in Terminal" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "在终端中跟踪"
           }
         }
       }
@@ -4934,6 +5147,16 @@
         }
       }
     },
+    "Force Removal" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "强制删除"
+          }
+        }
+      }
+    },
     "Format" : {
       "localizations" : {
         "zh-Hans" : {
@@ -4990,6 +5213,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "全双工"
+          }
+        }
+      }
+    },
+    "Generate a local IPv6 /48 prefix from fd00::/8. Each prefix contains 65,536 /64 subnets." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "从 fd00::/8 生成一个本地 IPv6 /48 前缀，可划分为 65,536 个 /64 子网。"
           }
         }
       }
@@ -5356,6 +5589,36 @@
         }
       }
     },
+    "Image" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "镜像"
+          }
+        }
+      }
+    },
+    "Image Actions" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "镜像操作"
+          }
+        }
+      }
+    },
+    "Images" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "镜像"
+          }
+        }
+      }
+    },
     "Import" : {
       "localizations" : {
         "zh-Hans" : {
@@ -5422,6 +5685,36 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "已用"
+          }
+        }
+      }
+    },
+    "Include All Unused Images (-a)" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "包含所有未使用的镜像 (-a)"
+          }
+        }
+      }
+    },
+    "Include All Unused Volumes (-a)" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "包含所有未使用的卷 (-a)"
+          }
+        }
+      }
+    },
+    "Include Unused Volumes (--volumes)" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "包含未使用的卷 (--volumes)"
           }
         }
       }
@@ -5506,6 +5799,16 @@
         }
       }
     },
+    "IP Address" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "IP 地址"
+          }
+        }
+      }
+    },
     "IP Protocol" : {
       "localizations" : {
         "zh-Hans" : {
@@ -5525,16 +5828,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "IPv4 地址"
-          }
-        }
-      }
-    },
-    "IPv4 Subnet Calculator" : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "IPv4 子网计算器"
           }
         }
       }
@@ -5683,12 +5976,42 @@
         }
       }
     },
+    "Last Address" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "末地址"
+          }
+        }
+      }
+    },
     "Last Refreshed: %@" : {
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "上次刷新：%@"
+          }
+        }
+      }
+    },
+    "Last Subnet" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "最后一个子网"
+          }
+        }
+      }
+    },
+    "Leave the second field empty when the IPv6 address includes a CIDR prefix." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "IPv6 地址已包含 CIDR 前缀时，请将第二个输入框留空。"
           }
         }
       }
@@ -5779,6 +6102,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "线性"
+          }
+        }
+      }
+    },
+    "Lines" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "行数"
           }
         }
       }
@@ -5881,6 +6214,26 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "正在加载%@…"
+          }
+        }
+      }
+    },
+    "Loading Container Engine…" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "正在连接容器引擎…"
+          }
+        }
+      }
+    },
+    "Loading Logs…" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "正在加载日志…"
           }
         }
       }
@@ -6003,6 +6356,26 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "登录密码"
+          }
+        }
+      }
+    },
+    "Logs Unavailable" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "无法读取日志"
+          }
+        }
+      }
+    },
+    "Logs…" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "日志…"
           }
         }
       }
@@ -6257,6 +6630,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "内存"
+          }
+        }
+      }
+    },
+    "Memory %@" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "内存 %@"
           }
         }
       }
@@ -6565,6 +6948,16 @@
         }
       }
     },
+    "Name (Optional)" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "名称（可选）"
+          }
+        }
+      }
+    },
     "Name Conflicts" : {
       "localizations" : {
         "zh-Hans" : {
@@ -6705,6 +7098,26 @@
         }
       }
     },
+    "New Container" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "新建容器"
+          }
+        }
+      }
+    },
+    "New Container…" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "新建容器…"
+          }
+        }
+      }
+    },
     "New File" : {
       "localizations" : {
         "zh-Hans" : {
@@ -6755,6 +7168,16 @@
         }
       }
     },
+    "No" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "否"
+          }
+        }
+      }
+    },
     "No %@" : {
       "localizations" : {
         "zh-Hans" : {
@@ -6781,6 +7204,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "未设置管理员密码，无法使用，请编辑连接并键入管理员密码。"
+          }
+        }
+      }
+    },
+    "No Containers" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "暂无容器"
           }
         }
       }
@@ -6846,6 +7279,16 @@
         }
       }
     },
+    "No Images" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "暂无镜像"
+          }
+        }
+      }
+    },
     "No internal battery" : {
       "localizations" : {
         "zh-Hans" : {
@@ -6862,6 +7305,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "没有监听或已绑定的端口"
+          }
+        }
+      }
+    },
+    "No Logs" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "暂无日志"
           }
         }
       }
@@ -6936,6 +7389,16 @@
         }
       }
     },
+    "No temperature readings available" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "未取得温度读数"
+          }
+        }
+      }
+    },
     "No UDP reply from the STUN server. Check the connection or try another server." : {
       "localizations" : {
         "zh-Hans" : {
@@ -6962,16 +7425,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "没有可读取的端口"
-          }
-        }
-      }
-    },
-    "No temperature readings available" : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "未取得温度读数"
           }
         }
       }
@@ -7048,26 +7501,6 @@
         }
       }
     },
-    "NVIDIA GPU" : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "NVIDIA GPU"
-          }
-        }
-      }
-    },
-    "NVIDIA GPU Processes" : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "NVIDIA GPU 进程"
-          }
-        }
-      }
-    },
     "Numeric IDs may not belong to a user or group on this host. Applying them can make files inaccessible." : {
       "localizations" : {
         "zh-Hans" : {
@@ -7084,6 +7517,26 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "数字 UID / GID"
+          }
+        }
+      }
+    },
+    "NVIDIA GPU" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "NVIDIA GPU"
+          }
+        }
+      }
+    },
+    "NVIDIA GPU Processes" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "NVIDIA GPU 进程"
           }
         }
       }
@@ -7506,6 +7959,26 @@
         }
       }
     },
+    "Pause" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "暂停"
+          }
+        }
+      }
+    },
+    "Pause Container" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "暂停容器"
+          }
+        }
+      }
+    },
     "Pause Transfer" : {
       "localizations" : {
         "zh-Hans" : {
@@ -7602,6 +8075,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "要从远端主机永久删除选中的 %lld 个项目及其内容吗？"
+          }
+        }
+      }
+    },
+    "Permission denied." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "权限不足。"
           }
         }
       }
@@ -7722,6 +8205,36 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "端口"
+          }
+        }
+      }
+    },
+    "Power" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "电源"
+          }
+        }
+      }
+    },
+    "Power Action Failed" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "电源操作执行失败"
+          }
+        }
+      }
+    },
+    "Power Action Unconfirmed" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "电源操作结果未确认"
           }
         }
       }
@@ -7916,12 +8429,112 @@
         }
       }
     },
+    "Prune" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "清理"
+          }
+        }
+      }
+    },
+    "Prune Images" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "清理镜像"
+          }
+        }
+      }
+    },
+    "Prune Stopped Containers" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "清理已停止的容器"
+          }
+        }
+      }
+    },
+    "Prune Unused Data" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "清理未使用数据"
+          }
+        }
+      }
+    },
+    "Prune Unused Data…" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "清理未使用数据…"
+          }
+        }
+      }
+    },
+    "Prune Volumes" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "清理卷"
+          }
+        }
+      }
+    },
+    "Prune Volumes…" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "清理卷…"
+          }
+        }
+      }
+    },
     "Public IP Address" : {
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "公网 IP 地址"
+          }
+        }
+      }
+    },
+    "Pull" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "拉取"
+          }
+        }
+      }
+    },
+    "Pull Image" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "拉取镜像"
+          }
+        }
+      }
+    },
+    "Pull Image…" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "拉取镜像…"
           }
         }
       }
@@ -8088,6 +8701,16 @@
         }
       }
     },
+    "Received %@" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "接收 %@"
+          }
+        }
+      }
+    },
     "Recent CPU and memory usage" : {
       "extractionState" : "stale",
       "localizations" : {
@@ -8106,6 +8729,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "近期使用率"
+          }
+        }
+      }
+    },
+    "Reclaimable Space" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "可回收空间"
           }
         }
       }
@@ -8190,6 +8823,16 @@
         }
       }
     },
+    "Regenerate Prefix" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "重新生成前缀"
+          }
+        }
+      }
+    },
     "Regular" : {
       "localizations" : {
         "zh-Hans" : {
@@ -8206,6 +8849,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "以管理员身份重新读取"
+          }
+        }
+      }
+    },
+    "Remember Last Visited Folder" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "保留上次访问路径"
           }
         }
       }
@@ -8230,12 +8883,12 @@
         }
       }
     },
-    "Remember Last Visited Folder" : {
+    "Remove" : {
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "保留上次访问路径"
+            "value" : "删除"
           }
         }
       }
@@ -8270,6 +8923,26 @@
         }
       }
     },
+    "Remove Container" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "删除容器"
+          }
+        }
+      }
+    },
+    "Remove Container…" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "删除容器…"
+          }
+        }
+      }
+    },
     "Remove Containers on Exit" : {
       "localizations" : {
         "zh-Hans" : {
@@ -8280,12 +8953,42 @@
         }
       }
     },
+    "Remove dangling images from the selected engine." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "清理所选引擎中的悬空镜像。"
+          }
+        }
+      }
+    },
     "Remove hop %lld" : {
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "删除第 %lld 跳"
+          }
+        }
+      }
+    },
+    "Remove Image" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "删除镜像"
+          }
+        }
+      }
+    },
+    "Remove Image…" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "删除镜像…"
           }
         }
       }
@@ -8310,12 +9013,82 @@
         }
       }
     },
+    "Remove stopped containers and their writable layers." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "删除已停止的容器及其可写层。"
+          }
+        }
+      }
+    },
+    "Remove stopped containers, unused networks, dangling images, and unused build cache." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "清理已停止的容器、未使用的网络、悬空镜像和未使用的构建缓存。"
+          }
+        }
+      }
+    },
+    "Remove stopped containers, unused pods and networks, dangling images, and unused build cache." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "清理已停止的容器、未使用的 Pod 和网络、悬空镜像及未使用的构建缓存。"
+          }
+        }
+      }
+    },
     "Remove this connection?" : {
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "移除此连接？"
+          }
+        }
+      }
+    },
+    "Remove this image reference from the selected engine." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "从所选引擎中移除此镜像引用。"
+          }
+        }
+      }
+    },
+    "Remove unused volumes and the data in them." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "清理未使用的卷及其中的数据。"
+          }
+        }
+      }
+    },
+    "Removing" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "正在删除"
+          }
+        }
+      }
+    },
+    "Removing the container also removes its writable layer." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "删除容器会同时删除它的可写层。"
           }
         }
       }
@@ -8420,6 +9193,36 @@
         }
       }
     },
+    "Restart" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "重启"
+          }
+        }
+      }
+    },
+    "Restart %@?" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "重启“%@”？"
+          }
+        }
+      }
+    },
+    "Restart Container" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "重启容器"
+          }
+        }
+      }
+    },
     "Restart Transfer" : {
       "localizations" : {
         "zh-Hans" : {
@@ -8430,12 +9233,42 @@
         }
       }
     },
+    "Restarting" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "正在重启"
+          }
+        }
+      }
+    },
     "Restore Defaults" : {
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "恢复默认值"
+          }
+        }
+      }
+    },
+    "Resume" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "恢复"
+          }
+        }
+      }
+    },
+    "Resume Container" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "恢复容器"
           }
         }
       }
@@ -8480,6 +9313,16 @@
         }
       }
     },
+    "Retry the power action on %@ as administrator?" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "是否以管理员身份在“%@”上重试此电源操作？"
+          }
+        }
+      }
+    },
     "Retrying with the confirmed host fingerprint." : {
       "localizations" : {
         "zh-Hans" : {
@@ -8520,12 +9363,62 @@
         }
       }
     },
+    "Run" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "运行"
+          }
+        }
+      }
+    },
+    "Run Container" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "运行容器"
+          }
+        }
+      }
+    },
+    "Run Container…" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "运行容器…"
+          }
+        }
+      }
+    },
     "Run in Background" : {
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "在后台运行"
+          }
+        }
+      }
+    },
+    "Run Options" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "运行选项"
+          }
+        }
+      }
+    },
+    "Running" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "运行中"
           }
         }
       }
@@ -8921,6 +9814,16 @@
         }
       }
     },
+    "Sent %@" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "发送 %@"
+          }
+        }
+      }
+    },
     "Separate Option Values with =" : {
       "localizations" : {
         "zh-Hans" : {
@@ -9051,6 +9954,16 @@
         }
       }
     },
+    "Settings" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "设置"
+          }
+        }
+      }
+    },
     "Setuid" : {
       "localizations" : {
         "zh-Hans" : {
@@ -9112,6 +10025,16 @@
         }
       }
     },
+    "Show Output" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "查看输出"
+          }
+        }
+      }
+    },
     "Shows the average utilization across all GPUs at each sample." : {
       "localizations" : {
         "zh-Hans" : {
@@ -9140,6 +10063,26 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "曲线显示每次采样中最高的 GPU 利用率。点按可查看各卡详情。"
+          }
+        }
+      }
+    },
+    "Shut Down" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "关机"
+          }
+        }
+      }
+    },
+    "Shut down %@?" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "关闭“%@”？"
           }
         }
       }
@@ -9337,12 +10280,32 @@
         }
       }
     },
+    "Start" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "启动"
+          }
+        }
+      }
+    },
     "Start an X11 app in a new SSH terminal to open its window in MacTern. The server must allow X11 forwarding." : {
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "在新的 SSH 终端中启动 X11 应用，即可在 MacTern 中打开它的窗口。服务器须允许 X11 转发。"
+          }
+        }
+      }
+    },
+    "Start Container" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "启动容器"
           }
         }
       }
@@ -9407,6 +10370,16 @@
         }
       }
     },
+    "Stop Container" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "停止容器"
+          }
+        }
+      }
+    },
     "Stop Extraction" : {
       "localizations" : {
         "zh-Hans" : {
@@ -9433,6 +10406,36 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "停止检测"
+          }
+        }
+      }
+    },
+    "Stopped" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "已停止"
+          }
+        }
+      }
+    },
+    "Stopping" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "正在停止"
+          }
+        }
+      }
+    },
+    "Storage" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "存储"
           }
         }
       }
@@ -9491,12 +10494,42 @@
     "STUNTMAN" : {
       "shouldTranslate" : false
     },
+    "Subnet Calculation" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "子网计算"
+          }
+        }
+      }
+    },
+    "Subnet Calculator" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "子网计算器"
+          }
+        }
+      }
+    },
     "Subnet Mask" : {
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "子网掩码"
+          }
+        }
+      }
+    },
+    "Subnet Tool" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "子网工具模式"
           }
         }
       }
@@ -9537,6 +10570,26 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "支持"
+          }
+        }
+      }
+    },
+    "Suspend" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "挂起"
+          }
+        }
+      }
+    },
+    "Suspend %@?" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "挂起“%@”？"
           }
         }
       }
@@ -9941,6 +10994,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "验证身份期间连接配置已更改，请重试。"
+          }
+        }
+      }
+    },
+    "The container engine returned an unreadable response." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "无法读取容器引擎返回的数据。"
           }
         }
       }
@@ -10475,6 +11538,26 @@
         }
       }
     },
+    "This action will briefly disconnect the SSH connection. Please confirm." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "此操作将短暂断开 SSH 连接，请确认。"
+          }
+        }
+      }
+    },
+    "This endpoint is used by %@ on the SSH host. Leave it blank to use the engine’s default." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "此地址由 SSH 主机上的 %@ 使用。留空则使用引擎默认地址。"
+          }
+        }
+      }
+    },
     "This file does not appear to be text. Open it anyway?" : {
       "localizations" : {
         "zh-Hans" : {
@@ -10585,6 +11668,16 @@
         }
       }
     },
+    "This power action requires a Linux host with systemd or a macOS host." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "此电源操作需要使用 systemd 的 Linux 主机或 macOS 主机。"
+          }
+        }
+      }
+    },
     "This process has already exited." : {
       "localizations" : {
         "zh-Hans" : {
@@ -10631,6 +11724,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "时间"
+          }
+        }
+      }
+    },
+    "Timestamps" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "时间戳"
           }
         }
       }
@@ -10965,6 +12068,26 @@
         }
       }
     },
+    "ULA Generator" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ULA 生成"
+          }
+        }
+      }
+    },
+    "ULA Prefix" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ULA 前缀"
+          }
+        }
+      }
+    },
     "Unavailable SSH connection" : {
       "localizations" : {
         "zh-Hans" : {
@@ -11036,7 +12159,6 @@
       }
     },
     "Unknown" : {
-      "extractionState" : "stale",
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
@@ -11177,6 +12299,16 @@
         }
       }
     },
+    "Untagged Image" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "未标记镜像"
+          }
+        }
+      }
+    },
     "Untrusted (−X)" : {
       "localizations" : {
         "zh-Hans" : {
@@ -11268,6 +12400,16 @@
         }
       }
     },
+    "Uptime and Load" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "运行时间与负载"
+          }
+        }
+      }
+    },
     "Usable Address Range" : {
       "localizations" : {
         "zh-Hans" : {
@@ -11304,16 +12446,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "使用率"
-          }
-        }
-      }
-    },
-    "Uptime and Load" : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "运行时间与负载"
           }
         }
       }
@@ -11399,22 +12531,22 @@
         }
       }
     },
-    "Used to elevate file management and similar operations." : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "供文件管理等操作提权使用。"
-          }
-        }
-      }
-    },
     "Used · %@ total" : {
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "已用 · 共 %@"
+          }
+        }
+      }
+    },
+    "Used to elevate file management and similar operations." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "供文件管理等操作提权使用。"
           }
         }
       }
@@ -11884,6 +13016,26 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "YAML 缩进"
+          }
+        }
+      }
+    },
+    "Yes" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "是"
+          }
+        }
+      }
+    },
+    "You will lose the SSH connection to this host. Please confirm." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "操作后将失去与此主机的 SSH 连接，请确认。"
           }
         }
       }

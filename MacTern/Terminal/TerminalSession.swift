@@ -6,6 +6,11 @@ import SwiftUI
 
 @MainActor @Observable
 final class TerminalSession: Identifiable {
+    struct RemoteProgram {
+        let title: String
+        let command: String
+    }
+
     enum State {
         case ready, connecting, running, ended
 
@@ -38,6 +43,7 @@ final class TerminalSession: Identifiable {
     @ObservationIgnored private var telnet: TelnetConnection?
     @ObservationIgnored private var generation = UUID()
     @ObservationIgnored private let ssh: OpenSSH
+    @ObservationIgnored private let remoteProgram: RemoteProgram?
     @ObservationIgnored private let onActivityChange: () -> Void
     @ObservationIgnored private var encoding: TerminalEncoding
     @ObservationIgnored private var terminalType: TerminalType
@@ -45,13 +51,14 @@ final class TerminalSession: Identifiable {
 
     init(host: HostProfile, ssh: OpenSSH, theme: TerminalTheme, font: TerminalFontPreferences,
          cursor: TerminalCursorPreferences, encoding: TerminalEncoding, terminalType: TerminalType,
-         backspaceSendsControlH: Bool, onActivityChange: @escaping () -> Void) {
+         backspaceSendsControlH: Bool, remoteProgram: RemoteProgram? = nil, onActivityChange: @escaping () -> Void) {
         self.host = host
         self.ssh = ssh
+        self.remoteProgram = remoteProgram
         self.onActivityChange = onActivityChange
         self.encoding = encoding
         self.terminalType = terminalType
-        title = host.kind == .local ? String(localized: "Shell") : host.name
+        title = remoteProgram?.title ?? (host.kind == .local ? String(localized: "Shell") : host.name)
         view = Self.makeView(for: host, theme: theme, font: font, cursor: cursor,
                              backspaceSendsControlH: backspaceSendsControlH)
     }
@@ -164,7 +171,7 @@ final class TerminalSession: Identifiable {
 
     private func startSSH(_ terminal: LocalProcessTerminalView) {
         do {
-            let invocation = try ssh.terminalInvocation(for: host)
+            let invocation = try ssh.terminalInvocation(for: host, command: remoteProgram?.command)
             let environment = invocation.environment(childEnvironment)
             terminal.startProcess(executable: OpenSSH.executable, args: invocation.arguments,
                                   environment: environment.environmentEntries)
@@ -185,7 +192,7 @@ final class TerminalSession: Identifiable {
         host = profile
         self.encoding = encoding
         self.terminalType = terminalType
-        title = host.kind == .local ? String(localized: "Shell") : host.name
+        title = remoteProgram?.title ?? (host.kind == .local ? String(localized: "Shell") : host.name)
         view = Self.makeView(for: host, theme: theme, font: font, cursor: cursor,
                              backspaceSendsControlH: backspaceSendsControlH)
         message = nil

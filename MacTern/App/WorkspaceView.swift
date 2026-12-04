@@ -493,17 +493,24 @@ struct WorkspaceView: View {
             PortScanWorkspace()
         case .natTypeDetector:
             NATTypeWorkspace()
-        case .ipv4SubnetCalculator:
-            IPv4SubnetWorkspace()
+        case .subnetCalculator:
+            SubnetWorkspace()
         case .fileChecksum:
             FileChecksumWorkspace()
         case .dockerCompose:
             DockerComposeWorkspace()
         case .system(let tool):
             if host.kind == .ssh {
-                SystemWorkspace(host: host, ssh: workspace.ssh, tool: tool)
-                    .id(tool)
+                if tool == .containers {
+                    ContainerWorkspace(model: workspace.containerWorkspace(for: host)) { title, command in
+                        workspace.openRemoteProgram(for: host, title: title, command: command)
+                    }
                     .id(host)
+                } else {
+                    SystemWorkspace(host: host, ssh: workspace.ssh, tool: tool)
+                        .id(tool)
+                        .id(host)
+                }
             }
         }
     }

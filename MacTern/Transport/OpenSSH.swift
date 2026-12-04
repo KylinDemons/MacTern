@@ -47,7 +47,11 @@ final class OpenSSH: Sendable {
         }
     }
 
-    func terminalInvocation(for host: HostProfile) throws -> SSHInvocation {
+    func terminalInvocation(for host: HostProfile, command: String? = nil) throws -> SSHInvocation {
+        if let command {
+            let args = try reuseArguments(for: host) + ["-F", "/dev/null", "-tt", "-x", "--", "localhost", command]
+            return SSHInvocation(arguments: args, passwordPrompt: nil, hopPrompts: [], proxyScripts: nil, x11Display: nil)
+        }
         // Keep the profile's shell options, but never allow this channel to authenticate independently.
         var args = try reuseArguments(for: host) + ["-tt", "-o", "SessionType=default", "-o", "ForkAfterAuthentication=no"]
         if let configurationFile { args += ["-F", configurationFile.path] }

@@ -1,7 +1,11 @@
 import AppKit
 import SwiftUI
 
-struct IPv4SubnetWorkspace: View {
+struct SubnetWorkspace: View {
+    private enum Mode {
+        case calculator, ula
+    }
+
     private struct Row: Identifiable {
         let title: LocalizedStringResource
         let value: String
@@ -10,33 +14,65 @@ struct IPv4SubnetWorkspace: View {
     }
 
     @Environment(\.usesWorkspaceLiquidGlass) private var usesLiquidGlass
+    @State private var mode = Mode.calculator
     @State private var address = ""
     @State private var prefixOrMask = ""
-    @State private var subnet: IPv4Subnet?
+    @State private var rows: [Row] = []
     @State private var selection: Row.ID?
     @State private var issue: String?
+    @State private var ula: IPv6ULAPrefix?
 
-    private let section = WorkspaceSection.ipv4SubnetCalculator
+    private let section = WorkspaceSection.subnetCalculator
+
+    private var usesIPv6: Bool {
+        address.prefix(while: { $0 != "/" }).contains(":")
+    }
 
     var body: some View {
         VStack(spacing: 0) {
-            controls
+            Picker("Subnet Tool", selection: $mode) {
+                Text("Subnet Calculation").tag(Mode.calculator)
+                Text("ULA Generator").tag(Mode.ula)
+            }
+            .pickerStyle(.segmented)
+            .labelsHidden()
+            .fixedSize()
+            .padding(.horizontal, 20)
+            .padding(.vertical, 10)
+
             Divider()
-            if let subnet {
-                results(for: subnet)
-            } else {
-                introduction
+            switch mode {
+            case .calculator:
+                controls
+                Divider()
+                if rows.isEmpty {
+                    introduction
+                } else {
+                    results(for: rows, wideValues: usesIPv6)
+                }
+            case .ula:
+                ulaControls
+                Divider()
+                if let ula {
+                    results(for: resultRows(for: ula))
+                }
             }
         }
         .onChange(of: address) { clearResults() }
         .onChange(of: prefixOrMask) { clearResults() }
+        .onChange(of: mode) {
+            selection = nil
+            if mode == .ula, ula == nil { generateULA() }
+        }
     }
 
     private var controls: some View {
         VStack(alignment: .leading, spacing: 10) {
             Form {
-                TextField("IPv4 Address", text: $address, prompt: Text("192.168.1.42 or 192.168.1.42/24"))
-                TextField("CIDR Prefix or Subnet Mask", text: $prefixOrMask, prompt: Text("/24 or 255.255.255.0"))
+                TextField("IP Address", text: $address, prompt: Text("192.168.1.42/24 or 2001:db8::42/64"))
+                TextField(text: $prefixOrMask, prompt: usesIPv6 ? Text(verbatim: "/64") : Text("/24 or 255.255.255.0")) {
+                    usesIPv6 ? Text("CIDR Prefix") : Text("CIDR Prefix or Subnet Mask")
+                }
             }
             .formStyle(.columns)
             .autocorrectionDisabled()
@@ -71,15 +107,33 @@ struct IPv4SubnetWorkspace: View {
                     .foregroundStyle(Color.accentColor)
             }
         } description: {
-            Text("Enter an IPv4 address with a CIDR prefix or subnet mask to find the network address, broadcast address, and usable host range.")
+            Text("Enter an IPv4 or IPv6 address with a CIDR prefix to calculate its subnet. You can also enter a dotted subnet mask for IPv4.")
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
     }
 
-    private func results(for subnet: IPv4Subnet) -> some View {
+    private var ulaControls: some View {
+        VStack(spacing: 10) {
+            Text("Generate a local IPv6 /48 prefix from fd00::/8. Each prefix contains 65,536 /64 subnets.")
+                .font(.callout)
+                .foregroundStyle(.secondary)
+                .multilineTextAlignment(.center)
+
+            Button(action: generateULA) {
+                Text("Regenerate Prefix").frame(minWidth: 104)
+            }
+            .buttonStyle(.borderedProminent)
+            .controlSize(.large)
+        }
+        .frame(maxWidth: .infinity)
+        .padding(.horizontal, 20)
+        .padding(.vertical, 14)
+    }
+
+    private func resultRows(for subnet: IPv4Subnet) -> [Row] {
         let first = subnet.firstUsableAddress
         let last = subnet.lastUsableAddress
-        let rows: [Row] = [
+        return [
             Row(title: "Network Address", value: subnet.networkAddress),
             Row(title: "CIDR Block", value: subnet.cidr),
             Row(title: "Subnet Mask", value: subnet.subnetMask),
@@ -90,8 +144,27 @@ struct IPv4SubnetWorkspace: View {
             Row(title: subnet.prefixLength == 31 ? "Usable Hosts (Point-to-Point)" : "Usable Hosts",
                 value: subnet.usableHostCount.formatted()),
         ]
+    }
 
-        return Table(rows, selection: $selection) {
+    private func resultRows(for subnet: IPv6Subnet) -> [Row] {
+        [
+            Row(title: "CIDR Block", value: subnet.cidr),
+            Row(title: "First Address", value: subnet.firstAddress),
+            Row(title: "Last Address", value: subnet.lastAddress),
+            Row(title: "Total Addresses", value: subnet.addressCount),
+        ]
+    }
+
+    private func resultRows(for ula: IPv6ULAPrefix) -> [Row] {
+        [
+            Row(title: "ULA Prefix", value: ula.cidr),
+            Row(title: "First Subnet", value: ula.firstSubnet),
+            Row(title: "Last Subnet", value: ula.lastSubnet),
+        ]
+    }
+
+    private func results(for rows: [Row], wideValues: Bool = false) -> some View {
+        Table(rows, selection: $selection) {
             TableColumn("Property") { row in
                 Text(row.title)
             }
@@ -101,7 +174,7 @@ struct IPv4SubnetWorkspace: View {
                 Text(verbatim: row.value)
                     .monospacedDigit()
             }
-            .width(min: 205, ideal: 300)
+            .width(min: wideValues ? 310 : 205, ideal: wideValues ? 340 : 300)
         }
         .alternatingRowBackgrounds(.disabled)
         .scrollContentBackground(usesLiquidGlass ? .hidden : .automatic)
@@ -120,15 +193,24 @@ struct IPv4SubnetWorkspace: View {
     }
 
     private func clearResults() {
-        subnet = nil
+        rows = []
         selection = nil
         issue = nil
+    }
+
+    private func generateULA() {
+        selection = nil
+        ula = IPv6ULAPrefix()
     }
 
     private func calculate() {
         clearResults()
         do {
-            subnet = try IPv4Subnet(address: address, prefixOrMask: prefixOrMask)
+            if usesIPv6 {
+                rows = resultRows(for: try IPv6Subnet(address: address, prefix: prefixOrMask))
+            } else {
+                rows = resultRows(for: try IPv4Subnet(address: address, prefixOrMask: prefixOrMask))
+            }
         } catch {
             issue = error.localizedDescription
         }

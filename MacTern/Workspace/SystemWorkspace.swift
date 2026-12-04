@@ -44,10 +44,11 @@ struct SystemWorkspace: View {
             }
         }
         .task(id: request) {
+            guard let command = tool.command else { return }
             issue = nil
             output = nil
             do {
-                let result = try await ssh.run(tool.command, on: host, unavailableMessage: tool.unavailableMessage)
+                let result = try await ssh.run(command, on: host, unavailableMessage: tool.unavailableMessage)
                 if !Task.isCancelled { output = result }
             } catch {
                 if !Task.isCancelled { issue = error.localizedDescription }

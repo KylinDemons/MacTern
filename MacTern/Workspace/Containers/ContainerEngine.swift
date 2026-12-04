@@ -1,0 +1,217 @@
+import Foundation
+
+enum ContainerEngine: String, CaseIterable, Identifiable {
+    case docker, podman
+
+    var id: Self { self }
+    var title: String { self == .docker ? "Docker" : "Podman" }
+    var hostVariable: String { self == .docker ? "DOCKER_HOST" : "CONTAINER_HOST" }
+
+    var endpointExample: String {
+        switch self {
+        case .docker: "unix:///run/user/1000/docker.sock"
+        case .podman: "unix:///run/user/1000/podman/podman.sock"
+        }
+    }
+
+    static let detectionCommand = "/bin/sh -c " + DockerComposeShell.quote("""
+        for engine in docker podman; do
+            if command -v "$engine" >/dev/null 2>&1; then printf '%s\\n' "$engine"; fi
+        done
+        """)
+}
+
+struct ContainerTarget: Equatable {
+    let engine: ContainerEngine
+    let endpoint: String
+
+    func command(_ arguments: [String]) -> String {
+        var prefix = [engine.rawValue]
+        if !endpoint.isEmpty {
+            switch engine {
+            case .docker: prefix = ["env", "DOCKER_CONTEXT=", "DOCKER_HOST=\(endpoint)", "docker"]
+            case .podman: prefix += ["--url", endpoint]
+            }
+        }
+        return (prefix + arguments).map(DockerComposeShell.quote).joined(separator: " ")
+    }
+
+    var versionCommand: String {
+        let format = engine == .docker
+            ? "{{.Server.Version}}"
+            : "{{if .Server}}{{.Server.Version}}{{else}}{{.Client.Version}}{{end}}"
+        return command(["version", "--format", format])
+    }
+
+    var containersCommand: String {
+        inventoryCommand(["ps", "--all", "--no-trunc"],
+                         fields: ["ID", "Names", "Image", "State", "Status", "Ports", "Command", "CreatedAt"])
+    }
+
+    var imagesCommand: String {
+        inventoryCommand(["images", "--no-trunc"],
+                         fields: ["ID", "Repository", "Tag", "Size", "CreatedAt"])
+    }
+
+    var statsCommand: String {
+        inventoryCommand(["stats", "--no-stream"], fields: ["ID", "CPUPerc", "MemPerc", "NetIO"])
+    }
+
+    var diskUsageCommand: String {
+        inventoryCommand(["system", "df"], fields: ["Reclaimable"])
+    }
+
+    func logsCommand(_ id: String, lines: Int, timestamps: Bool, follow: Bool = false) -> String {
+        var arguments = ["logs", "--tail", String(lines)]
+        if timestamps { arguments.append("--timestamps") }
+        if follow { arguments.append("--follow") }
+        return command(arguments + ["--", id])
+    }
+
+    private func inventoryCommand(_ arguments: [String], fields: [String]) -> String {
+        // Stringify the fields before JSON escaping so both CLIs return the same record shape.
+        let format = "[" + fields.map { "{{json (printf \"%v\" .\($0))}}" }.joined(separator: ",") + "]"
+        return command(arguments + ["--format", format])
+    }
+}
+
+struct ManagedContainer: Identifiable, Equatable {
+    enum State: String {
+        case running, paused, restarting, created, configured, exited, stopped, dead, removing, initialized, stopping
+        case unknown
+
+        var title: LocalizedStringResource {
+            switch self {
+            case .running: "Running"
+            case .paused: "Paused"
+            case .restarting: "Restarting"
+            case .created, .configured, .initialized: "Container Created"
+            case .exited, .stopped, .dead: "Stopped"
+            case .removing: "Removing"
+            case .stopping: "Stopping"
+            case .unknown: "Unknown"
+            }
+        }
+
+        var canStart: Bool {
+            switch self {
+            case .created, .configured, .initialized, .exited, .stopped: true
+            default: false
+            }
+        }
+    }
+
+    let id: String
+    let name: String
+    let image: String
+    let state: State
+    let status: String
+    let ports: String
+    let command: String
+    let created: String
+
+    init(_ fields: [String]) {
+        id = fields[0]
+        name = fields[1].isEmpty ? String(id.prefix(12)) : fields[1]
+        image = fields[2]
+        state = State(rawValue: fields[3].lowercased()) ?? .unknown
+        status = fields[4]
+        ports = fields[5]
+        command = fields[6]
+        created = fields[7]
+    }
+}
+
+struct ManagedImage: Identifiable {
+    let imageID: String
+    let repository: String
+    let tag: String
+    let size: String
+    let created: String
+
+    var id: String { reference ?? imageID }
+    var shortID: String { String(imageID.split(separator: ":").last?.prefix(12) ?? "") }
+    var reference: String? {
+        guard !repository.isEmpty, !tag.isEmpty, repository != "<none>", tag != "<none>" else { return nil }
+        return "\(repository):\(tag)"
+    }
+
+    init(_ fields: [String]) {
+        imageID = fields[0]
+        repository = fields[1]
+        tag = fields[2]
+        size = fields[3]
+        created = fields[4]
+    }
+}
+
+struct ContainerMetrics: Equatable {
+    let cpu: String
+    let memory: String
+    let received: String?
+    let sent: String?
+
+    init(_ fields: [String]) {
+        cpu = fields[1]
+        memory = fields[2]
+        let network = fields[3].split(separator: "/", maxSplits: 1)
+            .map { $0.trimmingCharacters(in: .whitespaces) }
+        received = network.count == 2 && network[0].first?.isNumber == true ? network[0] : nil
+        sent = network.count == 2 && network[1].first?.isNumber == true ? network[1] : nil
+    }
+}
+
+enum ContainerOutput {
+    static func rows<Value>(_ output: String, columns: Int, map: ([String]) -> Value) throws -> [Value] {
+        let decoder = JSONDecoder()
+        return try output.split(whereSeparator: \.isNewline).map { line in
+            guard let fields = try? decoder.decode([String].self, from: Data(line.utf8)),
+                  fields.count == columns, !fields[0].isEmpty else {
+                throw MacTernError(message: String(localized: "The container engine returned an unreadable response."))
+            }
+            return map(fields)
+        }
+    }
+
+    static func reclaimableBytes(_ output: String) throws -> Int64? {
+        let values = try rows(output, columns: 1) { bytes($0[0]) }
+        guard !values.isEmpty, values.allSatisfy({ $0 != nil }) else { return nil }
+        let total = values.compactMap { $0 }.reduce(0, +)
+        return Int64(exactly: total.rounded())
+    }
+
+    private static func bytes(_ size: String) -> Double? {
+        guard let match = size.prefixMatch(of: #/([0-9]+(?:\.[0-9]+)?)\s*([A-Za-z]+)(?:\s|$)/#),
+              let value = Double(match.1) else { return nil }
+        let unit = match.2.lowercased()
+        if unit == "b" { return value }
+        guard let power = ["k", "m", "g", "t", "p", "e"].firstIndex(where: { unit == $0 + "b" || unit == $0 + "ib" })
+        else { return nil }
+        return value * pow(unit.hasSuffix("ib") ? 1024 : 1000, Double(power + 1))
+    }
+}
+
+enum ContainerPrune: String, Identifiable {
+    case containers, images, volumes, system
+
+    var id: Self { self }
+
+    var title: LocalizedStringResource {
+        switch self {
+        case .containers: "Prune Stopped Containers"
+        case .images: "Prune Images"
+        case .volumes: "Prune Volumes"
+        case .system: "Prune Unused Data"
+        }
+    }
+
+    func arguments(allImages: Bool, volumes: Bool, allVolumes: Bool) -> [String] {
+        let resource = self == .system ? "system" : String(rawValue.dropLast())
+        var flags = [resource, "prune", "-f"]
+        if (self == .system || self == .images) && allImages || self == .volumes && allVolumes {
+            flags.append("-a")
+        }
+        if self == .system && volumes { flags.append("--volumes") }
+        return flags
+    }
+}
