@@ -3,34 +3,37 @@ import Foundation
 import IOKit
 import Observation
 
-struct MacTrafficCounters {
-    struct Pair: Codable {
-        let input: UInt64
-        let output: UInt64
+struct TrafficCounterPair: Codable {
+    let input: UInt64
+    let output: UInt64
 
-        static func difference<Key>(_ current: [Key: Pair], from previous: [Key: Pair]) -> Pair? {
-            var input: UInt64 = 0
-            var output: UInt64 = 0
-            var matched = false
-            for (key, new) in current {
-                guard let old = previous[key], new.input >= old.input, new.output >= old.output else { continue }
-                input += new.input - old.input
-                output += new.output - old.output
-                matched = true
-            }
-            return matched ? Pair(input: input, output: output) : nil
+    static func difference<Key>(_ current: [Key: Self], from previous: [Key: Self]) -> Self? {
+        var input: UInt64 = 0
+        var output: UInt64 = 0
+        var matched = false
+        for (key, new) in current {
+            guard let old = previous[key], new.input >= old.input, new.output >= old.output else { continue }
+            let (nextInput, inputOverflow) = input.addingReportingOverflow(new.input - old.input)
+            let (nextOutput, outputOverflow) = output.addingReportingOverflow(new.output - old.output)
+            guard !inputOverflow, !outputOverflow else { return nil }
+            input = nextInput
+            output = nextOutput
+            matched = true
         }
+        return matched ? Self(input: input, output: output) : nil
     }
+}
 
-    var disk: [UInt64: Pair] = [:]
-    var network: [String: Pair] = [:]
+struct MacTrafficCounters {
+    var disk: [UInt64: TrafficCounterPair] = [:]
+    var network: [String: TrafficCounterPair] = [:]
 
     static func read() -> Self {
         Self(disk: readDisk(), network: readNetwork())
     }
 
-    private static func readDisk() -> [UInt64: Pair] {
-        var counters: [UInt64: Pair] = [:]
+    private static func readDisk() -> [UInt64: TrafficCounterPair] {
+        var counters: [UInt64: TrafficCounterPair] = [:]
         for driver in ioServices("IOBlockStorageDriver") {
             var device: io_registry_entry_t = 0
             guard IORegistryEntryGetParentEntry(driver, kIOServicePlane, &device) == KERN_SUCCESS else { continue }
@@ -42,14 +45,14 @@ struct MacTrafficCounters {
                   let read = stats["Bytes (Read)"], let written = stats["Bytes (Write)"] else { continue }
             var id: UInt64 = 0
             if IORegistryEntryGetRegistryEntryID(driver, &id) == KERN_SUCCESS {
-                counters[id] = Pair(input: read.uint64Value, output: written.uint64Value)
+                counters[id] = TrafficCounterPair(input: read.uint64Value, output: written.uint64Value)
             }
         }
         return counters
     }
 
-    static func readNetwork() -> [String: Pair] {
-        var counters: [String: Pair] = [:]
+    static func readNetwork() -> [String: TrafficCounterPair] {
+        var counters: [String: TrafficCounterPair] = [:]
         var head: UnsafeMutablePointer<ifaddrs>?
         guard getifaddrs(&head) == 0, let head else { return counters }
         defer { freeifaddrs(head) }
@@ -64,13 +67,13 @@ struct MacTrafficCounters {
             guard (name.hasPrefix("en") && Int(name.dropFirst(2)) != nil && data.ifi_type == IFT_ETHER)
                 || name.hasPrefix("pdp_ip") else { continue }
             // getifaddrs exposes 32-bit byte counts. NET_RT_IFLIST2 supplies the 64-bit counters.
-            counters[name] = Pair(input: UInt64(data.ifi_ibytes), output: UInt64(data.ifi_obytes))
+            counters[name] = TrafficCounterPair(input: UInt64(data.ifi_ibytes), output: UInt64(data.ifi_obytes))
         }
         if let wide = network64(names: Set(counters.keys)) { return wide }
         return Dictionary(uniqueKeysWithValues: counters.map { ("\($0.key):32", $0.value) })
     }
 
-    private static func network64(names: Set<String>) -> [String: Pair]? {
+    private static func network64(names: Set<String>) -> [String: TrafficCounterPair]? {
         var mib = [CTL_NET, PF_ROUTE, 0, AF_UNSPEC, NET_RT_IFLIST2, 0]
         var size = 0
         guard sysctl(&mib, u_int(mib.count), nil, &size, nil, 0) == 0, size > 0 else { return nil }
@@ -80,7 +83,7 @@ struct MacTrafficCounters {
         guard status == 0 else { return nil }
         return bytes.withUnsafeBytes { buffer in
             var offset = 0
-            var counters: [String: Pair] = [:]
+            var counters: [String: TrafficCounterPair] = [:]
             while offset + 4 <= size {
                 let length = Int(buffer.loadUnaligned(fromByteOffset: offset, as: UInt16.self))
                 guard length >= 4, offset + length <= size else { break }
@@ -90,7 +93,7 @@ struct MacTrafficCounters {
                     if if_indextoname(UInt32(message.ifm_index), &nameBuffer) != nil {
                         let name = String(cString: nameBuffer)
                         if names.contains(name) {
-                            counters[name] = Pair(input: message.ifm_data.ifi_ibytes, output: message.ifm_data.ifi_obytes)
+                            counters[name] = TrafficCounterPair(input: message.ifm_data.ifi_ibytes, output: message.ifm_data.ifi_obytes)
                         }
                     }
                 }
@@ -126,7 +129,7 @@ final class MacTrafficHistory {
     }
 
     func poll() async {
-        var previous: (date: Date, monotonic: TimeInterval, counters: [String: MacTrafficCounters.Pair])?
+        var previous: (date: Date, monotonic: TimeInterval, counters: [String: TrafficCounterPair])?
         while !Task.isCancelled {
             let counters = await Task.detached(priority: .utility) { MacTrafficCounters.readNetwork() }.value
             guard !Task.isCancelled else { return }
@@ -134,7 +137,7 @@ final class MacTrafficHistory {
             let monotonic = ProcessInfo.processInfo.systemUptime
             if let previous, (0...90).contains(monotonic - previous.monotonic),
                (0...90).contains(date.timeIntervalSince(previous.date)),
-               let network = MacTrafficCounters.Pair.difference(counters, from: previous.counters) {
+               let network = TrafficCounterPair.difference(counters, from: previous.counters) {
                 record(network: network.input + network.output, from: previous.date, to: date)
             }
             let delay: Duration = previous == nil ? .milliseconds(300) : .seconds(15)

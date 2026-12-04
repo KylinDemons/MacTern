@@ -5,6 +5,32 @@ struct WorkspaceView: View {
     private enum SidebarDestination: Hashable {
         case host(HostProfile.ID, WorkspaceSection)
         case utility(WorkspaceSection)
+
+        var section: WorkspaceSection {
+            switch self {
+            case .host(_, let section), .utility(let section): section
+            }
+        }
+    }
+
+    private struct PowerRequest {
+        let host: HostProfile
+        let action: SSHPowerAction
+    }
+
+    private enum PowerPrompt {
+        case confirm(PowerRequest)
+        case retry(PowerRequest)
+        case failed(String)
+        case unconfirmed
+
+        var title: LocalizedStringResource {
+            switch self {
+            case .confirm(let request): request.action.confirmationTitle(hostName: request.host.name)
+            case .retry, .failed: "Power Action Failed"
+            case .unconfirmed: "Power Action Unconfirmed"
+            }
+        }
     }
 
     @Bindable var workspace: WorkspaceModel
@@ -12,10 +38,13 @@ struct WorkspaceView: View {
     @Binding var sidebarVisibility: NavigationSplitViewVisibility
     let onClose: () -> Void
     @Environment(\.colorScheme) private var colorScheme
-    @AppStorage("localMonitorRefreshInterval") private var localMonitorRefreshInterval = LocalMonitorRefreshInterval.fiveSeconds
+    @AppStorage("localMonitorRefreshInterval") private var localMonitorRefreshInterval = MonitorRefreshInterval.fiveSeconds
     @State private var pendingDeletion: HostProfile?
     @State private var pendingClose: (() -> Void)?
     @State private var expandedHosts: Set<HostProfile.ID> = [HostProfile.local.id]
+    @State private var powerMenu = SSHPowerMenu()
+    @State private var powerPrompt: PowerPrompt?
+    @State private var isPerformingPowerAction = false
 
     private var host: HostProfile { workspace.host }
     private var showsLocalOverview: Bool { host.kind == .local && workspace.section == .overview }
@@ -47,9 +76,14 @@ struct WorkspaceView: View {
                     .accessibilityHidden(true)
             }
             .navigationTitle(showsUtility ? workspace.section.title : host.name)
+            .alert(Text(powerPrompt?.title ?? "Power"), isPresented: Binding(
+                get: { powerPrompt != nil }, set: { if !$0 { powerPrompt = nil } }
+            ), presenting: powerPrompt, actions: powerPromptActions, message: powerPromptMessage)
         }
         .background {
-            WindowCloseHandler(shouldClose: shouldCloseWindow, didClose: onClose)
+            WorkspaceWindowHandler(shouldClose: shouldCloseWindow, didClose: onClose,
+                                   sshDisconnection: workspace.sshDisconnection,
+                                   acknowledgeSSHDisconnection: workspace.acknowledgeSSHDisconnection)
         }
         .onAppear { workspace.start() }
         .onChange(of: terminalTheme, initial: true) { _, theme in workspace.applyTerminalTheme(theme) }
@@ -115,7 +149,13 @@ struct WorkspaceView: View {
                 hostGroup(.local)
             }
             Section("Connections") {
-                ForEach(workspace.store.profiles) { profile in hostGroup(profile) }
+                ForEach(workspace.store.profiles) { profile in
+                    if profile.kind == .ssh {
+                        sshHostGroup(profile)
+                    } else {
+                        hostGroup(profile)
+                    }
+                }
             }
             Section("Utilities") {
                 ForEach(WorkspaceSection.utilities) { section in
@@ -141,6 +181,41 @@ struct WorkspaceView: View {
         }
     }
 
+    private func sshHostGroup(_ profile: HostProfile) -> some View {
+        let host = profile.resolvingJumpProfiles(in: workspace.store.profiles)
+        let connected = workspace.sshConnection(for: host).isConnected
+        let status: LocalizedStringKey = connected ? "Connected" : "Disconnected"
+        let expanded = expandedHosts.contains(profile.id)
+        return Group {
+            Button {
+                if expanded { expandedHosts.remove(profile.id) } else { expandedHosts.insert(profile.id) }
+            } label: {
+                HStack(spacing: 5) {
+                    Circle()
+                        .fill(connected ? Color.green : Color.red)
+                        .frame(width: 7, height: 7)
+                    Image(systemName: expanded ? "chevron.down" : "chevron.forward")
+                        .font(.system(size: 9, weight: .semibold))
+                        .foregroundStyle(.secondary)
+                        .frame(width: 11)
+                    hostLabel(profile)
+                }
+                .padding(.leading, -9)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            .accessibilityLabel(profile.name)
+            .accessibilityValue(Text(status))
+            .accessibilityHint(expanded ? Text("Collapse") : Text("Expand"))
+            .help(Text(status))
+            .contextMenu { hostMenu(profile) }
+            if expanded {
+                hostSections(profile, indentation: 31)
+            }
+        }
+    }
+
     private func hostGroup(_ profile: HostProfile) -> some View {
         DisclosureGroup(isExpanded: Binding(
             get: { expandedHosts.contains(profile.id) },
@@ -152,28 +227,43 @@ struct WorkspaceView: View {
                 }
             }
         )) {
-            ForEach(WorkspaceSection.available(for: profile.kind)) { section in
-                Label(section.title, systemImage: section.icon)
-                    .tag(SidebarDestination.host(profile.id, section))
-            }
+            hostSections(profile)
         } label: {
-            Label {
-                Text(profile.name).lineLimit(1)
-            } icon: {
-                Image(systemName: profile.kind.icon)
-            }
-            .accessibilityValue(profile.kind.title)
-            .contextMenu {
-                Button(profile.kind == .local ? String(localized: "New Terminal") : String(localized: "Connect")) {
-                    workspace.showHost(profile.id)
-                    workspace.openCurrentTerminal()
-                }
-                if profile.kind != .local {
-                    Button("Edit Connection…") { workspace.edit(profile) }
-                    Divider()
-                    Button("Remove Connection…", role: .destructive) { pendingDeletion = profile }
-                }
-            }
+            hostLabel(profile)
+                .accessibilityValue(profile.kind.title)
+                .contextMenu { hostMenu(profile) }
+        }
+    }
+
+    private func hostSections(_ profile: HostProfile, indentation: CGFloat = 0) -> some View {
+        let destinations = WorkspaceSection.available(for: profile.kind).map { SidebarDestination.host(profile.id, $0) }
+        return ForEach(destinations, id: \.self) { destination in
+            Label(destination.section.title, systemImage: destination.section.icon)
+                .padding(.leading, indentation)
+                .tag(destination)
+        }
+    }
+
+    private func hostLabel(_ profile: HostProfile) -> some View {
+        Label {
+            Text(profile.name).lineLimit(1)
+        } icon: {
+            Image(systemName: profile.kind.icon)
+        }
+    }
+
+    @ViewBuilder private func hostMenu(_ profile: HostProfile) -> some View {
+        Button(profile.kind == .local ? String(localized: "New Terminal") : String(localized: "Connect")) {
+            workspace.showHost(profile.id)
+            workspace.openCurrentTerminal()
+        }
+        if workspace.canDisconnect(profile) {
+            Button("Disconnect") { workspace.disconnect(profile) }
+        }
+        if profile.kind != .local {
+            Button("Edit Connection…") { workspace.edit(profile) }
+            Divider()
+            Button("Remove Connection…", role: .destructive) { pendingDeletion = profile }
         }
     }
 
@@ -201,6 +291,7 @@ struct WorkspaceView: View {
                         .workspaceButtonStyle()
                         .disabled(workspace.store.isCredentialStorageBusy)
                 }
+                if host.kind == .ssh { powerButton }
                 Button {
                     workspace.edit(host)
                 } label: {
@@ -214,6 +305,91 @@ struct WorkspaceView: View {
         .padding(.horizontal, 21)
         .padding(.top, 13)
         .padding(.bottom, 9)
+    }
+
+    private var powerButton: some View {
+        let connection = workspace.sshConnection(for: host)
+        return Button {
+            let target = host
+            if let action = powerMenu.open() {
+                powerPrompt = .confirm(PowerRequest(host: target, action: action))
+            }
+        } label: {
+            Image(systemName: "power")
+        }
+        .workspaceButtonStyle()
+        .background {
+            SSHPowerMenuAnchor(menu: powerMenu)
+                .allowsHitTesting(false)
+                .accessibilityHidden(true)
+        }
+        .help("Power")
+        .accessibilityLabel("Power")
+        .disabled(!connection.isConnected || isPerformingPowerAction)
+    }
+
+    @ViewBuilder
+    private func powerPromptActions(_ prompt: PowerPrompt) -> some View {
+        switch prompt {
+        case .confirm(let request):
+            Button("Cancel", role: .cancel) {}
+            Button(role: .destructive) {
+                Task { performPowerAction(request, asAdministrator: false) }
+            } label: {
+                Text(request.action.title)
+            }
+        case .retry(let request):
+            Button("No", role: .cancel) {}
+            Button("Yes", role: .destructive) {
+                Task { performPowerAction(request, asAdministrator: true) }
+            }
+        case .failed, .unconfirmed:
+            Button("OK", role: .cancel) {}
+        }
+    }
+
+    @ViewBuilder
+    private func powerPromptMessage(_ prompt: PowerPrompt) -> some View {
+        switch prompt {
+        case .confirm(let request): Text(request.action.warning)
+        case .retry(let request): Text("Retry the power action on \(request.host.name) as administrator?")
+        case .failed(let message): Text(verbatim: message)
+        case .unconfirmed: Text(SSHPowerFailure.unconfirmed.localizedDescription)
+        }
+    }
+
+    private func performPowerAction(_ request: PowerRequest, asAdministrator: Bool) {
+        guard !isPerformingPowerAction,
+              let current = workspace.store.profiles.first(where: { $0.id == request.host.id })?
+                  .resolvingJumpProfiles(in: workspace.store.profiles),
+              OpenSSH.profileIdentity(current) == OpenSSH.profileIdentity(request.host),
+              workspace.sshConnection(for: current).isConnected else { return }
+
+        if asAdministrator {
+            guard current.sudoPasswordID != nil else {
+                powerPrompt = .failed(SSHPowerFailure.missingAdministratorPassword.localizedDescription)
+                return
+            }
+            if workspace.store.storageMode == .encryptedVault, !workspace.store.vaultUnlocked {
+                workspace.requestCredentialUnlock { performPowerAction(request, asAdministrator: true) }
+                return
+            }
+        }
+
+        isPerformingPowerAction = true
+        Task {
+            defer { isPerformingPowerAction = false }
+            do {
+                if asAdministrator { try workspace.checkSSHCredentialStorage() }
+                try await workspace.ssh.performPowerAction(request.action, on: current, asAdministrator: asAdministrator)
+            } catch SSHPowerFailure.permissionDenied where !asAdministrator {
+                powerPrompt = .retry(request)
+            } catch SSHPowerFailure.unconfirmed {
+                powerPrompt = .unconfirmed
+            } catch {
+                powerPrompt = .failed(error.localizedDescription)
+            }
+        }
     }
 
     private var isRemoteToolSection: Bool {
@@ -262,7 +438,11 @@ struct WorkspaceView: View {
             ContentUnavailableView {
                 Label(workspace.section.title, systemImage: workspace.section.icon)
             } description: {
-                Text("Connect to the host to use its SSH tools.")
+                if workspace.section == .monitor {
+                    Text("Connect to the host to view live monitoring data.")
+                } else {
+                    Text("Connect to the host to use its SSH tools.")
+                }
             } actions: {
                 Button("Connect") { workspace.connectSSH(for: host) }
                     .workspaceButtonStyle(prominent: true)
@@ -289,15 +469,16 @@ struct WorkspaceView: View {
             TerminalWorkspace(workspace: workspace, host: host, close: requestTerminalClose)
         case .files:
             if host.kind == .ssh {
-                FileWorkspace(host: host, workspace: workspace, iconStyle: preferences.fileIconStyle)
+                FileWorkspace(host: host, workspace: workspace, preferences: preferences)
+                    .id(workspace.sshConnection(for: host).isConnected)
                     .id(host)
             }
         case .monitor:
             if host.kind == .local {
-                LocalMonitorDashboard(history: workspace.localMonitor, traffic: workspace.localTraffic,
-                                      refreshInterval: $localMonitorRefreshInterval)
+                MonitorDashboard(history: workspace.localMonitor, source: .mac(workspace.localTraffic),
+                                 refreshInterval: $localMonitorRefreshInterval)
                     .task(id: localMonitorRefreshInterval) {
-                        await workspace.localMonitor.poll(.local, using: workspace.ssh, detailedLocal: true,
+                        await workspace.localMonitor.poll(.local, using: workspace.ssh,
                                                           interval: localMonitorRefreshInterval.duration)
                     }
             } else {
@@ -344,9 +525,11 @@ struct WorkspaceView: View {
     }
 }
 
-private struct WindowCloseHandler: NSViewRepresentable {
+private struct WorkspaceWindowHandler: NSViewRepresentable {
     let shouldClose: (NSWindow) -> Bool
     let didClose: () -> Void
+    let sshDisconnection: SSHDisconnectionNotice?
+    let acknowledgeSSHDisconnection: (UUID, Bool) -> Void
 
     func makeNSView(context: Context) -> WindowHost {
         WindowHost()
@@ -356,11 +539,13 @@ private struct WindowCloseHandler: NSViewRepresentable {
         view.shouldClose = shouldClose
         view.didClose = didClose
         view.installDelegate()
+        view.presentSSHDisconnection(sshDisconnection, acknowledge: acknowledgeSSHDisconnection)
     }
 
     final class WindowHost: NSView, NSWindowDelegate {
         private weak var delegatedWindow: NSWindow?
         private weak var originalDelegate: (any NSWindowDelegate)?
+        private var presentingSSHDisconnection = false
         var shouldClose: ((NSWindow) -> Bool)?
         var didClose: (() -> Void)?
 
@@ -380,6 +565,21 @@ private struct WindowCloseHandler: NSViewRepresentable {
             delegatedWindow = window
             originalDelegate = window.delegate
             window.delegate = self
+        }
+
+        func presentSSHDisconnection(_ notice: SSHDisconnectionNotice?, acknowledge: @escaping (UUID, Bool) -> Void) {
+            guard let notice, let window, !presentingSSHDisconnection else { return }
+            presentingSSHDisconnection = true
+            Task {
+                let alert = NSAlert()
+                alert.alertStyle = .warning
+                alert.messageText = String(localized: "“\(notice.hostName)” disconnected.")
+                alert.addButton(withTitle: String(localized: "OK"))
+                alert.addButton(withTitle: String(localized: "Don't Show Again This Session"))
+                let response = await alert.beginSheetModal(for: window)
+                presentingSSHDisconnection = false
+                acknowledge(notice.id, response == .alertSecondButtonReturn)
+            }
         }
 
         override func responds(to selector: Selector!) -> Bool {

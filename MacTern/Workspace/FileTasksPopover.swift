@@ -3,6 +3,8 @@ import SwiftUI
 struct FileTasksPopover: View {
     let tasks: [FileTaskCenter.Record]
     let isConnected: Bool
+    let activity: String?
+    let cancelActivity: () -> Void
     let pause: (UUID) -> Void
     let resume: (UUID) -> Void
     let cancel: (UUID) -> Void
@@ -11,11 +13,11 @@ struct FileTasksPopover: View {
         VStack(alignment: .leading, spacing: 12) {
             Text("File Tasks")
                 .font(.headline)
-            if tasks.isEmpty {
+            if tasks.isEmpty && activity == nil {
                 Text("No file tasks yet.")
                     .font(.callout)
                     .foregroundStyle(.secondary)
-            } else if tasks.count <= 3 {
+            } else if tasks.count + (activity == nil ? 0 : 1) <= 3 {
                 rows
             } else {
                 ScrollView {
@@ -30,8 +32,18 @@ struct FileTasksPopover: View {
 
     private var rows: some View {
         VStack(alignment: .leading, spacing: 12) {
+            if let activity {
+                HStack(spacing: 10) {
+                    Text(verbatim: activity)
+                        .font(.callout)
+                        .lineLimit(2)
+                    Spacer(minLength: 0)
+                    Button("Cancel", action: cancelActivity)
+                        .controlSize(.small)
+                }
+            }
             ForEach(tasks) { task in
-                if task.id != tasks.first?.id { Divider() }
+                if activity != nil || task.id != tasks.first?.id { Divider() }
                 row(task)
             }
         }

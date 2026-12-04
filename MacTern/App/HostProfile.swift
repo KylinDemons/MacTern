@@ -1,3 +1,4 @@
+import Darwin
 import Foundation
 import LocalAuthentication
 import Network
@@ -87,6 +88,20 @@ enum SSHFileProtocol: String, Codable, CaseIterable, Identifiable {
     var title: String { rawValue.uppercased() }
 }
 
+enum SSHAddressFamily: String, Codable, CaseIterable, Identifiable {
+    case automatic, ipv4, ipv6
+
+    var id: Self { self }
+
+    var title: String {
+        switch self {
+        case .automatic: String(localized: "Automatic")
+        case .ipv4: String(localized: "Force IPv4")
+        case .ipv6: String(localized: "Force IPv6")
+        }
+    }
+}
+
 enum SerialParity: String, Codable, CaseIterable {
     case none, even, odd
 
@@ -148,6 +163,7 @@ struct HostProfile: Identifiable, Codable, Hashable {
     var sshAuthentication: SSHAuthentication?
     var sshX11Mode: SSHX11Mode?
     var sshFileProtocol = SSHFileProtocol.sftp
+    var sshAddressFamily = SSHAddressFamily.automatic
     var sudoPasswordID: UUID?
     var serial = SerialSettings()
     private(set) var jumpProfiles: [UUID: HostProfile] = [:]
@@ -159,6 +175,18 @@ struct HostProfile: Identifiable, Codable, Hashable {
     )
 
     var telnetPort: Int { port ?? Self.defaultTelnetPort }
+    var canChooseSSHAddressFamily: Bool {
+        let host = address.trimmingCharacters(in: .whitespacesAndNewlines)
+        let allowed = CharacterSet.alphanumerics.union(CharacterSet(charactersIn: ".-_"))
+        var ipv4 = in_addr()
+        return kind == .ssh && !host.hasPrefix("-") && host.rangeOfCharacter(from: .alphanumerics) != nil
+            && host.unicodeScalars.allSatisfy(allowed.contains) && inet_aton(host, &ipv4) == 0
+    }
+
+    var effectiveSSHAddressFamily: SSHAddressFamily {
+        canChooseSSHAddressFamily ? sshAddressFamily : .automatic
+    }
+
     var authentication: SSHAuthentication { sshAuthentication ?? SSHAuthentication() }
     var sshPasswordID: UUID? {
         guard kind == .ssh, authentication.method == .password else { return nil }
@@ -295,7 +323,7 @@ struct HostProfile: Identifiable, Codable, Hashable {
 extension HostProfile {
     private enum CodingKeys: String, CodingKey {
         case id, name, kind, address, user, port, jumpChain, identityPath, sshAuthentication, sshX11Mode
-        case sshFileProtocol, sudoPasswordID, serial
+        case sshFileProtocol, sshAddressFamily, sudoPasswordID, serial
     }
 
     private enum LegacyCodingKeys: String, CodingKey {
@@ -325,6 +353,7 @@ extension HostProfile {
         identityPath = try values.decode(String.self, forKey: .identityPath)
         sshX11Mode = try values.decodeIfPresent(SSHX11Mode.self, forKey: .sshX11Mode)
         sshFileProtocol = try values.decodeIfPresent(SSHFileProtocol.self, forKey: .sshFileProtocol) ?? .sftp
+        sshAddressFamily = try values.decodeIfPresent(SSHAddressFamily.self, forKey: .sshAddressFamily) ?? .automatic
         sudoPasswordID = try values.decodeIfPresent(UUID.self, forKey: .sudoPasswordID)
         serial = try values.decode(SerialSettings.self, forKey: .serial)
 

@@ -41,8 +41,8 @@ extension View {
         modifier(WorkspaceButtonStyle(prominent: prominent))
     }
 
-    func workspaceCard() -> some View {
-        modifier(WorkspaceCardStyle())
+    func workspaceCard(liquidGlass: Bool = false) -> some View {
+        modifier(WorkspaceCardStyle(liquidGlass: liquidGlass))
     }
 }
 
@@ -123,12 +123,27 @@ private struct WorkspaceButtonStyle: ViewModifier {
 
 private struct WorkspaceCardStyle: ViewModifier {
     @Environment(\.usesWorkspaceLiquidGlass) private var usesLiquidGlass
+    let liquidGlass: Bool
 
     func body(content: Content) -> some View {
         let shape = RoundedRectangle(cornerRadius: usesLiquidGlass ? 17 : 10)
-        return content
+        let card = content
             .padding(16)
             .frame(maxWidth: .infinity, alignment: .leading)
+
+        #if compiler(>=6.2)
+        if #available(macOS 26.0, *), liquidGlass && usesLiquidGlass {
+            card.glassEffect(.regular, in: shape)
+        } else {
+            classicCard(card, in: shape)
+        }
+        #else
+        classicCard(card, in: shape)
+        #endif
+    }
+
+    private func classicCard(_ card: some View, in shape: RoundedRectangle) -> some View {
+        card
             .background(Color(nsColor: .controlBackgroundColor).opacity(usesLiquidGlass ? 0.87 : 1), in: shape)
             .overlay {
                 shape.strokeBorder(usesLiquidGlass

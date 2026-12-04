@@ -66,6 +66,11 @@ struct SSHDiagnosticsPresentation: Identifiable {
     let dismissOnSuccess: Bool
 }
 
+struct SSHDisconnectionNotice: Identifiable {
+    let id = UUID()
+    let hostName: String
+}
+
 @MainActor @Observable
 final class WorkspaceModel {
     let store = HostStore()
@@ -91,6 +96,8 @@ final class WorkspaceModel {
     private var currentSessions: [UUID: UUID] = [:]
     private var secondPanes: [UUID: UUID] = [:]
     private var started = false
+    private var sshDisconnections: [SSHDisconnectionNotice] = []
+    @ObservationIgnored private var mutesSSHDisconnections = false
     @ObservationIgnored private var monitorHistories: [HostProfile: MonitorHistory] = [:]
     @ObservationIgnored private var sshConnections: [String: SSHWorkspaceConnection] = [:]
     @ObservationIgnored private var newSSHProfileToConnect: HostProfile.ID?
@@ -163,6 +170,7 @@ final class WorkspaceModel {
     func remove(_ host: HostProfile) {
         do {
             try store.remove(host)
+            preferences.forgetFilePath(for: host.id)
             for session in terminals(for: host) { close(session) }
             monitorHistories = monitorHistories.filter { $0.key.id != host.id }
             reconcileSSHConnections()
@@ -398,7 +406,9 @@ final class WorkspaceModel {
 
     private func authorizeConnection(for host: HostProfile, then action: @escaping () -> Void) {
         if host.kind == .ssh {
-            if sshConnection(for: host).isConnected {
+            let connection = sshConnection(for: host)
+            guard !connection.isDisconnecting else { return }
+            if connection.isConnected {
                 action()
             } else {
                 connectSSH(for: host, onConnected: action)
@@ -425,6 +435,8 @@ final class WorkspaceModel {
     }
 
     func connectSSH(for host: HostProfile, refresh: Bool = false, onConnected: (() -> Void)? = nil) {
+        let connection = sshConnection(for: host)
+        guard connection.status != .running, !connection.isDisconnecting else { return }
         if store.storageMode == .encryptedVault, !store.vaultUnlocked,
            store.vaultTouchIDEnabled || host.sshPasswordID != nil || host.jumpProfiles.values.contains(where: { $0.sshPasswordID != nil }) {
             requestCredentialUnlock { [weak self] in
@@ -434,10 +446,32 @@ final class WorkspaceModel {
             }
             return
         }
-        let connection = sshConnection(for: host)
-        guard connection.status != .running else { return }
         sshDiagnostics = SSHDiagnosticsPresentation(connection: connection, dismissOnSuccess: true)
         connection.connect(using: self, refresh: refresh, onConnected: onConnected)
+    }
+
+    func canDisconnect(_ profile: HostProfile) -> Bool {
+        switch profile.kind {
+        case .local:
+            return false
+        case .ssh:
+            let connection = sshConnection(for: profile.resolvingJumpProfiles(in: store.profiles))
+            return connection.isConnected && !connection.isDisconnecting
+        case .serial, .telnet:
+            return terminals(for: profile).contains { $0.state.isOpen }
+        }
+    }
+
+    func disconnect(_ profile: HostProfile) {
+        switch profile.kind {
+        case .local:
+            break
+        case .ssh:
+            let host = profile.resolvingJumpProfiles(in: store.profiles)
+            sshConnection(for: host).disconnect(using: self)
+        case .serial, .telnet:
+            for session in terminals(for: profile) where session.state.isOpen { close(session) }
+        }
     }
 
     func showSSHDiagnostics(for host: HostProfile) {
@@ -452,6 +486,40 @@ final class WorkspaceModel {
         return connection
     }
 
+    var sshDisconnection: SSHDisconnectionNotice? { sshDisconnections.first }
+
+    func acknowledgeSSHDisconnection(_ id: UUID, mute: Bool) {
+        guard sshDisconnection?.id == id else { return }
+        if mute {
+            mutesSSHDisconnections = true
+            sshDisconnections.removeAll()
+        } else {
+            sshDisconnections.removeFirst()
+        }
+    }
+
+    func sshConnectionDidDrop(_ connection: SSHWorkspaceConnection, reconnecting: Bool) {
+        resetSSHWorkspace(for: connection.host)
+        if !reconnecting, sshDiagnostics?.connection === connection,
+           sshDiagnostics?.dismissOnSuccess == true {
+            sshDiagnostics = nil
+        }
+        if !mutesSSHDisconnections {
+            sshDisconnections.append(SSHDisconnectionNotice(hostName: connection.host.name))
+        }
+    }
+
+    func sshConnectionDidDisconnect(_ connection: SSHWorkspaceConnection) {
+        resetSSHWorkspace(for: connection.host)
+        if sshDiagnostics?.connection === connection { sshDiagnostics = nil }
+    }
+
+    private func resetSSHWorkspace(for host: HostProfile) {
+        for session in terminals(for: host) where session.host.kind == .ssh { close(session) }
+        monitorHistories = monitorHistories.filter { $0.key.id != host.id }
+        fileTasks.connectionDidClose(for: host)
+    }
+
     private func reconcileSSHConnections() {
         for (identity, connection) in sshConnections {
             if let profile = store.profiles.first(where: { $0.id == connection.host.id })?
@@ -461,6 +529,7 @@ final class WorkspaceModel {
                 connection.cancel()
                 connection.resetConnection()
                 ssh.disconnect(connection.host)
+                resetSSHWorkspace(for: connection.host)
                 sshConnections.removeValue(forKey: identity)
             }
         }
@@ -484,6 +553,7 @@ final class WorkspaceModel {
     func closeAllTerminals() {
         vaultUnlockTask?.cancel()
         afterCredentialUnlock = nil
+        sshDisconnections.removeAll()
         closeSSHConnections()
         for session in sessions { session.stop() }
         sessions.removeAll()

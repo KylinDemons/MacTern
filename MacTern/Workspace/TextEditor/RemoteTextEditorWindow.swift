@@ -149,7 +149,8 @@ final class RemoteTextEditorWindow: NSObject, NSWindowDelegate {
             let response = await Self.alert(on: window, title: String(localized: "Save changes before closing?"),
                                             detail: String(localized: "Choose where to save “\(file.name)”."),
                                             buttons: [String(localized: "Save to Remote"), String(localized: "Save to Mac…"),
-                                                      String(localized: "Discard Changes"), String(localized: "Cancel")])
+                                                      String(localized: "Discard Changes"), String(localized: "Cancel")],
+                                            destructiveButtonIndex: 2)
             switch response {
             case .alertFirstButtonReturn:
                 if await saveRemote(), !isModified { return true }
@@ -163,47 +164,83 @@ final class RemoteTextEditorWindow: NSObject, NSWindowDelegate {
     private func saveRemote() async -> Bool {
         isSaving = true
         defer { isSaving = false }
-        do {
-            let snapshot = try await prepareSave()
-            guard let workspace else { throw Disconnected() }
-            if await workspace.ssh.isConnected(to: host) {
-                do {
-                    try await replace(snapshot.url)
-                    markSaved(snapshot)
-                    didSave()
-                    return true
-                } catch {
-                    if await workspace.ssh.isConnected(to: host) { throw error }
+        var snapshot: Snapshot?
+        var asAdministrator = false
+        while true {
+            do {
+                let pending: Snapshot
+                if let snapshot {
+                    pending = snapshot
+                } else {
+                    pending = try await prepareSave()
+                    snapshot = pending
+                }
+                try await writeRemote(pending.url, asAdministrator: asAdministrator)
+                markSaved(pending)
+                didSave()
+                return true
+            } catch is CancellationError {
+                return false
+            } catch {
+                switch await remoteSaveFailure(error) {
+                case .alertSecondButtonReturn: continue
+                case .alertThirdButtonReturn: asAdministrator = true
+                default: return false
                 }
             }
-            guard await restoreConnection(using: workspace) else { throw Disconnected() }
-            try await replace(snapshot.url)
-            markSaved(snapshot)
-            didSave()
-            return true
-        } catch is CancellationError {
-            return false
-        } catch {
-            let offline: Bool
-            if let workspace {
-                offline = !(await workspace.ssh.isConnected(to: host))
-            } else {
-                offline = true
-            }
-            let detail = error is Disconnected || offline
-                ? String(localized: "The SSH connection could not be restored. Try again or save to your Mac.")
-                : error.localizedDescription + "\n\n" + String(localized: "Try again or save to your Mac.")
-            await Self.alert(on: window, title: String(localized: "Could not save to the remote host"), detail: detail)
-            return false
         }
+    }
+
+    private func writeRemote(_ local: URL, asAdministrator: Bool) async throws {
+        guard let workspace else { throw Disconnected() }
+        let write: (URL) async throws -> Void
+        if asAdministrator {
+            guard let profile = currentProfile, let passwordID = profile.sudoPasswordID else {
+                throw RemoteFileFailure.sudoPasswordMissing
+            }
+            let shell = RemoteFileShell(host: profile, ssh: workspace.ssh, administratorPasswordID: passwordID)
+            write = { try await shell.replaceContents(of: self.file, from: $0) }
+        } else {
+            write = replace
+        }
+        if !(await workspace.ssh.isConnected(to: host)) {
+            guard await restoreConnection(using: workspace) else { throw Disconnected() }
+        }
+        try await write(local)
+    }
+
+    private func remoteSaveFailure(_ error: Error) async -> NSApplication.ModalResponse {
+        let connected = await workspace?.ssh.isConnected(to: host) ?? false
+        let canRetryAsAdministrator = currentProfile?.sudoPasswordID != nil
+        var detail: String
+        if error is Disconnected {
+            detail = String(localized: "The SSH connection could not be restored. Try again or save to your Mac.")
+        } else if !connected {
+            detail = String(localized: "The SSH connection dropped. Try again or save to your Mac.")
+        } else {
+            detail = error.localizedDescription + "\n\n" + String(localized: "Try again or save to your Mac.")
+        }
+        if !canRetryAsAdministrator {
+            detail += "\n\n" + String(localized: "Set an administrator password in the connection editor.")
+        }
+        return await Self.alert(on: window, title: String(localized: "Could not save to the remote host"), detail: detail,
+                                buttons: [String(localized: "OK"), String(localized: "Retry"),
+                                          String(localized: "Retry as Administrator")],
+                                disabledButtonIndex: canRetryAsAdministrator ? nil : 2)
     }
 
     private struct Disconnected: Error {}
 
-    private func restoreConnection(using workspace: WorkspaceModel) async -> Bool {
+    private var currentProfile: HostProfile? {
+        guard let workspace else { return nil }
         guard let current = workspace.store.profiles.first(where: { $0.id == host.id })?
             .resolvingJumpProfiles(in: workspace.store.profiles),
-              OpenSSH.profileIdentity(current) == OpenSSH.profileIdentity(host) else { return false }
+              OpenSSH.profileIdentity(current) == OpenSSH.profileIdentity(host) else { return nil }
+        return current
+    }
+
+    private func restoreConnection(using workspace: WorkspaceModel) async -> Bool {
+        guard let current = currentProfile else { return false }
         let connection = workspace.sshConnection(for: current)
         if connection.status == .running {
             await connection.waitForCurrentAttempt()
@@ -279,8 +316,8 @@ final class RemoteTextEditorWindow: NSObject, NSWindowDelegate {
     }
 
     @discardableResult
-    static func alert(on window: NSWindow, title: String, detail: String, buttons: [String] = [String(localized: "OK")])
-        async -> NSApplication.ModalResponse {
+    static func alert(on window: NSWindow, title: String, detail: String, buttons: [String] = [String(localized: "OK")],
+                      destructiveButtonIndex: Int? = nil, disabledButtonIndex: Int? = nil) async -> NSApplication.ModalResponse {
         let alert = NSAlert()
         alert.alertStyle = .warning
         alert.messageText = title
@@ -288,7 +325,8 @@ final class RemoteTextEditorWindow: NSObject, NSWindowDelegate {
         for (index, name) in buttons.enumerated() {
             let button = alert.addButton(withTitle: name)
             if name == String(localized: "Cancel") { button.keyEquivalent = "\u{1b}" }
-            if index == 2 { button.hasDestructiveAction = true }
+            if index == destructiveButtonIndex { button.hasDestructiveAction = true }
+            if index == disabledButtonIndex { button.isEnabled = false }
         }
         return await alert.beginSheetModal(for: window)
     }

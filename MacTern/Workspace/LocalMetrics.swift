@@ -42,35 +42,16 @@ enum MacBatteryState {
     }
 }
 
-enum MacCPUCoreTier: String, Hashable, CaseIterable, Sendable {
-    case superCore = "Super"
-    case performance = "Performance"
-    case efficiency = "Efficiency"
-    case general = "General"
-}
-
 struct MacCPUTick: Sendable {
     let user: UInt32
     let system: UInt32
     let idle: UInt32
 }
 
-struct MacCPUCoreSample: Sendable {
-    let tier: MacCPUCoreTier
-    let indexInTier: Int
-    let usage: Double
-}
-
 struct MacCPUClusterSample: Sendable {
-    let tier: MacCPUCoreTier
+    let tier: CPUCoreTier
     let coreCount: Int
     let usage: Double
-}
-
-struct MacLoadAverages: Sendable {
-    let one: Double
-    let five: Double
-    let fifteen: Double
 }
 
 struct MacMetricsReading {
@@ -85,14 +66,14 @@ struct MacMetricsReading {
     var battery = MacBatteryState.unavailable
     var fanSpeeds: [Double?]?
     var cores = 0
-    var loadAverages: MacLoadAverages?
+    var loadAverages: LoadAverages?
 }
 
 struct MacMetricsSample {
     let reading: MacMetricsReading
     let cpuUser: Double?
     let cpuSystem: Double?
-    let cpuCores: [MacCPUCoreSample]
+    let cpuCores: [CPUCoreSample]
     let cpuClusters: [MacCPUClusterSample]
     let diskRead: Double?
     let diskWrite: Double?
@@ -220,22 +201,22 @@ actor MacMetricsCollector {
     }.first
 
     private struct PerfLevel {
-        let tier: MacCPUCoreTier
+        let tier: CPUCoreTier
         let count: Int
     }
 
     private static let cachedCoreTiers = resolveCoreTiers(count: ProcessInfo.processInfo.activeProcessorCount)
 
-    static func cpuCoreTiers(count: Int) -> [MacCPUCoreTier] {
+    static func cpuCoreTiers(count: Int) -> [CPUCoreTier] {
         guard count > 0 else { return [] }
         if count == cachedCoreTiers.count { return cachedCoreTiers }
         return resolveCoreTiers(count: count)
     }
 
-    private static func loadAverages() -> MacLoadAverages? {
+    private static func loadAverages() -> LoadAverages? {
         var loads = [Double](repeating: 0, count: 3)
         guard getloadavg(&loads, 3) == 3, loads.allSatisfy({ $0.isFinite && $0 >= 0 }) else { return nil }
-        return MacLoadAverages(one: loads[0], five: loads[1], fifteen: loads[2])
+        return LoadAverages(one: loads[0], five: loads[1], fifteen: loads[2])
     }
 
     private static func cpuCoreTicks(_ host: host_t) -> [MacCPUTick] {
@@ -260,7 +241,7 @@ actor MacMetricsCollector {
         }
     }
 
-    private static func resolveCoreTiers(count: Int) -> [MacCPUCoreTier] {
+    private static func resolveCoreTiers(count: Int) -> [CPUCoreTier] {
         guard count > 0 else { return [] }
         let levels = perfLevels()
         guard levels.count > 1, levels.reduce(0, { $0 + $1.count }) == count else {
@@ -269,7 +250,7 @@ actor MacMetricsCollector {
         if let mapped = deviceTreeCoreTiers(count: count, levels: levels) {
             return mapped
         }
-        var fallback: [MacCPUCoreTier] = []
+        var fallback: [CPUCoreTier] = []
         fallback.reserveCapacity(count)
         for level in levels.reversed() {
             fallback.append(contentsOf: repeatElement(level.tier, count: level.count))
@@ -284,7 +265,7 @@ actor MacMetricsCollector {
             let prefix = "hw.perflevel\(level)"
             guard let cores = sysctlInt("\(prefix).logicalcpu"), cores >= 0 else { return [] }
             if cores == 0 { continue }
-            let tier: MacCPUCoreTier
+            let tier: CPUCoreTier
             switch sysctlString("\(prefix).name") {
             case "Super": tier = .superCore
             case "Performance": tier = .performance
@@ -296,7 +277,7 @@ actor MacMetricsCollector {
         return result
     }
 
-    private static func deviceTreeCoreTiers(count: Int, levels: [PerfLevel]) -> [MacCPUCoreTier]? {
+    private static func deviceTreeCoreTiers(count: Int, levels: [PerfLevel]) -> [CPUCoreTier]? {
         let cpus = IORegistryEntryFromPath(kIOMainPortDefault, "IODeviceTree:/cpus")
         guard cpus != 0 else { return nil }
         defer { IOObjectRelease(cpus) }
@@ -336,11 +317,11 @@ actor MacMetricsCollector {
         guard codes.count == count else { return nil }
 
         let available = Set(levels.map(\.tier))
-        var mapped: [MacCPUCoreTier] = []
+        var mapped: [CPUCoreTier] = []
         mapped.reserveCapacity(count)
         for index in 0..<count {
             guard let code = codes[index] else { return nil }
-            let tier: MacCPUCoreTier?
+            let tier: CPUCoreTier?
             switch code {
             case "E":
                 tier = available.contains(.efficiency) ? .efficiency : nil

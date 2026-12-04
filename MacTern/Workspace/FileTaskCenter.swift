@@ -80,6 +80,14 @@ final class FileTaskCenter {
         save()
     }
 
+    func connectionDidClose(for host: HostProfile) {
+        for item in tasks(for: host) where item.isActive {
+            missingPolls[item.id] = nil
+            update(item.id) { $0.waitingForSSH = true }
+            transfers[item.id]?.cancel()
+        }
+    }
+
     @discardableResult
     func start(_ plan: RemoteFileTaskPlan, using shell: RemoteFileShell,
                completion: @escaping @MainActor (Set<Int>) -> Void) -> UUID {
@@ -230,7 +238,7 @@ final class FileTaskCenter {
                     let disconnected = !(await shell.ssh.isConnected(to: shell.host))
                     update(id) {
                         $0.phase = .paused
-                        $0.waitingForSSH = disconnected
+                        $0.waitingForSSH = $0.waitingForSSH || disconnected
                         $0.requiresRestart = $0.requiresRestart || ((!job.isDirectory || job.packing != nil)
                             && (error as? FileTransferFailure) == .sourceChanged)
                         if !Task.isCancelled { $0.detail = Self.transferError(error, administrator: job.administratorID != nil) }

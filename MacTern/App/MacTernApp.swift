@@ -4,6 +4,7 @@ import SwiftUI
 enum MacTernEntryPoint {
     @MainActor static func main() {
         let arguments = CommandLine.arguments.dropFirst()
+        SSHForwardAddress.runHelperIfRequested(arguments)
         SSHDiagnosticAttempt.runHelperIfRequested(arguments)
         SSHPasswordPrompt.runHelperIfRequested(arguments)
         if arguments.first == LocalAdministratorProcessHelper.argument {

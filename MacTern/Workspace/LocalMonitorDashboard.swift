@@ -1,7 +1,12 @@
 import Charts
 import SwiftUI
 
-struct LocalMonitorDashboard: View {
+struct MonitorDashboard: View {
+    enum Source {
+        case mac(MacTrafficHistory)
+        case linux(coreSamplingID: Binding<UUID?>, showGPUDetails: () -> Void, sensors: LinuxSensorPanels)
+    }
+
     private enum CPUChart {
         case trend, cores
     }
@@ -16,8 +21,8 @@ struct LocalMonitorDashboard: View {
     }
 
     let history: MonitorHistory
-    let traffic: MacTrafficHistory
-    @Binding var refreshInterval: LocalMonitorRefreshInterval
+    let source: Source
+    @Binding var refreshInterval: MonitorRefreshInterval
     @Environment(\.colorScheme) private var colorScheme
     @State private var cpuChart: CPUChart = .trend
     @State private var memoryChart: MemoryChart = .trend
@@ -28,20 +33,21 @@ struct LocalMonitorDashboard: View {
     @State private var selectedDiskID: UInt64?
     @State private var diskReading: (id: UInt64, health: LocalDiskSMART.Health?)?
     @State private var networkInterfaces: [LocalNetworkDetails]?
-    @State private var selectedInterfaceID: String?
+    @State var selectedInterfaceID: String?
+    @State var selectedLinuxDiskID: LinuxDiskID?
 
     private static let trendChartHeight: CGFloat = 30
 
     private var latest: MetricSample? { history.samples.last }
-    private var hoveredSample: MetricSample? {
+    var hoveredSample: MetricSample? {
         guard let date = hoverSelection?.date else { return nil }
         return recent.first { $0.date == date }
     }
-    private var displayed: MetricSample? { hoveredSample ?? latest }
+    var displayed: MetricSample? { hoveredSample ?? latest }
+    var linux: LinuxMetricsSample? { displayed?.linux }
     private var mac: MacMetricsSample? { displayed?.mac }
     private var readings: MacMetricsReading? { mac?.reading }
-    private var recent: [MetricSample] { history.samples }
-    private var columns: [GridItem] { [GridItem(.adaptive(minimum: 192, maximum: 340), spacing: 12, alignment: .top)] }
+    var recent: [MetricSample] { history.samples }
     private var selectedDisk: LocalDiskSMART? {
         smartDrives?.first { $0.id == selectedDiskID } ?? smartDrives?.first
     }
@@ -50,32 +56,61 @@ struct LocalMonitorDashboard: View {
     }
 
     var body: some View {
+        switch source {
+        case .mac(let traffic):
+            dashboard(maxWidth: 950) {
+                macDashboard(traffic)
+            }
+        case .linux(let coreSamplingID, let showGPUDetails, let sensors):
+            GeometryReader { geometry in
+                dashboard(maxWidth: 1180) {
+                    linuxDashboard(wide: geometry.size.width >= 740, coreSamplingID: coreSamplingID,
+                                   showGPUDetails: showGPUDetails, sensors: sensors)
+                }
+            }
+        }
+    }
+
+    private func dashboard<Content: View>(maxWidth: CGFloat, @ViewBuilder content: () -> Content) -> some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 19) {
                 header
-                LazyVGrid(columns: columns, spacing: 12) {
-                    cpuCard
-                    memoryCard
-                    gpuCard
-                    neuralCard
-                    diskCard
-                    networkCard
-                    batteryCard
-                    fanCard
+                if let issue = history.issue {
+                    Label(issue, systemImage: "exclamationmark.circle")
+                        .foregroundStyle(.orange)
+                        .font(.callout)
+                        .textSelection(.enabled)
                 }
-                detailCards
+                content()
             }
-            .frame(maxWidth: 950)
+            .frame(maxWidth: maxWidth)
             .padding(.horizontal, 22)
             .padding(.top, 8)
             .padding(.bottom, 18)
             .frame(maxWidth: .infinity)
         }
-        .task { await pollDiskInventory() }
-        .task(id: selectedDisk?.id) {
-            if let drive = selectedDisk { await pollDiskSMART(drive) }
+    }
+
+    private func macDashboard(_ traffic: MacTrafficHistory) -> some View {
+        let columns = [GridItem(.adaptive(minimum: 192, maximum: 340), spacing: 12, alignment: .top)]
+        return Group {
+            LazyVGrid(columns: columns, spacing: 12) {
+                cpuCard
+                memoryCard
+                gpuCard
+                neuralCard
+                diskCard
+                networkCard(traffic)
+                batteryCard
+                fanCard
+            }
+            detailCards
+                .task { await pollDiskInventory() }
+                .task(id: selectedDisk?.id) {
+                    if let drive = selectedDisk { await pollDiskSMART(drive) }
+                }
+                .task(id: refreshInterval) { await pollNetworkDetails() }
         }
-        .task(id: refreshInterval) { await pollNetworkDetails() }
     }
 
     private var detailCards: some View {
@@ -360,11 +395,11 @@ struct LocalMonitorDashboard: View {
                 hoverBadge(for: hovered)
             }
             Spacer()
-            if latest == nil {
+            if latest == nil && history.issue == nil {
                 ProgressView().controlSize(.small).accessibilityLabel("Collecting the first sample…")
             }
             Picker("Refresh Frequency", selection: $refreshInterval) {
-                ForEach(LocalMonitorRefreshInterval.allCases, id: \.self) { interval in
+                ForEach(MonitorRefreshInterval.allCases, id: \.self) { interval in
                     Text(interval.duration, format: .units(allowed: [.seconds], width: .wide))
                         .tag(interval)
                 }
@@ -372,7 +407,10 @@ struct LocalMonitorDashboard: View {
             .pickerStyle(.menu)
             .controlSize(.small)
             .fixedSize()
-            .help("How often the live Mac metrics are sampled.")
+            .help("How often the host metrics are sampled.")
+            if case .linux = source {
+                LinuxMonitorHelpButton()
+            }
         }
     }
 
@@ -400,23 +438,25 @@ struct LocalMonitorDashboard: View {
             .accessibilityLabel(String(localized: "Inspecting sample from \(time)"))
     }
 
-    private var hoveredCore: MacCPUCoreSample? {
-        guard let index = hoveredCoreIndex, let cores = mac?.cpuCores, cores.indices.contains(index) else { return nil }
+    private var hoveredCore: CPUCoreSample? {
+        guard let index = hoveredCoreIndex, let cores = displayedCores, cores.indices.contains(index) else { return nil }
         return cores[index]
     }
 
-    private var expectedCoreTiers: [MacCPUCoreTier] {
+    private var displayedCores: [CPUCoreSample]? { mac?.cpuCores }
+
+    private var expectedCoreTiers: [CPUCoreTier] {
         let raw = MacMetricsCollector.cpuCoreTiers(count: readings?.cores ?? 0)
-        var ordered: [MacCPUCoreTier] = []
+        var ordered: [CPUCoreTier] = []
         ordered.reserveCapacity(raw.count)
-        for tier in MacCPUCoreTier.allCases {
+        for tier in CPUCoreTier.allCases {
             ordered.append(contentsOf: raw.filter { $0 == tier })
         }
         return ordered
     }
 
     private var cpuCard: some View {
-        let cores = mac?.cpuCores ?? []
+        let cores = displayedCores ?? []
         let clusters = mac?.cpuClusters ?? []
         let expectedTiers = expectedCoreTiers
         let loads = readings?.loadAverages
@@ -425,7 +465,7 @@ struct LocalMonitorDashboard: View {
         if cpuChart == .cores, let hoveredCore {
             caption = coreCaption(hoveredCore)
         } else {
-            caption = readings.map { String(localized: "\($0.cores) logical cores") }
+            caption = (readings?.cores).map { String(localized: "\($0) logical cores") }
         }
         return monitorGroup("CPU", icon: "cpu") {
             VStack(alignment: .leading, spacing: 8) {
@@ -476,9 +516,9 @@ struct LocalMonitorDashboard: View {
     }
 
     private func cpuCoreFields(clusters: [MacCPUClusterSample],
-                               expectedTiers: [MacCPUCoreTier], loads: MacLoadAverages?) -> some View {
+                               expectedTiers: [CPUCoreTier], loads: LoadAverages?) -> some View {
         let tierOrder = clusters.isEmpty
-            ? MacCPUCoreTier.allCases.filter { expectedTiers.contains($0) }
+            ? CPUCoreTier.allCases.filter { expectedTiers.contains($0) }
             : clusters.map(\.tier)
         let usageByTier = Dictionary(uniqueKeysWithValues: clusters.map { ($0.tier, $0.usage) })
         let hasThreeTiers = tierOrder.count >= 3
@@ -495,7 +535,7 @@ struct LocalMonitorDashboard: View {
         }
     }
 
-    private func loadAverageField(_ loads: MacLoadAverages?) -> some View {
+    private func loadAverageField(_ loads: LoadAverages?) -> some View {
         let one = loads.map { formatLoad($0.one) } ?? "—"
         return VStack(alignment: .leading, spacing: 2) {
             Text("Load (1 min)")
@@ -516,7 +556,7 @@ struct LocalMonitorDashboard: View {
         .accessibilityValue(loads.map(loadAverageAccessibility) ?? one)
     }
 
-    private func loadAverageBadge(_ loads: MacLoadAverages) -> some View {
+    private func loadAverageBadge(_ loads: LoadAverages) -> some View {
         Text(loadAverageSummary(loads))
             .font(.caption2.weight(.medium).monospacedDigit())
             .foregroundStyle(.primary)
@@ -530,19 +570,19 @@ struct LocalMonitorDashboard: View {
             .allowsHitTesting(false)
     }
 
-    private func formatLoad(_ value: Double) -> String {
+    func formatLoad(_ value: Double) -> String {
         value.formatted(.number.precision(.fractionLength(2)))
     }
 
-    private func loadAverageSummary(_ loads: MacLoadAverages) -> String {
+    private func loadAverageSummary(_ loads: LoadAverages) -> String {
         String(localized: "1m \(formatLoad(loads.one)) · 5m \(formatLoad(loads.five)) · 15m \(formatLoad(loads.fifteen))")
     }
 
-    private func loadAverageAccessibility(_ loads: MacLoadAverages) -> String {
+    private func loadAverageAccessibility(_ loads: LoadAverages) -> String {
         String(localized: "Load averages: 1 min \(formatLoad(loads.one)), 5 min \(formatLoad(loads.five)), 15 min \(formatLoad(loads.fifteen))")
     }
 
-    private func coreTierTitle(_ tier: MacCPUCoreTier) -> LocalizedStringKey {
+    private func coreTierTitle(_ tier: CPUCoreTier) -> LocalizedStringKey {
         switch tier {
         case .superCore: "Super"
         case .performance: "Performance"
@@ -551,7 +591,7 @@ struct LocalMonitorDashboard: View {
         }
     }
 
-    private func coreTierTint(_ tier: MacCPUCoreTier, hasThreeTiers: Bool) -> Color {
+    private func coreTierTint(_ tier: CPUCoreTier, hasThreeTiers: Bool) -> Color {
         switch tier {
         case .superCore: hasThreeTiers ? .indigo : .blue
         case .performance: .blue
@@ -560,7 +600,7 @@ struct LocalMonitorDashboard: View {
         }
     }
 
-    private func coreCaption(_ core: MacCPUCoreSample) -> String {
+    func coreCaption(_ core: CPUCoreSample) -> String {
         let usage = percent(core.usage)
         switch core.tier {
         case .superCore: return String(localized: "Super \(core.indexInTier) · \(usage)")
@@ -570,19 +610,22 @@ struct LocalMonitorDashboard: View {
         }
     }
 
+    private var memoryFields: [DashboardField] {
+        let memory = readings?.memory
+        return [.init("App", bytes(memory?.apps)), .init("Wired", bytes(memory?.wired)),
+                .init("Compressed", bytes(memory?.compressed))]
+    }
+
     private var memoryCard: some View {
         let memory = readings?.memory
         return monitorGroup("Memory", icon: "memorychip") {
             VStack(alignment: .leading, spacing: 8) {
-                resourceSummary(value: bytes(memory?.used),
+                resourceSummary(value: bytes(displayed?.memoryUsed),
                                 caption: displayed?.memoryTotal.map { String(localized: "\(bytes($0)) total") },
                                 status: memoryPressure(memory?.pressure))
                 switch memoryChart {
                 case .trend:
-                    resourceTrend(id: "memory", tint: .teal, fields: [
-                        .init("App", bytes(memory?.apps)), .init("Wired", bytes(memory?.wired)),
-                        .init("Compressed", bytes(memory?.compressed))
-                    ], series: [recent.map(\.memoryUsage)], ceiling: 100)
+                    resourceTrend(id: "memory", tint: .teal, fields: memoryFields, series: [recent.map(\.memoryUsage)], ceiling: 100)
                 case .composition:
                     ZStack(alignment: .leading) {
                         trendHeightReference
@@ -649,7 +692,7 @@ struct LocalMonitorDashboard: View {
             .help("The solid line shows reads and the dashed line shows writes.")
     }
 
-    private var networkCard: some View {
+    private func networkCard(_ traffic: MacTrafficHistory) -> some View {
         let totals = traffic.totals(at: .now)
         return resource("Network", id: "network", icon: "network", tint: .cyan, value: MetricDisplay.rate(mac?.download),
                         caption: String(localized: "Download"), fields: [
@@ -708,15 +751,18 @@ struct LocalMonitorDashboard: View {
             .help("The trend, average and peak use the fastest fan in each sample.")
     }
 
+    private var memoryRows: [DistributionRow] {
+        if let memory = readings?.memory {
+            return [.init("App", memory.apps, tint: .teal), .init("Wired", memory.wired, tint: .blue),
+                    .init("Compressed", memory.compressed, tint: .indigo), .init("Cached", memory.cached, tint: .gray),
+                    .init("Free", memory.free, tint: .gray.opacity(0.35))]
+        }
+        return []
+    }
+
     @ViewBuilder private var memoryComposition: some View {
-        if let memory = readings?.memory, let total = displayed?.memoryTotal, total > 0 {
-            let rows: [DistributionRow] = [
-                .init("App", memory.apps, tint: .teal),
-                .init("Wired", memory.wired, tint: .blue),
-                .init("Compressed", memory.compressed, tint: .indigo),
-                .init("Cached", memory.cached, tint: .gray),
-                .init("Free", memory.free, tint: .gray.opacity(0.35))
-            ]
+        let rows = memoryRows
+        if !rows.isEmpty {
             let ring = ZStack {
                 Chart {
                     ForEach(Array(rows.enumerated()), id: \.offset) { _, row in
@@ -809,7 +855,7 @@ struct LocalMonitorDashboard: View {
         }
     }
 
-    private func updateHover(date: Date?, from source: String) {
+    func updateHover(date: Date?, from source: String) {
         let next = date.flatMap(nearestSample(to:)).map { HoverSelection(source: source, date: $0.date) }
         if let next {
             if hoverSelection != next { hoverSelection = next }
@@ -908,8 +954,8 @@ struct LocalMonitorDashboard: View {
         }
     }
 
-    private func percent(_ value: Double?) -> String { MetricDisplay.percentage(value) }
-    private func bytes(_ value: UInt64?) -> String { value.map(MetricDisplay.bytes) ?? "—" }
+    func percent(_ value: Double?) -> String { MetricDisplay.percentage(value) }
+    func bytes(_ value: UInt64?) -> String { value.map(MetricDisplay.bytes) ?? "—" }
 
     private func watts(_ value: Double?) -> String {
         guard let value else { return "—" }
@@ -934,7 +980,7 @@ struct LocalMonitorDashboard: View {
     }
 }
 
-private struct DashboardField {
+struct DashboardField {
     let label: LocalizedStringKey
     let value: String
     let tint: Color?
@@ -946,11 +992,11 @@ private struct DashboardField {
 }
 
 private struct CPUCoresChart: View {
-    let cores: [MacCPUCoreSample]
-    let expectedTiers: [MacCPUCoreTier]
+    let cores: [CPUCoreSample]
+    let expectedTiers: [CPUCoreTier]
     @Binding var hoveredIndex: Int?
-    let tint: (MacCPUCoreTier) -> Color
-    let accessibilityLabel: (MacCPUCoreSample) -> String
+    let tint: (CPUCoreTier) -> Color
+    let accessibilityLabel: (CPUCoreSample) -> String
 
     var body: some View {
         let count = cores.isEmpty ? expectedTiers.count : cores.count
@@ -962,7 +1008,7 @@ private struct CPUCoresChart: View {
             if count == 0 {
                 Color.clear
             } else {
-                HStack(alignment: .bottom, spacing: barSpacing) {
+                let bars = HStack(alignment: .bottom, spacing: barSpacing) {
                     ForEach(0..<count, id: \.self) { index in
                         let tier = cores.isEmpty ? expectedTiers[index] : cores[index].tier
                         let previousTier = index > 0
@@ -980,16 +1026,22 @@ private struct CPUCoresChart: View {
                         coreBar(index: index, core: core, color: tint(tier), cornerRadius: cornerRadius)
                     }
                 }
+                if count > 32 {
+                    ScrollView(.horizontal) { bars.frame(width: CGFloat(count) * 7) }
+                        .scrollIndicators(.hidden)
+                } else {
+                    bars
+                }
             }
         }
         .onDisappear { hoveredIndex = nil }
     }
 
-    private func coreBar(index: Int, core: MacCPUCoreSample?, color: Color, cornerRadius: CGFloat) -> some View {
+    private func coreBar(index: Int, core: CPUCoreSample?, color: Color, cornerRadius: CGFloat) -> some View {
         let isHovered = hoveredIndex == index
         let isDimmed = hoveredIndex != nil && !isHovered
         return GeometryReader { geometry in
-            let clamped = core.map { min(max($0.usage, 0), 100) } ?? 0
+            let clamped = min(max(core?.usage ?? 0, 0), 100)
             let fillHeight = clamped > 0 ? max(2, geometry.size.height * clamped / 100) : 0
             ZStack(alignment: .bottom) {
                 RoundedRectangle(cornerRadius: cornerRadius, style: .continuous)
@@ -1027,12 +1079,26 @@ private struct DistributionRow {
     }
 }
 
-private struct MonitorTrend: View {
+struct MonitorTrend: View {
+    enum AxisLabels {
+        case hidden, percent, temperature
+
+        func label(for value: Double) -> String? {
+            switch self {
+            case .hidden: nil
+            case .percent: MetricDisplay.percentage(value)
+            case .temperature: LinuxSensorChannel.Kind.temperature.formatted(value)
+            }
+        }
+    }
+
     let series: [[Double?]]
     let dates: [Date]
     let tint: Color
     let ceiling: Double?
     let selectedDate: Date?
+    var axisLabels: AxisLabels = .hidden
+    var seriesColors: [Color] = []
     let onHover: (Date?) -> Void
 
     private struct Sample: Identifiable {
@@ -1045,7 +1111,7 @@ private struct MonitorTrend: View {
 
     var body: some View {
         let latest = dates.last ?? .distantPast
-        let maximum = max(1, ceiling ?? series.flatMap { $0 }.compactMap { $0 }.filter(\.isFinite).max() ?? 0)
+        let domain = verticalDomain
         let plotted = series.map(samples(in:))
 
         Chart {
@@ -1055,7 +1121,8 @@ private struct MonitorTrend: View {
                     .lineStyle(StrokeStyle(lineWidth: 1))
             }
             ForEach(Array(plotted.enumerated()), id: \.offset) { index, points in
-                let color = index == 0 ? tint : tint.opacity(0.65)
+                let hasColor = seriesColors.indices.contains(index)
+                let color = hasColor ? seriesColors[index] : index == 0 ? tint : tint.opacity(0.65)
                 ForEach(points) { point in
                     LineMark(
                         x: .value("Time", point.date),
@@ -1063,7 +1130,7 @@ private struct MonitorTrend: View {
                         series: .value("Series", "\(index)-\(point.segment)")
                     )
                     .foregroundStyle(color)
-                    .lineStyle(StrokeStyle(lineWidth: 1.5, lineCap: .round, dash: index == 0 ? [] : [3, 2]))
+                    .lineStyle(StrokeStyle(lineWidth: 1.5, lineCap: .round, dash: hasColor || index == 0 ? [] : [3, 2]))
                 }
                 if let selectedDate {
                     if let point = points.first(where: { $0.date == selectedDate }) {
@@ -1083,11 +1150,18 @@ private struct MonitorTrend: View {
         }
         .chartXScale(domain: latest.addingTimeInterval(-MonitorHistory.trendDuration)...latest,
                      range: .plotDimension(padding: 3))
-        .chartYScale(domain: 0...maximum, range: .plotDimension(padding: 3))
+        .chartYScale(domain: domain, range: .plotDimension(padding: 3))
         .chartXAxis(.hidden)
         .chartYAxis {
-            AxisMarks(values: [0, maximum / 2, maximum]) { _ in
+            AxisMarks(values: [domain.lowerBound, (domain.lowerBound + domain.upperBound) / 2, domain.upperBound]) { value in
                 AxisGridLine(stroke: StrokeStyle(lineWidth: 0.5))
+                if let number = value.as(Double.self), let label = axisLabels.label(for: number) {
+                    AxisValueLabel {
+                        Text(label)
+                            .font(.caption2.monospacedDigit())
+                            .foregroundStyle(Color(nsColor: .secondaryLabelColor))
+                    }
+                }
             }
         }
         .chartOverlay { proxy in
@@ -1115,6 +1189,16 @@ private struct MonitorTrend: View {
             }
         }
         .onDisappear { onHover(nil) }
+    }
+
+    private var verticalDomain: ClosedRange<Double> {
+        if let ceiling, axisLabels != .temperature { return 0...max(1, ceiling) }
+        let values = series.flatMap { $0 }.compactMap { $0 }.filter(\.isFinite)
+        let maximum = values.max() ?? 0
+        guard axisLabels == .temperature else { return 0...max(1, maximum) }
+        let minimum = values.min() ?? 0
+        let padding = max(2, (maximum - minimum) * 0.08)
+        return (floor((minimum - padding) / 5) * 5)...(ceil((maximum + padding) / 5) * 5)
     }
 
     private func samples(in values: [Double?]) -> [Sample] {

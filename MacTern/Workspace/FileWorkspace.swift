@@ -37,9 +37,9 @@ struct FileWorkspace: View {
     private let host: HostProfile
     private let ssh: OpenSSH
     private let workspace: WorkspaceModel
+    private let preferences: AppPreferences
     private let fileProtocol: SSHFileProtocol
     private let client: any RemoteFileClient
-    private let iconStyle: FileIconStyle
     @Environment(\.colorScheme) private var colorScheme
     @Environment(\.usesWorkspaceLiquidGlass) private var usesLiquidGlass
     @State private var directory: RemoteDirectory?
@@ -52,7 +52,8 @@ struct FileWorkspace: View {
     @State private var issue: String?
     @State private var sftpReadIssue: String?
     @State private var operation: Task<Void, Never>?
-    @State private var activity = ""
+    @State private var activity: String?
+    @State private var isReadingDirectory = false
     @State private var administratorEnabled = false
     @State private var confirmsAdministrator = false
     @State private var visible = false
@@ -74,10 +75,10 @@ struct FileWorkspace: View {
     @State private var pendingMove: FileSelection?
     @State private var moveDestination = ""
 
-    init(host: HostProfile, workspace: WorkspaceModel, iconStyle: FileIconStyle) {
+    init(host: HostProfile, workspace: WorkspaceModel, preferences: AppPreferences) {
         self.host = host
         self.workspace = workspace
-        self.iconStyle = iconStyle
+        self.preferences = preferences
         let ssh = workspace.ssh
         self.ssh = ssh
         fileProtocol = host.sshFileProtocol
@@ -127,22 +128,20 @@ struct FileWorkspace: View {
         }
         .onAppear {
             visible = true
-            if isConnected, directory == nil, operation == nil { browse(address) }
-        }
-        .onChange(of: isConnected) { _, connected in
-            if connected {
-                refreshWhenIdle(address)
-            } else {
-                administratorEnabled = false
-                operation?.cancel()
+            if isConnected, directory == nil, operation == nil {
+                let rememberedPath = preferences.lastFilePath(for: host.id)
+                browse(rememberedPath ?? address, fallsBackToHome: rememberedPath != nil)
             }
+        }
+        .onChange(of: preferences.remembersLastFilePath) { _, remembersPath in
+            if remembersPath, let directory { preferences.rememberFilePath(directory.path, for: host.id) }
         }
         .onDisappear {
             visible = false
             administratorEnabled = false
             operation?.cancel()
         }
-        .task(id: isConnected) {
+        .task {
             guard isConnected else { return }
             let shell = RemoteFileShell(host: host, ssh: ssh)
             while !Task.isCancelled {
@@ -157,7 +156,6 @@ struct FileWorkspace: View {
     private var browser: some View {
         let sort = sortOrder.first ?? RemoteFileSort(column: .name)
         let files = directory?.files(sortedBy: sort, includingHidden: showsHiddenFiles) ?? []
-        let hasOnlyHiddenItems = directory?.files.isEmpty == false && files.isEmpty
         return VStack(spacing: 0) {
             fileToolbar(visibleCount: files.count)
 
@@ -173,56 +171,16 @@ struct FileWorkspace: View {
                 .background(.orange.opacity(0.07))
             }
 
-            if let sftpReadIssue {
-                ContentUnavailableView {
-                    Label {
-                        Text("The SFTP subsystem could not read files")
-                    } icon: {
-                        Image(systemName: "exclamationmark.circle")
-                            .font(.system(size: 56))
-                            .foregroundStyle(.red)
-                    }
-                } description: {
-                    Text("Check whether openssh-sftp-server or a similar package is installed, or switch to SCP.")
-                }
-                .frame(maxWidth: .infinity, maxHeight: .infinity)
-                .help(sftpReadIssue)
-            } else if let directory, !files.isEmpty {
-                fileTable(files, in: directory)
-            } else {
-                ContentUnavailableView {
-                    if hasOnlyHiddenItems {
-                        Label("No Visible Items", systemImage: "folder")
-                    } else if directory != nil {
-                        Label("Empty Folder", systemImage: "folder")
-                    } else {
-                        Label("Files", systemImage: "folder")
-                    }
-                } description: {
-                    if hasOnlyHiddenItems {
-                        Text("Turn on Show Hidden Files to view this folder’s contents.")
-                    } else if directory != nil {
-                        Text("Upload a file or open another folder.")
-                    } else if operation == nil {
-                        Text("Enter a folder path or refresh to connect.")
-                    }
-                }
-                .frame(maxWidth: .infinity, maxHeight: .infinity)
-                .contentShape(Rectangle())
-                .contextMenu {
-                    if let directory { pasteButton(into: directory.path) }
-                }
+            ZStack {
+                directoryContents(files)
+                    .opacity(isReadingDirectory ? 0 : 1)
+                    .accessibilityHidden(isReadingDirectory)
+                    .allowsHitTesting(!isReadingDirectory)
+                if isReadingDirectory { directoryLoadingCard }
             }
 
             HStack(spacing: 8) {
                 fileTasksButton
-                if operation != nil {
-                    ProgressView().controlSize(.small)
-                    Text(activity).lineLimit(1)
-                    Button("Cancel") { operation?.cancel() }
-                        .workspaceButtonStyle()
-                        .controlSize(.small)
-                }
                 Spacer()
                 creationButtons
                 hiddenFilesToggle
@@ -311,14 +269,84 @@ struct FileWorkspace: View {
         }
     }
 
+    @ViewBuilder private func directoryContents(_ files: [RemoteFile]) -> some View {
+        if let sftpReadIssue {
+            ContentUnavailableView {
+                Label {
+                    Text("The SFTP subsystem could not read files")
+                } icon: {
+                    Image(systemName: "exclamationmark.circle")
+                        .font(.system(size: 56))
+                        .foregroundStyle(.red)
+                }
+            } description: {
+                Text("Check whether openssh-sftp-server or a similar package is installed, or switch to SCP.")
+            }
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
+            .help(sftpReadIssue)
+        } else if let directory, !files.isEmpty {
+            fileTable(files, in: directory)
+        } else {
+            ContentUnavailableView {
+                if directory?.files.isEmpty == false {
+                    Label("No Visible Items", systemImage: "folder")
+                } else if directory != nil {
+                    Label("Empty Folder", systemImage: "folder")
+                } else {
+                    Label("Files", systemImage: "folder")
+                }
+            } description: {
+                if directory?.files.isEmpty == false {
+                    Text("Turn on Show Hidden Files to view this folder’s contents.")
+                } else if directory != nil {
+                    Text("Upload a file or open another folder.")
+                } else if operation == nil {
+                    Text("Enter a folder path or refresh to connect.")
+                }
+            }
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
+            .contentShape(Rectangle())
+            .contextMenu {
+                if let directory { pasteButton(into: directory.path) }
+            }
+        }
+    }
+
+    private var directoryLoadingCard: some View {
+        VStack(spacing: 16) {
+            ProgressView()
+                .controlSize(.large)
+                .accessibilityHidden(true)
+            Text("Reading remote folder…")
+                .font(.title3.weight(.semibold))
+                .multilineTextAlignment(.center)
+            Button("Cancel") { operation?.cancel() }
+                .workspaceButtonStyle()
+        }
+        .padding(.vertical, 12)
+        .frame(maxWidth: .infinity)
+        .workspaceCard(liquidGlass: true)
+        .frame(maxWidth: 320)
+        .padding(20)
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+    }
+
     private var fileTasksButton: some View {
         let tasks = workspace.fileTasks.tasks(for: host)
-        let active = tasks.count(where: \.isActive)
+        let active = tasks.count(where: \.isActive) + (activity == nil ? 0 : 1)
+        let isWorking = isConnected && (activity != nil || tasks.contains {
+            ($0.isActive && !$0.waitingForSSH) || ($0.phase == .discarding && $0.detail.isEmpty)
+        })
         return Button {
             showsFileTasks.toggle()
         } label: {
             HStack(spacing: 5) {
                 Label("File Tasks", systemImage: "list.bullet.rectangle")
+                if isWorking {
+                    ProgressView()
+                        .controlSize(.small)
+                        .accessibilityHidden(true)
+                }
                 if active > 0 {
                     Text(active, format: .number)
                         .monospacedDigit()
@@ -329,7 +357,8 @@ struct FileWorkspace: View {
         .workspaceButtonStyle()
         .controlSize(.small)
         .popover(isPresented: $showsFileTasks, arrowEdge: .bottom) {
-            FileTasksPopover(tasks: workspace.fileTasks.tasks(for: host), isConnected: isConnected) { id in
+            FileTasksPopover(tasks: workspace.fileTasks.tasks(for: host), isConnected: isConnected,
+                             activity: activity, cancelActivity: { operation?.cancel() }) { id in
                 workspace.fileTasks.pause(id)
             } resume: { id in
                 let folder = address
@@ -343,14 +372,16 @@ struct FileWorkspace: View {
     }
 
     @ViewBuilder private func itemCount(visibleCount: Int) -> some View {
-        if directory != nil, sftpReadIssue == nil {
-            if selectedPaths.isEmpty {
-                Text("\(visibleCount) items")
+        if !isReadingDirectory {
+            if directory != nil, sftpReadIssue == nil {
+                if selectedPaths.isEmpty {
+                    Text("\(visibleCount) items")
+                } else {
+                    Text("\(selectedPaths.count) selected")
+                }
             } else {
-                Text("\(selectedPaths.count) selected")
+                Text(verbatim: fileProtocol.title)
             }
-        } else {
-            Text(verbatim: fileProtocol.title)
         }
     }
 
@@ -468,7 +499,7 @@ struct FileWorkspace: View {
     }
 
     private func fileTable(_ files: [RemoteFile], in directory: RemoteDirectory) -> some View {
-        let linkLookupID = iconStyle == .atom && access.readsSFTP ? listingID : nil
+        let linkLookupID = preferences.fileIconStyle == .atom && access.readsSFTP ? listingID : nil
         let linkTargetKinds = sftpLinkTargetKinds
         return Table(files, selection: $selectedPaths, sortOrder: $sortOrder) {
             TableColumn("Name", sortUsing: RemoteFileSort(column: .name)) { entry in
@@ -710,9 +741,25 @@ struct FileWorkspace: View {
     }
 
     private func delete(_ selection: FileSelection) {
-        runBatch(String(localized: "Deleting remote item…"), files: selection.files) { file, shell in
-            try await shell.delete(file)
-            removeFromClipboard([file.id])
+        guard let directory, isConnected, !selection.files.isEmpty else { return }
+        run(String(localized: "Deleting remote item…")) { access in
+            defer {
+                if Task.isCancelled { refreshWhenIdle(directory.path) }
+            }
+            let result = try await access.shell.delete(selection.files, in: directory.path)
+            removeFromClipboard(result.removed)
+            guard let firstError = result.errors.first else {
+                try await readDirectory(directory.path, using: access)
+                return
+            }
+            try? await readDirectory(directory.path, using: access)
+            if selection.singleFile != nil { throw firstError }
+            let summary = String(localized: "Completed \(result.removed.count) of \(selection.files.count) items.")
+            let message = ([summary] + result.errors.prefix(5).map(\.localizedDescription)).joined(separator: "\n")
+            if result.errors.contains(where: RemoteFileFailure.isPermissionDenied) {
+                throw RemoteFileFailure.permissionDenied(message)
+            }
+            throw MacTernError(message: message)
         }
     }
 
@@ -800,7 +847,8 @@ struct FileWorkspace: View {
     }
 
     @ViewBuilder private func fileLabel(_ entry: RemoteFile, linkTargetKind: RemoteFile.LinkTargetKind?) -> some View {
-        if iconStyle == .atom, let icon = AtomFileIcons.shared?.icon(for: entry, linkTargetKind: linkTargetKind) {
+        if preferences.fileIconStyle == .atom,
+           let icon = AtomFileIcons.shared?.icon(for: entry, linkTargetKind: linkTargetKind) {
             Label {
                 Text(verbatim: entry.name)
             } icon: {
@@ -822,25 +870,38 @@ struct FileWorkspace: View {
         }
     }
 
-    private func browse(_ path: String) {
+    private func browse(_ path: String, fallsBackToHome: Bool = false) {
         guard !path.isEmpty, !path.contains("\u{0}"), path.utf8.count <= 4096 else {
             issue = String(localized: "Enter a valid remote folder path.")
             return
         }
-        run(String(localized: "Reading remote folder…")) { access in
-            try await readDirectory(path, using: access)
+        run { access in
+            try await readDirectory(path, using: access, fallsBackToHome: fallsBackToHome)
         }
     }
 
-    private func readDirectory(_ path: String, using access: Access, openedFromLink: Bool = false) async throws {
+    private func readDirectory(_ path: String, using access: Access, openedFromLink: Bool = false,
+                               fallsBackToHome: Bool = false) async throws {
+        let previousPath = directory?.path
+        isReadingDirectory = true
+        defer { isReadingDirectory = false }
         if !openedFromLink { address = path }
         do {
-            let result = try await access.client.list(path)
+            let result: RemoteDirectory
+            do {
+                result = try await access.client.list(path)
+            } catch where fallsBackToHome && !Task.isCancelled {
+                address = "."
+                result = try await access.client.list(".")
+            }
             try Task.checkCancellation()
             show(result)
             sftpReadIssue = nil
         } catch where !openedFromLink && access.readsSFTP && !Task.isCancelled && !RemoteFileFailure.isPermissionDenied(error) {
             sftpReadIssue = error.localizedDescription
+        } catch {
+            if !openedFromLink, let previousPath { address = previousPath }
+            throw error
         }
     }
 
@@ -854,6 +915,7 @@ struct FileWorkspace: View {
         listingID = UUID()
         sftpLinkTargetKinds = nil
         address = result.path
+        preferences.rememberFilePath(result.path, for: host.id)
     }
 
     private func chooseUpload(packing: FileTransferRequest.Packing? = nil) {
@@ -901,6 +963,7 @@ struct FileWorkspace: View {
     }
 
     private func enqueueTransfer(_ job: FileTransferRequest) {
+        guard isConnected else { return }
         let folder = address
         do {
             try workspace.fileTasks.enqueue(job, using: access.shell) { completed in
@@ -984,16 +1047,19 @@ struct FileWorkspace: View {
         return response == .alertFirstButtonReturn
     }
 
-    private func run(_ label: String, action: @escaping @MainActor (Access) async throws -> Void) {
-        guard operation == nil else { return }
+    private func run(_ label: String? = nil, action: @escaping @MainActor (Access) async throws -> Void) {
+        guard isConnected, operation == nil else { return }
         let access = self.access
         activity = label
         issue = nil
         operation = Task {
-            defer { operation = nil }
+            defer {
+                activity = nil
+                operation = nil
+            }
             do { try await action(access) }
             catch is CancellationError {}
-            catch where !Task.isCancelled {
+            catch where !Task.isCancelled && isConnected {
                 if (error as? RemoteFileFailure)?.disablesAdministratorMode == true, administratorEnabled {
                     administratorEnabled = false
                     directory = nil

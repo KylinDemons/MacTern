@@ -87,6 +87,11 @@ struct SettingsView: View {
                         }
                         .pickerStyle(.menu)
                     }
+                    Section {
+                        Toggle("Remember Last Visited Folder", isOn: $preferences.remembersLastFilePath)
+                    } footer: {
+                        Text("Return to the last folder you opened for each connection.")
+                    }
                 case .security:
                     securitySettings
                 }

@@ -23,9 +23,74 @@ struct RemoteFileShell: RemoteFileClient {
         try await place(file, in: directory, as: name, move: true)
     }
 
-    func delete(_ file: RemoteFile) async throws {
-        try RemoteFileFailure.check(await run("rm -rf -- \"$1\"", [checkedPath(file)], timeout: 3600))
+    func delete(_ files: [RemoteFile], in directory: String) async throws -> (removed: Set<String>, errors: [Error]) {
+        guard Self.isValidAbsoluteDirectory(directory) else { throw RemoteFileFailure.invalidName }
+        guard !files.isEmpty else { return ([], []) }
+
+        var batches: [[RemoteFile]] = [[]]
+        var batchBytes = 0
+        for file in files {
+            let path = try checkedPath(file)
+            guard path.utf8.elementsEqual(RemoteDirectory.itemPath(file.name, in: directory).utf8) else {
+                throw RemoteFileFailure.invalidName
+            }
+            let bytes = Self.quote("./" + file.name).utf8.count + 1
+            // Keep each command small enough for SSH servers and remote shells with argument limits.
+            if batchBytes + bytes > 16 * 1024, !batches[batches.count - 1].isEmpty {
+                batches.append([])
+                batchBytes = 0
+            }
+            batches[batches.count - 1].append(file)
+            batchBytes += bytes
+        }
+
+        var removed: Set<String> = []
+        var errors: [Error] = []
+        for batch in batches {
+            try Task.checkCancellation()
+            let result = try await run(Self.deleteScript, [directory] + batch.map { "./" + $0.name }, timeout: 3600)
+            if result.status == 0 {
+                removed.formUnion(batch.map(\.id))
+                continue
+            }
+            let fields = String(decoding: result.stdout, as: UTF8.self).split(separator: "\u{0}")
+            let diagnostic: CommandOutput
+            if fields.first == "remaining", fields.last == "checked" {
+                let indices = fields.dropFirst().dropLast().compactMap { Int($0) }
+                if indices.count == fields.count - 2, indices.allSatisfy({ batch.indices.contains($0) }) {
+                    let remaining = Set(indices)
+                    removed.formUnion(batch.indices.lazy.filter { !remaining.contains($0) }.map { batch[$0].id })
+                }
+                diagnostic = CommandOutput(stdout: Data(), stderr: result.stderr, status: result.status)
+            } else {
+                diagnostic = result
+            }
+            do { try RemoteFileFailure.check(diagnostic) }
+            catch {
+                if result.status == 255 { throw error }
+                errors.append(error)
+            }
+        }
+        return (removed, errors)
     }
+
+    private static let deleteScript = #"""
+        unset CDPATH
+        cd -P -- "$1" || exit 1
+        shift
+        rm -rf -- "$@" && exit 0
+        status=$?
+        # Check for partial completion only after a failed command, while still on the host.
+        [ -x . ] || exit "$status"
+        printf 'remaining\000'
+        index=0
+        for item do
+            if [ -e "$item" ] || [ -L "$item" ]; then printf '%s\000' "$index"; fi
+            index=$((index + 1))
+        done
+        printf 'checked\000'
+        exit "$status"
+        """#
 
     func create(_ kind: RemoteCreationKind, named name: String, in directory: String) async throws {
         guard Self.isValidName(name) else { throw RemoteFileFailure.invalidName }

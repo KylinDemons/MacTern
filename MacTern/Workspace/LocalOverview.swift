@@ -7,7 +7,12 @@ struct LocalOverview: View {
         HostOverviewForm {
             Section {
                 row("Host Name", placeholderWidth: 110) { $0.host.name }
-                row("Model Identifier", placeholderWidth: 64) { $0.model }
+                row("Model Identifier", placeholderWidth: 104) {
+                    qualified($0.model, with: $0.regulatoryModel)
+                }
+                row("Date of Manufacture", placeholderWidth: 88) {
+                    $0.manufactureDate.map(formatManufactureDate)
+                }
                 row("Operating System", placeholderWidth: 134) { $0.host.system }
                 row("Architecture", placeholderWidth: 48) { $0.host.architecture }
                 row("CPU", placeholderWidth: 150) { $0.processorDescription }
@@ -61,5 +66,11 @@ struct LocalOverview: View {
         guard let value else { return detail }
         guard let detail else { return value }
         return String(localized: "\(value) (\(detail))")
+    }
+
+    private func formatManufactureDate(_ date: Date) -> String {
+        let locale = Bundle.main.preferredLocalizations.first.map { Locale(identifier: $0) } ?? .current
+        let format = Date.FormatStyle(locale: locale, calendar: Calendar(identifier: .gregorian), timeZone: .gmt)
+        return date.formatted(format.year().month(.wide))
     }
 }

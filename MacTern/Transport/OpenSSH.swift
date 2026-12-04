@@ -64,10 +64,11 @@ final class OpenSSH: Sendable {
         try ["-O", "-B", "-S", Self.executable] + fileChannelArguments(for: host)
     }
 
-    func run(_ command: String, on host: HostProfile, unavailableMessage: String? = nil) async throws -> String {
+    func run(_ command: String, on host: HostProfile, timeout: TimeInterval = 20,
+             unavailableMessage: String? = nil) async throws -> String {
         if let message = host.validationMessage { throw MacTernError(message: message) }
         let invocation = try commandInvocation(on: host, command: command)
-        let output = try await CommandRunner.run(Self.executable, arguments: invocation.arguments,
+        let output = try await CommandRunner.run(Self.executable, arguments: invocation.arguments, timeout: timeout,
                                                  sshInvocation: invocation)
         if output.status == 64, let unavailableMessage {
             throw MacTernError(message: unavailableMessage)
@@ -96,6 +97,7 @@ final class OpenSSH: Sendable {
         }
 
         try Task.checkCancellation()
+        try await validateAddressFamilyRoute(for: host)
         try credentials.requireTouchIDVaultUnlocked()
         let invocation = try masterInvocation(for: host, path: path, directory: controlDirectory, attempt: attempt,
                                               hopAttempts: hopAttempts, x11Display: x11Display)
@@ -118,6 +120,13 @@ final class OpenSSH: Sendable {
 
     func disconnect(_ host: HostProfile) {
         if let path = controlPath(for: host) { endMaster(at: path) }
+    }
+
+    func disconnectAndWait(_ host: HostProfile) async -> Bool {
+        guard let path = controlPath(for: host), FileManager.default.fileExists(atPath: path) else { return true }
+        let output = try? await CommandRunner.run(Self.executable, arguments: controlArguments(path, operation: "exit"), timeout: 2)
+        if output?.status == 0 { return true }
+        return !(await checkMaster(at: path))
     }
 
     func disconnectAll(wait: Bool = false) {
@@ -175,9 +184,11 @@ final class OpenSSH: Sendable {
 
     private static func endpointIdentity(_ host: HostProfile) -> [String] {
         let auth = host.authentication
-        return [host.id.uuidString, host.address, host.user, host.port.map(String.init) ?? "",
-                host.identityPath, auth.method.rawValue, auth.promptOrder.rawValue,
-                auth.certificatePath, host.sshPasswordID?.uuidString ?? "", auth.passwordRevision?.uuidString ?? ""]
+        var identity = [host.id.uuidString, host.address, host.user, host.port.map(String.init) ?? "",
+                        host.identityPath, auth.method.rawValue, auth.promptOrder.rawValue,
+                        auth.certificatePath, host.sshPasswordID?.uuidString ?? "", auth.passwordRevision?.uuidString ?? ""]
+        if let option = host.effectiveSSHAddressFamily.openSSHOption { identity.append(option) }
+        return identity
     }
 
     private func masterInvocation(for host: HostProfile, path: String, directory: URL, attempt: SSHDiagnosticAttempt,
@@ -248,7 +259,11 @@ final class OpenSSH: Sendable {
         let scripts = try SSHProxyScripts(in: directory)
         var prompts: [SSHPasswordPrompt] = []
         var proxyCommand = "ProxyCommand=none"
-        for (index, hop) in host.jumpChain.enumerated() {
+        let forwardedFamilies = host.jumpChain.dropFirst().map { hop -> SSHAddressFamily in
+            guard case .profile(let id) = hop else { return .automatic }
+            return host.jumpProfiles[id]?.effectiveSSHAddressFamily ?? .automatic
+        } + [host.effectiveSSHAddressFamily]
+        for (index, (hop, forwardedFamily)) in zip(host.jumpChain, forwardedFamilies).enumerated() {
             let diagnostic = attempts[index]
             var args = try diagnostic.connectionArguments(in: directory) + connectionArguments()
             let target: String
@@ -277,7 +292,8 @@ final class OpenSSH: Sendable {
             if let prompt { prompts.append(prompt) }
             args += ["-o", prompt != nil ? "BatchMode=no" : "BatchMode=yes",
                      "-x", "-o", "ControlPath=none", "-o", "RemoteCommand=none", "-o", proxyCommand]
-            proxyCommand = try scripts.addHop(arguments: args, target: target, prompt: prompt, index: index)
+            proxyCommand = try scripts.addHop(arguments: args, target: target, prompt: prompt, index: index,
+                                              forwardedFamily: forwardedFamily)
         }
         return (scripts, prompts, proxyCommand)
     }
@@ -299,8 +315,30 @@ final class OpenSSH: Sendable {
         (configurationFile.map { ["-F", $0.path] } ?? []) + ["-o", "ConnectTimeout=10", "-o", "ForwardAgent=no"]
     }
 
+    private func validateAddressFamilyRoute(for host: HostProfile) async throws {
+        let endpoint: HostProfile
+        if let hop = host.jumpChain.first {
+            guard case .profile(let id) = hop, let first = host.jumpProfiles[id] else { return }
+            endpoint = first
+        } else {
+            endpoint = host
+        }
+        guard endpoint.effectiveSSHAddressFamily != .automatic else { return }
+        let args = ["-G", "-T"] + connectionArguments() + endpointArguments(for: endpoint) + ["--", endpoint.address]
+        let config = try await CommandRunner.run(Self.executable, arguments: args).checkedText()
+        // An external proxy chooses its own endpoint family and does not inherit OpenSSH's AddressFamily.
+        let hasExternalProxy = config.split(whereSeparator: \.isNewline).contains {
+            ($0.hasPrefix("proxycommand ") && $0 != "proxycommand none")
+                || ($0.hasPrefix("proxyjump ") && $0 != "proxyjump none")
+        }
+        if hasExternalProxy {
+            throw MacTernError(message: String(localized: "Use Automatic or configure the jump host in MacTern to select an IP protocol for this SSH proxy."))
+        }
+    }
+
     private func endpointArguments(for host: HostProfile) -> [String] {
         var args = authenticationArguments(host.authentication)
+        if let option = host.effectiveSSHAddressFamily.openSSHOption { args += ["-o", option] }
         if let port = host.port { args += ["-p", String(port)] }
         if !host.user.isEmpty { args += ["-l", host.user] }
         if host.authentication.method.usesIdentityFile, !host.identityPath.isEmpty {
@@ -358,6 +396,16 @@ final class OpenSSH: Sendable {
     }
 }
 
+private extension SSHAddressFamily {
+    var openSSHOption: String? {
+        switch self {
+        case .automatic: nil
+        case .ipv4: "AddressFamily=inet"
+        case .ipv6: "AddressFamily=inet6"
+        }
+    }
+}
+
 // Keep each proxy command short, even when many hops are chained together.
 private final class SSHProxyScripts: Sendable {
     private let directory: URL
@@ -370,12 +418,22 @@ private final class SSHProxyScripts: Sendable {
 
     deinit { try? FileManager.default.removeItem(at: directory) }
 
-    func addHop(arguments: [String], target: String, prompt: SSHPasswordPrompt?, index: Int) throws -> String {
+    func addHop(arguments: [String], target: String, prompt: SSHPasswordPrompt?, index: Int,
+                forwardedFamily: SSHAddressFamily) throws -> String {
         let script = directory.appendingPathComponent(String(index))
         let clearPrompt = "if [ -n \"${\(SSHPasswordPrompt.socketVariable)-}\" ]; then unset \(SSHPasswordPrompt.environmentKeys.joined(separator: " ")); fi"
         let environment = prompt?.environment([:]).sorted { $0.key < $1.key }.map { quote("\($0.key)=\($0.value)") } ?? []
         let command = ["exec", "/usr/bin/env"] + environment + [OpenSSH.executable] + arguments.map(quote)
-        let content = clearPrompt + "\n" + command.joined(separator: " ") + " -W \"$1\" -- " + quote(target) + "\n"
+        var content = clearPrompt + "\n"
+        if forwardedFamily != .automatic {
+            guard let executable = Bundle.main.executablePath else {
+                throw MacTernError(message: String(localized: "Could not prepare the SSH jump host chain."))
+            }
+            // Pass a numeric address to -W so the preceding server cannot select the other family.
+            content += "forward_target=$(\(quote(executable)) \(SSHForwardAddress.helperArgument) \(forwardedFamily.rawValue) \"$1\") || exit 1\n"
+            content += "set -- \"$forward_target\"\n"
+        }
+        content += command.joined(separator: " ") + " -W \"$1\" -- " + quote(target) + "\n"
         try Data(content.utf8).write(to: script, options: .withoutOverwriting)
         let path = quote(script.path.replacingOccurrences(of: "%", with: "%%"))
         return "ProxyCommand=/bin/sh \(path) '[%h]:%p'"

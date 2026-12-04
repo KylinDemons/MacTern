@@ -47,6 +47,7 @@ struct ConnectionEditor: View {
         edited.port = port.isEmpty ? nil : Int(port)
         edited.sshAuthentication = edited.kind == .ssh ? authentication : nil
         edited.sshX11Mode = edited.kind == .ssh && forwardsX11 ? x11Mode : nil
+        edited.sshAddressFamily = edited.effectiveSSHAddressFamily
         if edited.kind != .ssh { edited.sshFileProtocol = .sftp }
         if removeSavedPassword || !edited.hasSameSSHTarget(as: draft.profile) {
             edited.sshAuthentication?.passwordID = nil
@@ -136,7 +137,13 @@ struct ConnectionEditor: View {
                 case .ssh:
                     Section("SSH") {
                         TextField("Host", text: $profile.address, prompt: Text("Hostname, IP address"))
-                        TextField("User", text: $profile.user, prompt: Text(verbatim: "root"))
+                        if profile.canChooseSSHAddressFamily {
+                            Picker("IP Protocol", selection: $profile.sshAddressFamily) {
+                                ForEach(SSHAddressFamily.allCases) { family in
+                                    Text(family.title).tag(family)
+                                }
+                            }
+                        }
                         TextField("Port", text: $port, prompt: Text(verbatim: "22"))
                         Picker("File Protocol", selection: $profile.sshFileProtocol) {
                             ForEach(SSHFileProtocol.allCases) { fileProtocol in
@@ -372,6 +379,7 @@ struct ConnectionEditor: View {
 
     private var sshAuthentication: some View {
         Section {
+            TextField("User", text: $profile.user, prompt: Text(verbatim: "root"))
             Picker("Authentication Method", selection: $authentication.method) {
                 ForEach(SSHAuthentication.Method.allCases) { method in
                     Text(method.title).tag(method)

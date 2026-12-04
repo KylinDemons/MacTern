@@ -103,6 +103,8 @@ final class AppPreferences {
     private static let languageKey = "AppleLanguages"
     private static let appearanceKey = "appAppearance.v1"
     private static let fileIconStyleKey = "fileIconStyle.v1"
+    private static let remembersLastFilePathKey = "remembersLastFilePath.v1"
+    private static let lastFilePathsKey = "lastFilePaths.v1"
     private static let preventSystemSleepKey = "preventSystemSleep.v1"
     private static let terminalThemeKey = "terminalTheme.v1"
     private static let terminalFontKey = "terminalFont.v1"
@@ -140,6 +142,14 @@ final class AppPreferences {
         didSet {
             guard fileIconStyle != oldValue else { return }
             defaults.set(fileIconStyle.rawValue, forKey: Self.fileIconStyleKey)
+        }
+    }
+
+    var remembersLastFilePath: Bool {
+        didSet {
+            guard remembersLastFilePath != oldValue else { return }
+            defaults.set(remembersLastFilePath, forKey: Self.remembersLastFilePathKey)
+            if !remembersLastFilePath { defaults.removeObject(forKey: Self.lastFilePathsKey) }
         }
     }
 
@@ -218,6 +228,7 @@ final class AppPreferences {
             .flatMap(AppAppearance.init(rawValue:)) ?? .system
         fileIconStyle = defaults.string(forKey: Self.fileIconStyleKey)
             .flatMap(FileIconStyle.init(rawValue:)) ?? .minimal
+        remembersLastFilePath = defaults.bool(forKey: Self.remembersLastFilePathKey)
         let sleepPreventionMode = defaults.string(forKey: Self.preventSystemSleepKey)
             .flatMap(TerminalSleepPrevention.Mode.init(rawValue:)) ?? .off
         preventSystemSleep = sleepPreventionMode
@@ -241,6 +252,26 @@ final class AppPreferences {
                 ? TerminalScrollbackPreferences.defaultLines : defaults.integer(forKey: Self.terminalScrollbackLinesKey),
             usesAvailableMemory: defaults.bool(forKey: Self.terminalScrollbackAutomaticKey)
         )
+    }
+
+    private var lastFilePaths: [String: String] {
+        get { defaults.dictionary(forKey: Self.lastFilePathsKey) as? [String: String] ?? [:] }
+        set { defaults.set(newValue, forKey: Self.lastFilePathsKey) }
+    }
+
+    func lastFilePath(for hostID: UUID) -> String? {
+        remembersLastFilePath ? lastFilePaths[hostID.uuidString] : nil
+    }
+
+    func rememberFilePath(_ path: String, for hostID: UUID) {
+        guard remembersLastFilePath, lastFilePath(for: hostID) != path else { return }
+        lastFilePaths[hostID.uuidString] = path
+    }
+
+    func forgetFilePath(for hostID: UUID) {
+        var paths = lastFilePaths
+        guard paths.removeValue(forKey: hostID.uuidString) != nil else { return }
+        lastFilePaths = paths
     }
 
     func applyAppearance() {

@@ -32,6 +32,7 @@ final class SSHWorkspaceConnection: SSHConnectionProgress {
     private(set) var uptime: TimeInterval?
     private(set) var swapUsed: UInt64?
     private(set) var isConnected = false
+    private(set) var isDisconnecting = false
     private(set) var hasRefreshedDetails = false
     private let defaults: UserDefaults
     @ObservationIgnored private var healthCheck: Task<Void, Never>?
@@ -63,7 +64,7 @@ final class SSHWorkspaceConnection: SSHConnectionProgress {
     }
 
     func connect(using workspace: WorkspaceModel, refresh: Bool, onConnected: (() -> Void)? = nil) {
-        guard status != .running else { return }
+        guard status != .running, !isDisconnecting else { return }
         if refresh { cancelBackgroundDetails() }
         status = .running
         phase = .configuration
@@ -81,13 +82,17 @@ final class SSHWorkspaceConnection: SSHConnectionProgress {
                     isConnected = true
                     append(String(localized: "Reusing the SSH connection."))
                 } else {
-                    resetConnection()
+                    if isConnected {
+                        connectionLost(using: workspace, reconnecting: true)
+                    } else {
+                        resetConnection()
+                    }
                     try workspace.checkSSHCredentialStorage()
                     let x11Configuration = try await prepareDisplay()
                     try await establish(using: workspace.ssh, trust: workspace.sshHostTrust, x11Display: x11Configuration)
                     isConnected = true
-                    watchConnection(using: workspace.ssh)
                 }
+                watchConnection(using: workspace)
                 if refresh {
                     advance(to: .hostDetails)
                     append(String(localized: "Reading host details…"))
@@ -104,8 +109,8 @@ final class SSHWorkspaceConnection: SSHConnectionProgress {
             } catch {
                 if !isConnected { resetConnection() }
                 if Task.isCancelled || error is CancellationError {
-                    status = .cancelled
-                    append(String(localized: "Connection cancelled."))
+                    status = issue == nil ? .cancelled : .failed
+                    if issue == nil { append(String(localized: "Connection cancelled.")) }
                 } else {
                     status = .failed
                     issue = error.localizedDescription
@@ -122,6 +127,24 @@ final class SSHWorkspaceConnection: SSHConnectionProgress {
         task?.cancel()
         respondToCredential(with: nil)
         chooseTrust(.cancel)
+    }
+
+    func disconnect(using workspace: WorkspaceModel) {
+        guard isConnected, !isDisconnecting else { return }
+        isDisconnecting = true
+        cancel()
+        Task { [host] in
+            defer { isDisconnecting = false }
+            await waitForCurrentAttempt()
+            guard await workspace.ssh.disconnectAndWait(host) else {
+                workspace.problem = String(localized: "Could not disconnect from “\(host.name)”.")
+                return
+            }
+            resetConnection()
+            issue = nil
+            status = .idle
+            workspace.sshConnectionDidDisconnect(self)
+        }
     }
 
     func waitForCurrentAttempt() async {
@@ -179,17 +202,31 @@ final class SSHWorkspaceConnection: SSHConnectionProgress {
         backgroundDetails = nil
     }
 
-    private func watchConnection(using ssh: OpenSSH) {
-        healthCheck = Task { [weak self, host] in
+    private func watchConnection(using workspace: WorkspaceModel) {
+        guard healthCheck == nil else { return }
+        let ssh = workspace.ssh
+        healthCheck = Task { [weak self, weak workspace, host] in
             while (try? await Task.sleep(for: .seconds(2))) != nil {
                 let connected = await ssh.isConnected(to: host)
-                guard !Task.isCancelled else { return }
-                if !connected {
-                    self?.resetConnection()
+                guard !Task.isCancelled, let self, let workspace else { return }
+                if !connected, !isDisconnecting {
+                    connectionLost(using: workspace, reconnecting: false)
                     return
                 }
             }
         }
+    }
+
+    private func connectionLost(using workspace: WorkspaceModel, reconnecting: Bool) {
+        guard isConnected else { return }
+        resetConnection()
+        if !reconnecting {
+            let message = String(localized: "“\(host.name)” disconnected.")
+            issue = message
+            append(message)
+            if status == .running { cancel() } else { status = .failed }
+        }
+        workspace.sshConnectionDidDrop(self, reconnecting: reconnecting)
     }
 
     private func prepareDisplay() async throws -> X11DisplayConfiguration? {

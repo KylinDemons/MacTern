@@ -3,7 +3,6 @@ import SwiftUI
 struct SSHOverview: View {
     let workspace: WorkspaceModel
     let connection: SSHWorkspaceConnection
-    @State private var showsRefreshHelp = false
 
     private var details: HostDetails? { connection.details }
     private var linux: LinuxHostDetails? { details?.linux }
@@ -82,18 +81,13 @@ struct SSHOverview: View {
                             .workspaceButtonStyle()
                             .controlSize(.small)
                     }
-                    Button {
-                        showsRefreshHelp = true
-                    } label: {
-                        Label("Unable to Get Some Information?", systemImage: "questionmark.circle")
-                            .labelStyle(.iconOnly)
-                            .font(.system(size: 17))
-                            .frame(width: 22, height: 22)
-                            .contentShape(Circle())
+                    SSHCommandHelpButton(title: "Unable to Get Some Information?") {
+                        SSHCommandHelpSheet(
+                            title: "Unable to Get Some Information?",
+                            groups: refreshCommandGroups,
+                            note: "Check that the software packages containing the commands above are installed correctly on the target host."
+                        )
                     }
-                    .buttonStyle(.plain)
-                    .foregroundStyle(.secondary)
-                    .help("Unable to Get Some Information?")
                 }
             }
             Section("Hardware") {
@@ -143,20 +137,12 @@ struct SSHOverview: View {
                 }
             }
         }
-        .sheet(isPresented: $showsRefreshHelp) {
-            SSHOverviewRefreshHelp(kernel: details?.remoteKernel)
-        }
         .onDisappear(perform: connection.clearLiveDetails)
     }
-}
 
-private struct SSHOverviewRefreshHelp: View {
-    let kernel: String?
-    @Environment(\.dismiss) private var dismiss
-
-    private var commandGroups: [(title: LocalizedStringResource, commands: String)] {
+    private var refreshCommandGroups: [(title: LocalizedStringResource, commands: String)] {
         let system: [(LocalizedStringResource, String)] = [("Basic System Information", "uname, getconf")]
-        switch kernel {
+        switch details?.remoteKernel {
         case "Darwin":
             return system + [("Operating System and CPU", "sw_vers, sysctl")]
         case "Linux", nil:
@@ -178,41 +164,6 @@ private struct SSHOverviewRefreshHelp: View {
         default:
             return system
         }
-    }
-
-    var body: some View {
-        VStack(alignment: .leading, spacing: 16) {
-            Text("Unable to Get Some Information?")
-                .font(.headline)
-
-            let groups = commandGroups
-            Grid(alignment: .leading, horizontalSpacing: 16, verticalSpacing: 5) {
-                ForEach(groups.indices, id: \.self) { index in
-                    let group = groups[index]
-                    GridRow(alignment: .top) {
-                        Text(group.title)
-                            .fixedSize(horizontal: true, vertical: false)
-                        Text(verbatim: group.commands)
-                            .font(.system(.body, design: .monospaced))
-                            .foregroundStyle(.secondary)
-                            .textSelection(.enabled)
-                    }
-                }
-            }
-
-            Text("Check that the software packages containing the commands above are installed correctly on the target host.")
-                .bold()
-                .fixedSize(horizontal: false, vertical: true)
-
-            HStack {
-                Spacer()
-                Button("OK") { dismiss() }
-                    .workspaceButtonStyle(prominent: true)
-                    .keyboardShortcut(.defaultAction)
-            }
-        }
-        .padding(22)
-        .frame(width: 490)
     }
 }
 

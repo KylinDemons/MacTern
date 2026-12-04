@@ -120,6 +120,8 @@ struct HostDetails: Codable {
 struct LocalHostDetails {
     let host: HostDetails
     let model: String?
+    let regulatoryModel: String?
+    let manufactureDate: Date?
     let processorDescription: String?
     let gpuDescriptions: [String]
     let uptime: TimeInterval
@@ -147,6 +149,8 @@ struct LocalHostDetails {
         return Self(
             host: host,
             model: HostDetails.systemString("hw.model"),
+            regulatoryModel: LocalRegulatoryInfo.modelNumber(),
+            manufactureDate: LocalRegulatoryInfo.manufactureDate(),
             processorDescription: processorDescription(for: host),
             gpuDescriptions: MTLCopyAllDevices().map { device in
                 gpuDescription(device, coreCount: report?.gpuCoreCount(named: device.name))

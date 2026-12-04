@@ -6,7 +6,7 @@ struct SFTPClient: RemoteFileClient {
     let ssh: OpenSSH
 
     func list(_ path: String) async throws -> RemoteDirectory {
-        try await perform { try $0.list(path) }
+        try await perform(interruptPendingRequests: true) { try $0.list(path) }
     }
 
     func resolveLink(_ link: RemoteFile) async throws -> RemoteFile {
@@ -49,7 +49,8 @@ struct SFTPClient: RemoteFileClient {
         try await RemoteFileShell(host: host, ssh: ssh).replaceContents(of: remote, from: local)
     }
 
-    private func perform<T: Sendable>(_ operation: @escaping @Sendable (SFTPSession) throws -> T) async throws -> T {
+    private func perform<T: Sendable>(interruptPendingRequests: Bool = false,
+                                      _ operation: @escaping @Sendable (SFTPSession) throws -> T) async throws -> T {
         if let message = host.validationMessage { throw MacTernError(message: message) }
         let cancellation = SFTPCancellation()
         return try await withTaskCancellationHandler {
@@ -57,7 +58,8 @@ struct SFTPClient: RemoteFileClient {
                 DispatchQueue.global(qos: .userInitiated).async { [host, ssh] in
                     do {
                         try cancellation.check()
-                        let session = try SFTPSession(invocation: ssh.sftpInvocation(for: host), cancellation: cancellation)
+                        let session = try SFTPSession(invocation: ssh.sftpInvocation(for: host), cancellation: cancellation,
+                                                      interruptPendingRequests: interruptPendingRequests)
                         defer { session.close() }
                         continuation.resume(returning: try operation(session))
                     } catch let status as SFTPStatus where status.code == 3 {
@@ -102,15 +104,17 @@ private final class SFTPSession {
     private let errors = Pipe()
     private let stderr = SFTPDiagnostic()
     private let cancellation: SFTPCancellation
+    private let interruptPendingRequests: Bool
     private let invocation: SSHInvocation
     private var nextRequest: UInt32 = 0
     private var wireUsable = true
     private var supportsOwnerLookup = false
     private var supportsReplace = false
 
-    init(invocation: SSHInvocation, cancellation: SFTPCancellation) throws {
+    init(invocation: SSHInvocation, cancellation: SFTPCancellation, interruptPendingRequests: Bool) throws {
         self.cancellation = cancellation
         self.invocation = invocation
+        self.interruptPendingRequests = interruptPendingRequests
         try cancellation.check()
         child.executableURL = URL(fileURLWithPath: OpenSSH.executable)
         child.arguments = invocation.arguments
@@ -436,9 +440,10 @@ private final class SFTPSession {
         if checkCancellation { try cancellation.check() }
         guard wireUsable else { throw transportError() }
         do {
-            // Once a request is sent, consume its reply before any close or cleanup request.
-            let id = try sendRequest(message, payload: payload)
-            let response = try receiveResponse(checkCancellation: false)
+            // Transfers and mutations must consume the reply before sending cleanup requests.
+            // A standalone directory listing can discard the session as soon as it is cancelled.
+            let id = try sendRequest(message, payload: payload, checkCancellation: interruptPendingRequests)
+            let response = try receiveResponse(checkCancellation: interruptPendingRequests)
             guard response.id == id else { throw invalidPacket }
             return try checkedResponse(response, expecting: expecting)
         } catch let status as SFTPStatus {
