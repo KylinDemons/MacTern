@@ -22,6 +22,19 @@ enum SSHAlgorithmCategory: String, CaseIterable, Identifiable, Sendable {
 }
 
 struct SSHAlgorithms: Codable, Hashable, Sendable {
+    // Prefer algorithms supported by older devices that offer stronger choices within the preset.
+    static let legacyDevicePreset = Self(selections: [
+        SSHAlgorithmCategory.hostKey.rawValue: ["ssh-rsa", "ssh-dss"],
+        SSHAlgorithmCategory.cipher.rawValue: [
+            "aes256-ctr", "aes192-ctr", "aes128-ctr", "aes256-cbc", "aes192-cbc", "aes128-cbc", "3des-cbc"
+        ],
+        SSHAlgorithmCategory.exchange.rawValue: [
+            "diffie-hellman-group14-sha1", "diffie-hellman-group-exchange-sha1", "diffie-hellman-group1-sha1"
+        ],
+        SSHAlgorithmCategory.mac.rawValue: ["hmac-sha1-etm@openssh.com", "hmac-sha1", "hmac-sha1-96"],
+        SSHAlgorithmCategory.userSignature.rawValue: ["ssh-rsa", "ssh-dss"]
+    ])
+
     var selections: [String: [String]] = [:]
 
     subscript(_ category: SSHAlgorithmCategory) -> [String] {

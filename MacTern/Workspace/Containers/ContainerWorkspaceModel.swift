@@ -168,6 +168,41 @@ final class ContainerWorkspaceModel {
     }
 
     func perform(_ arguments: [String], title: String, target: ContainerTarget, timeout: TimeInterval = 90) {
+        performOperation(title, target: target) {
+            let output = try await self.ssh.run(target.command(arguments) + " 2>&1", on: self.host, timeout: timeout)
+            return (output, false)
+        }
+    }
+
+    func cleanupPreview(_ kind: ContainerCleanup, target: ContainerTarget, includesMore: Bool) async throws -> ContainerCleanupPlan {
+        try await ContainerCleanupPlan.load(kind, target: target, includesMore: includesMore) { command in
+            try await ssh.run(command, on: host, timeout: 30)
+        }
+    }
+
+    func cleanUp(_ plan: ContainerCleanupPlan, target: ContainerTarget) {
+        guard !plan.items.isEmpty else { return }
+        performOperation(String(localized: plan.kind.title), target: target) {
+            let current = try await self.cleanupPreview(plan.kind, target: target, includesMore: plan.includesMore)
+            guard plan.matches(current) else {
+                throw MacTernError(message: String(localized: "The cleanup list changed. Review it again before removing anything."))
+            }
+            var output: [String] = []
+            for command in plan.removalCommands(on: target) {
+                do {
+                    output.append(try await self.ssh.run(command, on: self.host, timeout: 120))
+                } catch {
+                    output.append(error.localizedDescription)
+                    output.append(String(localized: "Some items may have been removed. Review the cleanup list before retrying."))
+                    return (output.joined(separator: "\n"), true)
+                }
+            }
+            return (output.joined(separator: "\n"), false)
+        }
+    }
+
+    private func performOperation(_ title: String, target: ContainerTarget,
+                                  run: @escaping () async throws -> (output: String, failed: Bool)) {
         guard canOperate, target == self.target else { return }
         operation = title
         operationResult = nil
@@ -177,16 +212,21 @@ final class ContainerWorkspaceModel {
                 requestRefresh()
             }
             do {
-                let output = try await ssh.run(target.command(arguments) + " 2>&1", on: host, timeout: timeout)
-                operationResult = OperationResult(title: title, output: output, failed: false)
+                let result = try await run()
+                operationResult = OperationResult(title: title, output: result.output, failed: result.failed)
             } catch {
                 operationResult = OperationResult(title: title, output: error.localizedDescription, failed: true)
             }
         }
     }
 
-    func readLogs(_ id: String, target: ContainerTarget, lines: Int, timestamps: Bool) async throws -> String {
-        try await ssh.run(target.logsCommand(id, lines: lines, timestamps: timestamps) + " 2>&1", on: host)
+    func readLogs(_ id: String, target: ContainerTarget, lines: ContainerLogLines, timestamps: Bool) async throws -> String {
+        let byteLimit = lines.byteLimit
+        let command = target.logsCommand(id, lines: lines.tailLines(byteLimit: byteLimit), timestamps: timestamps) + " 2>&1"
+        guard let byteLimit else { return try await ssh.run(command, on: host) }
+        let output = try await ssh.runOutput(command, on: host, timeout: 45, stdoutTailLimit: byteLimit + 1)
+        try output.checkStatus()
+        return ContainerLogLines.decodeTail(output.stdout, byteLimit: byteLimit)
     }
 
     private func fetchContainers(_ target: ContainerTarget) async -> Result<[ManagedContainer], Error> {

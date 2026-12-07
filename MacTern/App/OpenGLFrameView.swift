@@ -4,6 +4,9 @@ import OSLog
 import QuartzCore
 
 /// Displays top-down BGRA frames in a layer that never takes input from its host view.
+#if compiler(>=6.4)
+@diagnose(DeprecatedDeclaration, as: ignored, reason: "Probe the OpenGL compatibility backend at runtime.")
+#endif
 @MainActor
 final class OpenGLFrameView: NSView {
     private static let pixelFormat: CGLPixelFormatObj? = {
@@ -91,6 +94,9 @@ final class OpenGLFrameView: NSView {
     deinit { firstFrameCheck?.cancel() }
 }
 
+#if compiler(>=6.4)
+@diagnose(DeprecatedDeclaration, as: ignored, reason: "Present frames using the OpenGL compatibility backend.")
+#endif
 private final class OpenGLFrameLayer: CAOpenGLLayer, @unchecked Sendable {
     private static let log = Logger(subsystem: "com.mactern.MacTern", category: "OpenGLRendering")
 

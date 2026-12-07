@@ -196,7 +196,7 @@ final class RemoteTextEditorWindow: NSObject, NSWindowDelegate {
         let write: (URL) async throws -> Void
         if asAdministrator {
             guard let profile = currentProfile, let passwordID = profile.sudoPasswordID else {
-                throw RemoteFileFailure.sudoPasswordMissing
+                throw SSHAdministratorFailure.sudoPasswordMissing
             }
             let shell = RemoteFileShell(host: profile, ssh: workspace.ssh, administratorPasswordID: passwordID)
             write = { try await shell.replaceContents(of: self.file, from: $0) }

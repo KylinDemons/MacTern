@@ -17,6 +17,22 @@ enum CredentialStorageMode: String, Codable, CaseIterable, Identifiable, Sendabl
         case .plaintext: String(localized: "Unencrypted (Not Recommended)")
         }
     }
+
+    var savedPasswordStatus: LocalizedStringResource {
+        switch self {
+        case .keychain: "Saved in Keychain"
+        case .encryptedVault: "Saved in Encrypted Vault"
+        case .plaintext: "Saved Unencrypted"
+        }
+    }
+
+    var passwordSaveNotice: LocalizedStringResource {
+        switch self {
+        case .keychain: "Password changes will be saved to macOS Keychain."
+        case .encryptedVault: "Password changes will be saved to the MacTern encrypted vault."
+        case .plaintext: "Password changes will be saved without encryption."
+        }
+    }
 }
 
 enum CredentialVaultError: LocalizedError {
@@ -93,6 +109,12 @@ private struct CredentialVaultEnvelope: Codable {
 }
 
 final class ConnectionCredentialStore: @unchecked Sendable {
+    struct PasswordWrite {
+        let id: UUID
+        let password: String
+        var updating = false
+    }
+
     private struct State: Codable {
         var version = 1
         var mode = CredentialStorageMode.keychain
@@ -187,45 +209,57 @@ final class ConnectionCredentialStore: @unchecked Sendable {
         }
     }
 
-    func save(_ password: String, id: UUID, updating: Bool) throws {
-        guard SSHPasswordKeychain.isValid(password) else {
+    func save(_ writes: [PasswordWrite]) throws {
+        guard !writes.isEmpty else { return }
+        guard writes.allSatisfy({ SSHPasswordKeychain.isValid($0.password) }) else {
             throw MacTernError(message: String(localized: "Enter an SSH password under 1,023 UTF-8 bytes with no line breaks or null characters."))
         }
         try withStoreLock {
             var state = try load()
             switch state.mode {
             case .keychain:
-                try SSHPasswordKeychain.save(password, id: id, updating: updating)
+                for write in writes {
+                    try SSHPasswordKeychain.save(write.password, id: write.id, updating: write.updating)
+                }
             case .encryptedVault:
                 let opened = try open(state)
                 var values = opened.values
-                values[id] = Data(password.utf8)
+                for write in writes { values[write.id] = Data(write.password.utf8) }
                 state.vault = try CredentialVaultEnvelope(values, salt: opened.salt, key: opened.key)
                 try persist(state)
             case .plaintext:
-                state.plaintextPasswords?[id.uuidString] = password
+                for write in writes { state.plaintextPasswords?[write.id.uuidString] = write.password }
                 try persist(state)
             }
         }
     }
 
-    func remove(id: UUID) throws {
-        try withStoreLock {
+    func remove(ids: Set<UUID>) throws -> Set<UUID> {
+        guard !ids.isEmpty else { return [] }
+        return try withStoreLock {
             var state = try load()
             switch state.mode {
             case .keychain:
-                try SSHPasswordKeychain.remove(id: id)
+                var remaining: Set<UUID> = []
+                for id in ids {
+                    do { try SSHPasswordKeychain.remove(id: id) }
+                    catch { remaining.insert(id) }
+                }
+                return remaining
             case .encryptedVault:
                 let opened = try open(state)
                 var values = opened.values
-                guard values.removeValue(forKey: id) != nil else { return }
+                for id in ids { values.removeValue(forKey: id) }
+                guard values.count != opened.values.count else { return [] }
                 state.vault = try CredentialVaultEnvelope(values, salt: opened.salt, key: opened.key)
                 try persist(state)
             case .plaintext:
-                guard state.plaintextPasswords?.removeValue(forKey: id.uuidString) != nil else { return }
-                if state.removeRetiredKeychainService == true { state.keychainCleanup.removeAll { $0 == id } }
+                let removed = ids.filter { state.plaintextPasswords?.removeValue(forKey: $0.uuidString) != nil }
+                guard !removed.isEmpty else { return [] }
+                if state.removeRetiredKeychainService == true { state.keychainCleanup.removeAll(where: removed.contains) }
                 try persist(state)
             }
+            return []
         }
     }
 

@@ -5,17 +5,12 @@ struct RemoteFileShell: RemoteFileClient {
     let ssh: OpenSSH
     var administratorPasswordID: UUID? = nil
 
-    private static let sudoPrompt = "[MacTern sudo password]"
+    private var shell: SSHRemoteShell {
+        SSHRemoteShell(host: host, ssh: ssh, administratorPasswordID: administratorPasswordID)
+    }
 
     func verifyAdministrator() async throws {
-        let result = try await run("id -u", [], keepPrompt: true)
-        guard result.status == 0, String(decoding: result.stdout, as: UTF8.self)
-            .trimmingCharacters(in: .whitespacesAndNewlines) == "0" else {
-            throw RemoteFileFailure.sudoUnavailable
-        }
-        guard String(decoding: result.stderr, as: UTF8.self).contains(Self.sudoPrompt) else {
-            throw RemoteFileFailure.sudoPasswordNotRequested
-        }
+        try await shell.verifyAdministrator()
     }
 
     func rename(_ file: RemoteFile, to name: String, in directory: String) async throws {
@@ -456,50 +451,10 @@ struct RemoteFileShell: RemoteFileClient {
     }
 
     func run(_ script: String, _ arguments: [String], timeout: TimeInterval = 20,
-                     outputLimit: Int = 1_048_576, input: CommandRunner.Input? = nil,
-                     outputFile: URL? = nil, outputOffset: UInt64 = 0, keepPrompt: Bool = false) async throws -> CommandOutput {
-        let operands = arguments.map(Self.quote).joined(separator: " ")
-        let command: String
-        var commandInput = input
-        if let administratorPasswordID {
-            let password = try await Task.detached {
-                try ssh.credentials.read(id: administratorPasswordID, allowInteraction: true)
-            }.value
-            guard var password else { throw RemoteFileFailure.sudoPasswordMissing }
-            try Task.checkCancellation()
-            password.append(10)
-            commandInput = .data(password)
-            let elevated = Self.quote("exec </dev/null\nexport LC_ALL=C\n" + script)
-            command = """
-                export LC_ALL=C
-                command -v sudo >/dev/null 2>&1 || exit 90
-                exec sudo -k -S -p \(Self.quote(Self.sudoPrompt)) -u root -- /bin/sh -c \(elevated) sh \(operands)
-                """
-        } else {
-            command = "/bin/sh -c \(Self.quote("export LC_ALL=C\n" + script)) sh \(operands)"
-        }
-        let invocation = try ssh.commandInvocation(on: host, command: command)
-        let result = try await CommandRunner.run(invocation.executable, arguments: invocation.arguments, timeout: timeout,
-                                                 outputLimit: outputLimit, sshInvocation: invocation,
-                                                 input: commandInput, outputFile: outputFile, outputOffset: outputOffset)
-        guard administratorPasswordID != nil else { return result }
-        if result.status == 90 { throw RemoteFileFailure.sudoMissing }
-        let detail = String(decoding: result.stderr, as: UTF8.self)
-        if result.status != 0 {
-            if detail.contains("incorrect password") || detail.contains("Sorry, try again")
-                || detail.contains("no password was provided") {
-                throw RemoteFileFailure.sudoPasswordRejected
-            }
-            if detail.contains("sudoers") || detail.contains("not allowed to execute")
-                || detail.contains("must have a tty") || detail.contains("a terminal is required") {
-                throw RemoteFileFailure.sudoUnavailable
-            }
-        }
-        if !keepPrompt, detail.contains(Self.sudoPrompt) {
-            let clean = detail.replacingOccurrences(of: Self.sudoPrompt, with: "")
-            return CommandOutput(stdout: result.stdout, stderr: Data(clean.utf8), status: result.status)
-        }
-        return result
+             outputLimit: Int = 1_048_576, input: CommandRunner.Input? = nil,
+             outputFile: URL? = nil, outputOffset: UInt64 = 0) async throws -> CommandOutput {
+        try await shell.run(script, arguments, timeout: timeout, outputLimit: outputLimit,
+                            input: input, outputFile: outputFile, outputOffset: outputOffset)
     }
 
     func resolveLink(_ link: RemoteFile) async throws -> RemoteFile {
@@ -650,6 +605,6 @@ struct RemoteFileShell: RemoteFileClient {
     }
 
     static func quote(_ value: String) -> String {
-        "'" + value.replacingOccurrences(of: "'", with: "'\\''") + "'"
+        SSHRemoteShell.quote(value)
     }
 }

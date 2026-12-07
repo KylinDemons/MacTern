@@ -272,7 +272,9 @@ final class AppPreferences {
         terminalScrollback = TerminalScrollbackPreferences(
             lines: defaults.object(forKey: Self.terminalScrollbackLinesKey) == nil
                 ? TerminalScrollbackPreferences.defaultLines : defaults.integer(forKey: Self.terminalScrollbackLinesKey),
-            usesAvailableMemory: defaults.bool(forKey: Self.terminalScrollbackAutomaticKey)
+            usesAvailableMemory: defaults.object(forKey: Self.terminalScrollbackAutomaticKey) == nil
+                ? TerminalScrollbackPreferences.defaultUsesAvailableMemory
+                : defaults.bool(forKey: Self.terminalScrollbackAutomaticKey)
         )
     }
 

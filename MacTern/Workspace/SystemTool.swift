@@ -25,8 +25,7 @@ enum SystemTool: String, CaseIterable, Identifiable {
 
     var unavailableMessage: String? {
         switch self {
-        case .processes: nil
-        case .services: String(localized: "systemctl is unavailable on this host.")
+        case .processes, .services: nil
         case .containers: String(localized: "Docker and Podman are unavailable on this host.")
         case .journal: String(localized: "journalctl is unavailable on this host.")
         }
@@ -34,17 +33,7 @@ enum SystemTool: String, CaseIterable, Identifiable {
 
     var command: String? {
         switch self {
-        case .processes:
-            #"""
-            export LC_ALL=C
-            (ps -eo pid,user,pcpu,pmem,comm --sort=-pcpu 2>/dev/null || ps) | head -n 61
-            """#
-        case .services:
-            #"""
-            if ! command -v systemctl >/dev/null 2>&1; then exit 64; fi
-            LC_ALL=C systemctl --no-pager --plain list-units --type=service --all
-            """#
-        case .containers: nil
+        case .processes, .services, .containers: nil
         case .journal:
             #"""
             if ! command -v journalctl >/dev/null 2>&1; then exit 64; fi

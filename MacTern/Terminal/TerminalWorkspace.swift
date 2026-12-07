@@ -26,6 +26,8 @@ struct TerminalWorkspace: View {
                 } description: {
                     if host.kind == .serial {
                         Text("Open the saved serial device to start a console session.")
+                    } else if host.kind == .ssh {
+                        Text("Run commands on the host")
                     } else {
                         Text("Open a terminal session for \(host.name).")
                     }

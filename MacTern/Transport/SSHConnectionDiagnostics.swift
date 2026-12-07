@@ -131,6 +131,8 @@ final class SSHDiagnosticAttempt: @unchecked Sendable {
 
     func credential(_ request: SSHCredentialRequest) { events.yield(.credential(request)) }
 
+    func log(_ message: String) { events.yield(.log(message)) }
+
     func connectionArguments(in parent: URL, client: SSHClientMode) throws -> [String] {
         guard let executable = Bundle.main.executablePath else {
             throw MacTernError(message: String(localized: "Could not prepare SSH host key verification."))

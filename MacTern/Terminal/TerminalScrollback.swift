@@ -4,6 +4,7 @@ import SwiftTerm
 
 struct TerminalScrollbackPreferences: Equatable {
     static let defaultLines = TerminalOptions.default.scrollback
+    static let defaultUsesAvailableMemory = true
     static let maximumManualLines = 1_000_000
 
     var lines: Int {
@@ -11,7 +12,7 @@ struct TerminalScrollbackPreferences: Equatable {
     }
     var usesAvailableMemory: Bool
 
-    init(lines: Int = Self.defaultLines, usesAvailableMemory: Bool = false) {
+    init(lines: Int = Self.defaultLines, usesAvailableMemory: Bool = Self.defaultUsesAvailableMemory) {
         self.lines = Self.clamped(lines)
         self.usesAvailableMemory = usesAvailableMemory
     }

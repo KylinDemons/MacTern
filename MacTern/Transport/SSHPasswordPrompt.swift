@@ -6,6 +6,7 @@ final class SSHPasswordPrompt: @unchecked Sendable {
     static let socketVariable = "MACTERN_SSH_ASKPASS_SOCKET"
     private static let terminalVariable = "MACTERN_SSH_ASKPASS_TERMINAL"
     private static let diagnosticVariable = "MACTERN_SSH_ASKPASS_DIAGNOSTIC"
+    private static let maximumRequestLength = 8192
     static let environmentKeys = ["SSH_ASKPASS", "SSH_ASKPASS_REQUIRE", "SSH_ASKPASS_PROMPT",
                                   socketVariable, terminalVariable, diagnosticVariable]
     private let path: String
@@ -14,6 +15,7 @@ final class SSHPasswordPrompt: @unchecked Sendable {
     private let proxyDepth: Int
     private let diagnostic: SSHDiagnosticAttempt?
     private var password: Data?
+    private var submittedSavedPassword = false
     private var source: (any DispatchSourceRead)?
 
     init?(password: Data?, directory: URL, terminal: Bool, proxyDepth: Int = 0,
@@ -72,6 +74,9 @@ final class SSHPasswordPrompt: @unchecked Sendable {
         let peer = accept(listener, nil, nil)
         guard peer >= 0 else { return }
         let stream = FileHandle(fileDescriptor: peer, closeOnDealloc: true)
+        let flags = fcntl(peer, F_GETFL)
+        guard flags >= 0, fcntl(peer, F_SETFL, flags & ~O_NONBLOCK) != -1,
+              fcntl(peer, F_SETFD, FD_CLOEXEC) != -1 else { return }
         var pid: pid_t = 0
         var length = socklen_t(MemoryLayout<pid_t>.size)
         guard getsockopt(peer, SOL_LOCAL, LOCAL_PEERPID, &pid, &length) == 0, pid > 0 else { return }
@@ -87,15 +92,24 @@ final class SSHPasswordPrompt: @unchecked Sendable {
         _ = fcntl(peer, F_SETNOSIGPIPE, 1)
         if let diagnostic {
             var timeout = timeval(tv_sec: 5, tv_usec: 0)
-            _ = setsockopt(peer, SOL_SOCKET, SO_RCVTIMEO, &timeout, socklen_t(MemoryLayout<timeval>.size))
-            guard let request = try? stream.read(upToCount: 8193), (2...8192).contains(request.count) else { return }
+            guard setsockopt(peer, SOL_SOCKET, SO_RCVTIMEO, &timeout, socklen_t(MemoryLayout<timeval>.size)) == 0,
+                  let request = try? Self.readRequest(from: stream), let visibility = request.first else { return }
             let prompt = String(decoding: request.dropFirst(), as: UTF8.self)
-            if request.first == 0, prompt.contains("@"), prompt.hasSuffix("'s password: "), let password {
-                self.password = nil
-                try? stream.write(contentsOf: password)
-                return
+            if visibility == 0, Self.isLoginPasswordPrompt(prompt) {
+                if let password {
+                    if (try? stream.write(contentsOf: password)) != nil {
+                        self.password = nil
+                        submittedSavedPassword = true
+                        diagnostic.log(String(localized: "Submitted the saved SSH login password to OpenSSH."))
+                    }
+                    return
+                }
+                if submittedSavedPassword {
+                    submittedSavedPassword = false
+                    diagnostic.log(String(localized: "The server requested the login password again. Enter the current password to continue."))
+                }
             }
-            diagnostic.credential(SSHCredentialRequest(prompt: prompt, visible: request.first == 1) { response in
+            diagnostic.credential(SSHCredentialRequest(prompt: prompt, visible: visibility == 1) { response in
                 defer { try? stream.close() }
                 if let response { try? stream.write(contentsOf: response.isEmpty ? Data([0]) : response) }
             })
@@ -103,6 +117,21 @@ final class SSHPasswordPrompt: @unchecked Sendable {
             self.password = nil
             try? stream.write(contentsOf: password)
         }
+    }
+
+    private static func readRequest(from stream: FileHandle) throws -> Data? {
+        // The helper closes its write side once the complete request has been sent.
+        var request = Data()
+        while request.count <= maximumRequestLength,
+              let chunk = try stream.read(upToCount: maximumRequestLength + 1 - request.count), !chunk.isEmpty {
+            request.append(chunk)
+        }
+        guard (2...maximumRequestLength).contains(request.count), request.first == 0 || request.first == 1 else { return nil }
+        return request
+    }
+
+    private static func isLoginPasswordPrompt(_ prompt: String) -> Bool {
+        prompt.contains("@") && prompt.hasSuffix("'s password: ")
     }
 
     // The same signed executable can act as ssh's askpass program without starting SwiftUI.
@@ -116,12 +145,12 @@ final class SSHPasswordPrompt: @unchecked Sendable {
         if hint == "none" { exit(EXIT_SUCCESS) }
         if environment[diagnosticVariable] == "1" {
             guard hint != "confirm", !prompt.contains("Are you sure you want to continue connecting"),
-                  prompt.utf8.count < 8192 else { exit(EXIT_FAILURE) }
+                  prompt.utf8.count < maximumRequestLength else { exit(EXIT_FAILURE) }
             let response = receivePassword(path, prompt: Data([hint == "noecho" || hint == nil ? 0 : 1]) + Data(prompt.utf8))
             guard let response, !response.isEmpty else { exit(EXIT_FAILURE) }
             respond(response == Data([0]) ? Data() : response)
         }
-        if hint == nil, prompt.contains("@"), prompt.hasSuffix("'s password: "),
+        if hint == nil, isLoginPasswordPrompt(prompt),
            let password = receivePassword(path), !password.isEmpty {
             respond(password)
         }

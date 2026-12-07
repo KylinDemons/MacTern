@@ -10,22 +10,15 @@
     "—" : {
       "shouldTranslate" : false
     },
+    "·" : {
+
+    },
     "“%@” disconnected." : {
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "“%@”连接已断开。"
-          }
-        }
-      }
-    },
-    "%@ prefixes" : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%@ 条前缀"
           }
         }
       }
@@ -161,6 +154,16 @@
         }
       }
     },
+    "%@ changed and was skipped." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "“%@”已发生变化，已跳过。"
+          }
+        }
+      }
+    },
     "%@ completed" : {
       "localizations" : {
         "zh-Hans" : {
@@ -245,12 +248,12 @@
         }
       }
     },
-    "%@ reclaimable" : {
+    "%@ prefixes" : {
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "可回收 %@"
+            "value" : "%@ 条前缀"
           }
         }
       }
@@ -1050,6 +1053,16 @@
         }
       }
     },
+    "All" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "全部"
+          }
+        }
+      }
+    },
     "All Algorithms" : {
       "localizations" : {
         "zh-Hans" : {
@@ -1290,6 +1303,26 @@
         }
       }
     },
+    "As Many as Possible" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "尽可能多"
+          }
+        }
+      }
+    },
+    "As Many as Possible uses available memory on this Mac to load recent logs." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "根据这台 Mac 的可用内存加载最近的日志。"
+          }
+        }
+      }
+    },
     "Ask Every Time" : {
       "localizations" : {
         "zh-Hans" : {
@@ -1477,6 +1510,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "平均利用率"
+          }
+        }
+      }
+    },
+    "Back" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "返回"
           }
         }
       }
@@ -2246,12 +2289,72 @@
         }
       }
     },
+    "Cleanup deletes stopped containers and their writable layers." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "清理将删除已停止的容器及其可写层。"
+          }
+        }
+      }
+    },
+    "Cleanup deletes unused volumes and all data stored in them." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "清理将删除未使用的卷及其中的所有数据。"
+          }
+        }
+      }
+    },
+    "Cleanup is permanent." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "清理后无法恢复。"
+          }
+        }
+      }
+    },
+    "Cleanup removes the listed image tags and unused local image data." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "清理将移除清单中的镜像标签及未使用的本地镜像数据。"
+          }
+        }
+      }
+    },
     "Clear" : {
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "清除"
+          }
+        }
+      }
+    },
+    "Clear Search" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "清除搜索"
+          }
+        }
+      }
+    },
+    "Clear Status Filter" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "清除状态筛选"
           }
         }
       }
@@ -2282,6 +2385,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "关闭 %@"
+          }
+        }
+      }
+    },
+    "Close Details" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "关闭详情"
           }
         }
       }
@@ -2392,6 +2505,26 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "命令已退出，状态码为 %d。"
+          }
+        }
+      }
+    },
+    "Command Line" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "命令行"
+          }
+        }
+      }
+    },
+    "Command Line Unavailable" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "无法读取命令行"
           }
         }
       }
@@ -2567,6 +2700,16 @@
         }
       }
     },
+    "Confirm Cleanup" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "确认清理"
+          }
+        }
+      }
+    },
     "Confirm Master Password" : {
       "localizations" : {
         "zh-Hans" : {
@@ -2673,32 +2816,12 @@
         }
       }
     },
-    "Connect to the host to manage containers and images." : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "连接主机后，即可管理容器和镜像。"
-          }
-        }
-      }
-    },
     "Connect to the host to use its SSH tools." : {
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "连接主机后即可使用其 SSH 工具。"
-          }
-        }
-      }
-    },
-    "Connect to the host to view live monitoring data." : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "连接主机后即可查看实时监控数据。"
           }
         }
       }
@@ -2982,6 +3105,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "继续授权"
+          }
+        }
+      }
+    },
+    "Continue…" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "继续…"
           }
         }
       }
@@ -3466,6 +3599,16 @@
         }
       }
     },
+    "Couldn’t Complete Service Action" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "无法完成服务操作"
+          }
+        }
+      }
+    },
     "Couldn’t Export Checksum Manifest" : {
       "localizations" : {
         "zh-Hans" : {
@@ -3506,12 +3649,52 @@
         }
       }
     },
+    "Couldn’t Read Remote Processes" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "无法读取远程进程"
+          }
+        }
+      }
+    },
+    "Couldn’t Read Services" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "无法读取服务"
+          }
+        }
+      }
+    },
+    "Couldn’t Read Unit" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "无法读取单元"
+          }
+        }
+      }
+    },
     "Couldn’t resolve the hostname." : {
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "无法解析主机名。"
+          }
+        }
+      }
+    },
+    "Couldn’t verify the process identity. Refresh the list and try again." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "无法确认进程身份。请刷新列表后重试。"
           }
         }
       }
@@ -3552,6 +3735,26 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "CPU 图表"
+          }
+        }
+      }
+    },
+    "CPU Time" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "CPU 时间"
+          }
+        }
+      }
+    },
+    "CPU time as a percentage of the process’s elapsed time." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "进程累计 CPU 时间占其运行时长的百分比。"
           }
         }
       }
@@ -3806,6 +4009,16 @@
         }
       }
     },
+    "Dead" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "已结束"
+          }
+        }
+      }
+    },
     "Default" : {
       "localizations" : {
         "zh-Hans" : {
@@ -3822,6 +4035,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "默认网关"
+          }
+        }
+      }
+    },
+    "Defaults follow the selected OpenSSH configuration, including applicable settings in ~/.ssh/config. Selecting algorithms limits negotiation to those choices." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "默认使用所选 OpenSSH 的配置，包括 ~/.ssh/config 中适用的设置。手动选择后，只协商所选算法。"
           }
         }
       }
@@ -3996,16 +4219,6 @@
         }
       }
     },
-    "Depending on the engine version, pruning volumes can also remove unused named volumes and their data." : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "部分引擎版本也会清理未使用的具名卷及其中的数据。"
-          }
-        }
-      }
-    },
     "Desktop Environment" : {
       "localizations" : {
         "zh-Hans" : {
@@ -4122,6 +4335,26 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "设备不可用"
+          }
+        }
+      }
+    },
+    "Disable at Startup" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "禁用自启"
+          }
+        }
+      }
+    },
+    "Disable automatic startup for %@ (%@)?" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "要禁用 %1$@（%2$@）的开机自启吗？"
           }
         }
       }
@@ -4356,6 +4589,16 @@
         }
       }
     },
+    "Down %@" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "已停止 %@"
+          }
+        }
+      }
+    },
     "Download" : {
       "localizations" : {
         "zh-Hans" : {
@@ -4528,22 +4771,22 @@
         }
       }
     },
+    "Elapsed Time" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "运行时长"
+          }
+        }
+      }
+    },
     "Empty Folder" : {
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "空文件夹"
-          }
-        }
-      }
-    },
-    "Empty lists follow your OpenSSH configuration. Selections limit negotiation to the listed algorithms." : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "留空时沿用 OpenSSH 配置。选择后，仅协商所列算法。"
           }
         }
       }
@@ -4574,6 +4817,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "开启管理员权限？"
+          }
+        }
+      }
+    },
+    "Enable at Startup" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "启用自启"
           }
         }
       }
@@ -4649,6 +4902,7 @@
       }
     },
     "Engine: %@" : {
+      "extractionState" : "stale",
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
@@ -4784,6 +5038,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "请输入连接名称。"
+          }
+        }
+      }
+    },
+    "Enter a new password" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "输入新密码"
           }
         }
       }
@@ -5560,6 +5824,16 @@
         }
       }
     },
+    "Finding Items to Clean Up…" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "正在查找可清理的资源…"
+          }
+        }
+      }
+    },
     "Firmware and Security" : {
       "localizations" : {
         "zh-Hans" : {
@@ -5606,16 +5880,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "在终端中跟踪"
-          }
-        }
-      }
-    },
-    "Follow SSH Configuration" : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "沿用 SSH 配置"
           }
         }
       }
@@ -5680,6 +5944,26 @@
         }
       }
     },
+    "Force End (SIGKILL)" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "强制结束 (SIGKILL)"
+          }
+        }
+      }
+    },
+    "Force End Process?" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "强制结束进程？"
+          }
+        }
+      }
+    },
     "Force IPv4" : {
       "localizations" : {
         "zh-Hans" : {
@@ -5696,6 +5980,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "强制 IPv6"
+          }
+        }
+      }
+    },
+    "Force Legacy Device Algorithms" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "强制兼容旧设备算法"
           }
         }
       }
@@ -5736,6 +6030,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "强制删除"
+          }
+        }
+      }
+    },
+    "Forcibly ending %@ (PID %d) may lose unsaved work." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "强制结束 %@（PID %d）可能导致未保存的工作丢失。"
           }
         }
       }
@@ -5796,6 +6100,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "全双工"
+          }
+        }
+      }
+    },
+    "Full Journal" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "完整日志"
           }
         }
       }
@@ -6222,6 +6536,16 @@
         }
       }
     },
+    "Idle" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "空闲"
+          }
+        }
+      }
+    },
     "IEEE 802.1 Link-Local Control" : {
       "localizations" : {
         "zh-Hans" : {
@@ -6258,16 +6582,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "无法读取 IEEE 登记库"
-          }
-        }
-      }
-    },
-    "If you leave the password blank, you can enter it when prompted in the terminal." : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "未键入密码时，也可以在终端提示时输入"
           }
         }
       }
@@ -6372,32 +6686,32 @@
         }
       }
     },
-    "Include All Unused Images (-a)" : {
+    "Inactive" : {
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "包含所有未使用的镜像 (-a)"
+            "value" : "未运行"
           }
         }
       }
     },
-    "Include All Unused Volumes (-a)" : {
+    "Include All Unused Images" : {
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "包含所有未使用的卷 (-a)"
+            "value" : "包括所有未使用的镜像"
           }
         }
       }
     },
-    "Include Unused Volumes (--volumes)" : {
+    "Include Named Volumes" : {
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "包含未使用的卷 (--volumes)"
+            "value" : "包括具名卷"
           }
         }
       }
@@ -6598,6 +6912,16 @@
         }
       }
     },
+    "Items to Clean Up (%lld)" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "待清理资源（%lld 项）"
+          }
+        }
+      }
+    },
     "Journal" : {
       "localizations" : {
         "zh-Hans" : {
@@ -6638,12 +6962,42 @@
         }
       }
     },
+    "Keep Saved Password" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "保留已保存的密码"
+          }
+        }
+      }
+    },
     "Kernel Boot Option Requests IOMMU Off" : {
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "内核启动参数指定关闭 IOMMU"
+          }
+        }
+      }
+    },
+    "Kernel Thread" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "内核线程"
+          }
+        }
+      }
+    },
+    "Kernel threads can only be inspected." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "内核线程仅可查看详情。"
           }
         }
       }
@@ -6825,6 +7179,26 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "IPv4 地址已包含 CIDR 前缀时，请将第二个输入框留空。"
+          }
+        }
+      }
+    },
+    "Legacy algorithms offer weaker protection. Enable this only for devices that require them." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "旧算法的安全性较低，仅在设备确有需要时开启。"
+          }
+        }
+      }
+    },
+    "Legacy Device Algorithms" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "旧设备兼容算法"
           }
         }
       }
@@ -7172,6 +7546,16 @@
         }
       }
     },
+    "Log Entries" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "日志条数"
+          }
+        }
+      }
+    },
     "Logical Core Usage" : {
       "localizations" : {
         "zh-Hans" : {
@@ -7367,6 +7751,16 @@
         }
       }
     },
+    "MacTern tries the saved login password first. If needed, enter the password in the SSH connection dialog." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "MacTern 会先尝试已保存的登录密码。需要重新输入时，会在 SSH 连接窗口提示。"
+          }
+        }
+      }
+    },
     "MacTern uses its own saved fingerprints to verify SSH hosts. Deleted fingerprints must be verified again on the next connection." : {
       "localizations" : {
         "zh-Hans" : {
@@ -7447,12 +7841,42 @@
         }
       }
     },
+    "Maintenance" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "维护中"
+          }
+        }
+      }
+    },
+    "Manage containers and images" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "管理容器和镜像。"
+          }
+        }
+      }
+    },
     "Manage host files" : {
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "管理主机文件。"
+          }
+        }
+      }
+    },
+    "Manage Unit" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "管理单元"
           }
         }
       }
@@ -7503,6 +7927,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "匹配"
+          }
+        }
+      }
+    },
+    "Matching units are available in other states." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "其他状态下有符合搜索条件的单元。"
           }
         }
       }
@@ -7573,6 +8007,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "内存"
+          }
+        }
+      }
+    },
+    "Memory %" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "内存占比"
           }
         }
       }
@@ -7767,6 +8211,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "监控数据来源"
+          }
+        }
+      }
+    },
+    "Monitor the host in real time" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "实时监控主机状态。"
           }
         }
       }
@@ -8025,6 +8479,16 @@
         }
       }
     },
+    "Needs Attention" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "需要处理"
+          }
+        }
+      }
+    },
     "Nested Virtualization" : {
       "localizations" : {
         "zh-Hans" : {
@@ -8188,6 +8652,16 @@
         }
       }
     },
+    "New Password" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "新密码"
+          }
+        }
+      }
+    },
     "New Terminal" : {
       "localizations" : {
         "zh-Hans" : {
@@ -8208,12 +8682,42 @@
         }
       }
     },
+    "Newer Logs" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "较新日志"
+          }
+        }
+      }
+    },
+    "Newest First" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "最新在前"
+          }
+        }
+      }
+    },
     "Next" : {
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "下一处"
+          }
+        }
+      }
+    },
+    "Nice" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nice 值"
           }
         }
       }
@@ -8369,6 +8873,26 @@
         }
       }
     },
+    "No items to clean up." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "没有可清理的资源。"
+          }
+        }
+      }
+    },
+    "No journal entries" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "没有日志记录"
+          }
+        }
+      }
+    },
     "No Listening or Bound Ports" : {
       "localizations" : {
         "zh-Hans" : {
@@ -8415,6 +8939,26 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "没有匹配的进程"
+          }
+        }
+      }
+    },
+    "No Matching Units" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "没有符合条件的单元"
+          }
+        }
+      }
+    },
+    "No Older Logs" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "没有更早的日志"
           }
         }
       }
@@ -8499,6 +9043,26 @@
         }
       }
     },
+    "No supported legacy algorithms in this category." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "所选 OpenSSH 客户端在此类别中没有支持的旧算法。"
+          }
+        }
+      }
+    },
+    "No System Units" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "没有系统单元"
+          }
+        }
+      }
+    },
     "No temperature readings available" : {
       "localizations" : {
         "zh-Hans" : {
@@ -8519,6 +9083,36 @@
         }
       }
     },
+    "No unit names or descriptions match your search in this scope." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "当前作用域中没有名称或描述与搜索词匹配的单元。"
+          }
+        }
+      }
+    },
+    "No Units" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "没有单元"
+          }
+        }
+      }
+    },
+    "No User Units" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "没有用户单元"
+          }
+        }
+      }
+    },
     "No Visible Items" : {
       "localizations" : {
         "zh-Hans" : {
@@ -8535,6 +9129,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "没有可读取的端口"
+          }
+        }
+      }
+    },
+    "No Visible Processes" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "没有可见进程"
           }
         }
       }
@@ -8708,6 +9312,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "好"
+          }
+        }
+      }
+    },
+    "Older Logs" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "较早日志"
           }
         }
       }
@@ -8968,6 +9582,16 @@
         }
       }
     },
+    "Other Units" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "其他单元"
+          }
+        }
+      }
+    },
     "Others" : {
       "localizations" : {
         "zh-Hans" : {
@@ -9018,12 +9642,32 @@
         }
       }
     },
+    "Parent PID" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "父进程 PID"
+          }
+        }
+      }
+    },
     "Parity" : {
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "校验方式"
+          }
+        }
+      }
+    },
+    "Parked" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "已暂停调度"
           }
         }
       }
@@ -9054,6 +9698,36 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "密码"
+          }
+        }
+      }
+    },
+    "Password changes will be saved to macOS Keychain." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "密码更改将存入 macOS 钥匙串。"
+          }
+        }
+      }
+    },
+    "Password changes will be saved to the MacTern encrypted vault." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "密码更改将存入 MacTern 加密保险库。"
+          }
+        }
+      }
+    },
+    "Password changes will be saved without encryption." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "密码更改将以明文保存。"
           }
         }
       }
@@ -9459,6 +10133,9 @@
         }
       }
     },
+    "PPID" : {
+      "shouldTranslate" : false
+    },
     "Prepare connection" : {
       "localizations" : {
         "zh-Hans" : {
@@ -9529,6 +10206,16 @@
         }
       }
     },
+    "Priority" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "优先级"
+          }
+        }
+      }
+    },
     "Private Key" : {
       "localizations" : {
         "zh-Hans" : {
@@ -9555,6 +10242,26 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "进程"
+          }
+        }
+      }
+    },
+    "Process Details" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "进程详情"
+          }
+        }
+      }
+    },
+    "Process listings and signals will run as root on this host." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "列出和终止进程时，将在此主机上以 root 身份运行。"
           }
         }
       }
@@ -9619,6 +10326,16 @@
         }
       }
     },
+    "Prune Containers" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "清理容器"
+          }
+        }
+      }
+    },
     "Prune Images" : {
       "localizations" : {
         "zh-Hans" : {
@@ -9629,52 +10346,12 @@
         }
       }
     },
-    "Prune Stopped Containers" : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "清理已停止的容器"
-          }
-        }
-      }
-    },
-    "Prune Unused Data" : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "清理未使用数据"
-          }
-        }
-      }
-    },
-    "Prune Unused Data…" : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "清理未使用数据…"
-          }
-        }
-      }
-    },
     "Prune Volumes" : {
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "清理卷"
-          }
-        }
-      }
-    },
-    "Prune Volumes…" : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "清理卷…"
           }
         }
       }
@@ -9790,6 +10467,16 @@
         }
       }
     },
+    "Read and end remote processes as an administrator." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "以管理员身份读取和终止远程进程。"
+          }
+        }
+      }
+    },
     "Read as Administrator" : {
       "localizations" : {
         "zh-Hans" : {
@@ -9826,6 +10513,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "正在读取主机信息…"
+          }
+        }
+      }
+    },
+    "Reading journal…" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "正在读取日志…"
           }
         }
       }
@@ -9870,6 +10567,16 @@
         }
       }
     },
+    "Reading remote processes…" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "正在读取远程进程…"
+          }
+        }
+      }
+    },
     "Reading SMART data…" : {
       "localizations" : {
         "zh-Hans" : {
@@ -9886,6 +10593,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "正在读取支持的 SSH 算法…"
+          }
+        }
+      }
+    },
+    "Reading systemd units…" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "正在读取 systemd 单元…"
           }
         }
       }
@@ -9938,6 +10655,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "近期 CPU 和内存使用率"
+          }
+        }
+      }
+    },
+    "Recent Journal" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "最近日志"
           }
         }
       }
@@ -10033,6 +10760,26 @@
         }
       }
     },
+    "Refresh Services" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "刷新服务"
+          }
+        }
+      }
+    },
+    "Refreshing" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "正在刷新"
+          }
+        }
+      }
+    },
     "Regenerate Prefix" : {
       "localizations" : {
         "zh-Hans" : {
@@ -10089,6 +10836,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "以管理员身份重新读取"
+          }
+        }
+      }
+    },
+    "Reloading" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "正在重载"
           }
         }
       }
@@ -10203,16 +10960,6 @@
         }
       }
     },
-    "Remove dangling images from the selected engine." : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "清理所选引擎中的悬空镜像。"
-          }
-        }
-      }
-    },
     "Remove hop %lld" : {
       "localizations" : {
         "zh-Hans" : {
@@ -10263,36 +11010,6 @@
         }
       }
     },
-    "Remove stopped containers and their writable layers." : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "删除已停止的容器及其可写层。"
-          }
-        }
-      }
-    },
-    "Remove stopped containers, unused networks, dangling images, and unused build cache." : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "清理已停止的容器、未使用的网络、悬空镜像和未使用的构建缓存。"
-          }
-        }
-      }
-    },
-    "Remove stopped containers, unused pods and networks, dangling images, and unused build cache." : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "清理已停止的容器、未使用的 Pod 和网络、悬空镜像及未使用的构建缓存。"
-          }
-        }
-      }
-    },
     "Remove this connection?" : {
       "localizations" : {
         "zh-Hans" : {
@@ -10309,16 +11026,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "从所选引擎中移除此镜像引用。"
-          }
-        }
-      }
-    },
-    "Remove unused volumes and the data in them." : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "清理未使用的卷及其中的数据。"
           }
         }
       }
@@ -10453,6 +11160,16 @@
         }
       }
     },
+    "Resident memory" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "常驻内存"
+          }
+        }
+      }
+    },
     "Respond to the server’s prompts in the terminal." : {
       "localizations" : {
         "zh-Hans" : {
@@ -10469,6 +11186,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "重启"
+          }
+        }
+      }
+    },
+    "Restart %@ (%@) now?" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "要立即重启 %1$@（%2$@）吗？"
           }
         }
       }
@@ -10633,12 +11360,25 @@
         }
       }
     },
+    "RSS" : {
+      "shouldTranslate" : false
+    },
     "Run" : {
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "运行"
+          }
+        }
+      }
+    },
+    "Run commands on the host" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "在主机上执行命令。"
           }
         }
       }
@@ -10823,6 +11563,16 @@
         }
       }
     },
+    "Saved in Encrypted Vault" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "已存入加密保险库"
+          }
+        }
+      }
+    },
     "Saved in Keychain" : {
       "localizations" : {
         "zh-Hans" : {
@@ -10839,6 +11589,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "已保存的 SSH 登录密码和远程管理员密码以明文存储。任何能读取凭据文件的人或程序都可以看到这些密码。"
+          }
+        }
+      }
+    },
+    "Saved Unencrypted" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "已明文保存"
           }
         }
       }
@@ -10893,6 +11653,16 @@
         }
       }
     },
+    "Scope" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "作用域"
+          }
+        }
+      }
+    },
     "SCP cannot transfer a file with a newline in its name." : {
       "localizations" : {
         "zh-Hans" : {
@@ -10933,6 +11703,16 @@
         }
       }
     },
+    "Search by process name, PID, parent PID, or user." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "按进程名称、PID、父进程 PID 或用户名搜索。"
+          }
+        }
+      }
+    },
     "Search Devices" : {
       "localizations" : {
         "zh-Hans" : {
@@ -10959,6 +11739,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "搜索进程"
+          }
+        }
+      }
+    },
+    "Search units" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "搜索单元"
           }
         }
       }
@@ -11204,6 +11994,50 @@
         }
       }
     },
+    "Service Journal" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "服务日志"
+          }
+        }
+      }
+    },
+    "service.filter.disabled" : {
+      "extractionState" : "extracted_with_value",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Startup Disabled"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "未启用"
+          }
+        }
+      }
+    },
+    "service.scope.user" : {
+      "extractionState" : "extracted_with_value",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "User"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "用户"
+          }
+        }
+      }
+    },
     "Services" : {
       "localizations" : {
         "zh-Hans" : {
@@ -11325,12 +12159,32 @@
         }
       }
     },
+    "Show All Units" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "查看全部单元"
+          }
+        }
+      }
+    },
     "Show Hidden Files" : {
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "显示隐藏文件"
+          }
+        }
+      }
+    },
+    "Show Kernel Threads" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "显示内核线程"
           }
         }
       }
@@ -11397,6 +12251,16 @@
         }
       }
     },
+    "Signal %lld" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "信号 %lld"
+          }
+        }
+      }
+    },
     "Simplified Chinese" : {
       "localizations" : {
         "zh-Hans" : {
@@ -11452,6 +12316,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "SLAP 象限"
+          }
+        }
+      }
+    },
+    "Sleeping" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "休眠"
           }
         }
       }
@@ -11532,6 +12406,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "被请求节点组播映射"
+          }
+        }
+      }
+    },
+    "Some items may have been removed. Review the cleanup list before retrying." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "部分资源可能已被删除。请查看最新清单后重试。"
           }
         }
       }
@@ -11720,6 +12604,26 @@
         }
       }
     },
+    "Starting" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "正在启动"
+          }
+        }
+      }
+    },
+    "Startup" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "开机自启"
+          }
+        }
+      }
+    },
     "Startup Disk" : {
       "localizations" : {
         "zh-Hans" : {
@@ -11740,6 +12644,16 @@
         }
       }
     },
+    "Status %lld" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "退出状态 %lld"
+          }
+        }
+      }
+    },
     "Sticky Bit" : {
       "localizations" : {
         "zh-Hans" : {
@@ -11756,6 +12670,26 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "停止"
+          }
+        }
+      }
+    },
+    "Stop (SIGTERM)" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "停止 (SIGTERM)"
+          }
+        }
+      }
+    },
+    "Stop %@ (%@) now?" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "要立即停止 %1$@（%2$@）吗？"
           }
         }
       }
@@ -11893,6 +12827,16 @@
     },
     "STUNTMAN" : {
       "shouldTranslate" : false
+    },
+    "Submitted the saved SSH login password to OpenSSH." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "已将保存的 SSH 登录密码提交给 OpenSSH。"
+          }
+        }
+      }
     },
     "Subnet Calculation" : {
       "localizations" : {
@@ -12367,6 +13311,16 @@
         }
       }
     },
+    "The cleanup list changed. Review it again before removing anything." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "待清理资源已发生变化，请重新查看清单并确认。"
+          }
+        }
+      }
+    },
     "The command did not finish closing its output." : {
       "localizations" : {
         "zh-Hans" : {
@@ -12438,6 +13392,16 @@
         }
       }
     },
+    "The container engine returned an incomplete cleanup inventory." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "容器引擎返回的清理清单不完整。"
+          }
+        }
+      }
+    },
     "The container engine returned an unreadable response." : {
       "localizations" : {
         "zh-Hans" : {
@@ -12494,6 +13458,26 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "主机返回的 Linux 指标不完整。"
+          }
+        }
+      }
+    },
+    "The host returned an incomplete process list." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "主机返回的进程列表不完整。"
+          }
+        }
+      }
+    },
+    "The host’s ps command could not list processes." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "主机上的 ps 命令无法列出进程。"
           }
         }
       }
@@ -12659,11 +13643,22 @@
       }
     },
     "The remote sudo policy did not authorize administrator file operations." : {
+      "extractionState" : "stale",
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "远程主机的 sudo 策略未授权管理员文件操作。"
+          }
+        }
+      }
+    },
+    "The remote sudo policy did not authorize administrator operations." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "远程主机的 sudo 策略未授权管理员操作。"
           }
         }
       }
@@ -12704,6 +13699,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "所选网卡不可用。请刷新网卡列表后重试。"
+          }
+        }
+      }
+    },
+    "The selected OpenSSH client cannot use the legacy algorithm preset for %@." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "所选 OpenSSH 客户端无法为「%@」启用旧设备兼容算法。"
           }
         }
       }
@@ -12784,6 +13789,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "服务器提供了不同的 SSH 主机密钥。指纹变更可能意味着连接遭到拦截。请向服务器管理员核对新的 SHA256 指纹，再继续连接。"
+          }
+        }
+      }
+    },
+    "The server requested the login password again. Enter the current password to continue." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "服务器再次请求登录密码。请输入当前密码以继续。"
           }
         }
       }
@@ -12958,6 +13973,16 @@
         }
       }
     },
+    "The systemd unit list was incomplete." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "systemd 返回的单元列表不完整。"
+          }
+        }
+      }
+    },
     "The Telnet connection timed out." : {
       "localizations" : {
         "zh-Hans" : {
@@ -13024,16 +14049,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "此操作将短暂断开 SSH 连接，请确认。"
-          }
-        }
-      }
-    },
-    "This client uses the experimental @openssh.com hybrid key format. Choose bundled OpenSSH for the standardized format." : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "此客户端使用带 @openssh.com 后缀的实验版混合密钥格式。软件内置的 OpenSSH 支持正式格式。"
           }
         }
       }
@@ -13124,6 +14139,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "无法传输此项目。"
+          }
+        }
+      }
+    },
+    "This log page is too large. Select fewer entries and try again." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "本页日志过大，请减少每页条数后重试。"
           }
         }
       }
@@ -13225,6 +14250,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "时间"
+          }
+        }
+      }
+    },
+    "Time in State" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "状态时长"
           }
         }
       }
@@ -13340,6 +14375,16 @@
         }
       }
     },
+    "Tracing Stop" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "跟踪暂停"
+          }
+        }
+      }
+    },
     "Transfer Progress" : {
       "localizations" : {
         "zh-Hans" : {
@@ -13420,6 +14465,9 @@
         }
       }
     },
+    "TTY" : {
+      "shouldTranslate" : false
+    },
     "turn off identity verification for new connections" : {
       "comment" : "Fragment without final punctuation for the macOS authentication dialog title.",
       "extractionState" : "stale",
@@ -13448,6 +14496,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "累计发送"
+          }
+        }
+      }
+    },
+    "Type" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "类型"
           }
         }
       }
@@ -13669,6 +14727,46 @@
         }
       }
     },
+    "Uninterruptible Sleep" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "不可中断休眠"
+          }
+        }
+      }
+    },
+    "Unit" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "单元"
+          }
+        }
+      }
+    },
+    "Unit Actions" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "单元操作"
+          }
+        }
+      }
+    },
+    "Unit File" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "单元文件"
+          }
+        }
+      }
+    },
     "Universally Administered" : {
       "localizations" : {
         "zh-Hans" : {
@@ -13770,6 +14868,16 @@
         }
       }
     },
+    "Unlock the credential vault to save password changes." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "解锁凭据保险库后即可保存密码更改。"
+          }
+        }
+      }
+    },
     "Unlock Vault…" : {
       "localizations" : {
         "zh-Hans" : {
@@ -13836,6 +14944,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "不受信任（−X）"
+          }
+        }
+      }
+    },
+    "Up %@" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "已运行 %@"
           }
         }
       }
@@ -14031,6 +15149,16 @@
         }
       }
     },
+    "Use Defaults (Recommended)" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "使用默认配置（推荐）"
+          }
+        }
+      }
+    },
     "Use Example" : {
       "localizations" : {
         "zh-Hans" : {
@@ -14113,6 +15241,7 @@
       }
     },
     "Used to elevate file management and similar operations." : {
+      "extractionState" : "stale",
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
@@ -14178,6 +15307,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "用户密钥签名算法"
+          }
+        }
+      }
+    },
+    "User Units Unavailable" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "用户单元不可用"
           }
         }
       }
@@ -14273,6 +15412,36 @@
         }
       }
     },
+    "View host processes" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "查看主机进程。"
+          }
+        }
+      }
+    },
+    "View system logs" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "查看系统日志。"
+          }
+        }
+      }
+    },
+    "View system services" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "查看系统服务。"
+          }
+        }
+      }
+    },
     "Virtual Disk" : {
       "localizations" : {
         "zh-Hans" : {
@@ -14289,6 +15458,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "虚拟机"
+          }
+        }
+      }
+    },
+    "Virtual Memory" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "虚拟内存"
           }
         }
       }
@@ -14581,6 +15760,16 @@
         }
       }
     },
+    "Will Be Removed" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "存储后移除"
+          }
+        }
+      }
+    },
     "Wired" : {
       "localizations" : {
         "zh-Hans" : {
@@ -14697,6 +15886,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "下次建立 SSH 连接时，需要重新确认受影响的主机指纹。"
+          }
+        }
+      }
+    },
+    "Zombie" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "僵尸进程"
           }
         }
       }

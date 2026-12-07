@@ -21,6 +21,38 @@ enum ContainerEngine: String, CaseIterable, Identifiable {
         """)
 }
 
+enum ContainerLogLines: Int, CaseIterable {
+    case hundred = 100
+    case threeHundred = 300
+    case thousand = 1_000
+    case asManyAsPossible = 0
+
+    var byteLimit: Int? {
+        guard self == .asManyAsPossible else { return nil }
+        let available = MacMetricsCollector.availableMemoryBytes() ?? ProcessInfo.processInfo.physicalMemory / 8
+        // Budget for decoded text and layout as well as the captured bytes.
+        return Int(min(4 * 1_024 * 1_024, max(128 * 1_024, available / 512)))
+    }
+
+    func tailLines(byteLimit: Int?) -> Int {
+        // Limit history requested over SSH. The byte limit handles variable-length lines.
+        byteLimit.map { $0 / 128 } ?? rawValue
+    }
+
+    static func decodeTail(_ data: Data, byteLimit: Int) -> String {
+        guard data.count > byteLimit, let previousByte = data.first else {
+            return String(decoding: data, as: UTF8.self)
+        }
+        // Capture one extra byte to tell whether the retained tail starts on a line boundary.
+        let tail = data.dropFirst()
+        if previousByte != 10, let newline = tail.firstIndex(of: 10), newline < tail.index(before: tail.endIndex) {
+            return String(decoding: tail[tail.index(after: newline)...], as: UTF8.self)
+        }
+        // A single oversized line can still be useful. Skip any partial UTF-8 character.
+        return String(decoding: tail.drop(while: { $0 & 0xC0 == 0x80 }), as: UTF8.self)
+    }
+}
+
 struct ContainerTarget: Equatable {
     let engine: ContainerEngine
     let endpoint: String
@@ -49,8 +81,13 @@ struct ContainerTarget: Equatable {
     }
 
     var imagesCommand: String {
-        inventoryCommand(["images", "--no-trunc"],
-                         fields: ["ID", "Repository", "Tag", "Size", "CreatedAt"])
+        imagesCommand(danglingOnly: false)
+    }
+
+    func imagesCommand(danglingOnly: Bool) -> String {
+        let filters = danglingOnly ? ["--filter", "dangling=true"] : []
+        return inventoryCommand(["images", "--no-trunc"] + filters,
+                                fields: ["ID", "Repository", "Tag", "Size", "CreatedAt"])
     }
 
     var statsCommand: String {
@@ -68,10 +105,10 @@ struct ContainerTarget: Equatable {
         return command(arguments + ["--", id])
     }
 
-    private func inventoryCommand(_ arguments: [String], fields: [String]) -> String {
+    func inventoryCommand(_ arguments: [String], fields: [String], operands: [String] = []) -> String {
         // Stringify the fields before JSON escaping so both CLIs return the same record shape.
         let format = "[" + fields.map { "{{json (printf \"%v\" .\($0))}}" }.joined(separator: ",") + "]"
-        return command(arguments + ["--format", format])
+        return command(arguments + ["--format", format] + (operands.isEmpty ? [] : ["--"] + operands))
     }
 }
 
@@ -108,7 +145,7 @@ struct ManagedContainer: Identifiable, Equatable {
     let status: String
     let ports: String
     let command: String
-    let created: String
+    let created: Date?
 
     init(_ fields: [String]) {
         id = fields[0]
@@ -118,7 +155,7 @@ struct ManagedContainer: Identifiable, Equatable {
         status = fields[4]
         ports = fields[5]
         command = fields[6]
-        created = fields[7]
+        created = ContainerCreationTime.parse(fields[7])
     }
 }
 
@@ -127,7 +164,7 @@ struct ManagedImage: Identifiable {
     let repository: String
     let tag: String
     let size: String
-    let created: String
+    let created: Date?
 
     var id: String { reference ?? imageID }
     var shortID: String { String(imageID.split(separator: ":").last?.prefix(12) ?? "") }
@@ -141,7 +178,26 @@ struct ManagedImage: Identifiable {
         repository = fields[1]
         tag = fields[2]
         size = fields[3]
-        created = fields[4]
+        created = ContainerCreationTime.parse(fields[4])
+    }
+}
+
+enum ContainerCreationTime {
+    static func parse(_ value: String) -> Date? {
+        // Docker and Podman add a zone name after the numeric offset. The offset identifies the instant.
+        let source = value.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard let match = source.wholeMatch(of: #/([0-9]{4}-[0-9]{2}-[0-9]{2})[ T]([0-9]{2}:[0-9]{2}:[0-9]{2})(\.[0-9]{1,9})? *(Z|[+-][0-9]{2}:?[0-9]{2})(?: +\S+)?/#) else {
+            return nil
+        }
+        let iso8601 = "\(match.1)T\(match.2)\(match.3 ?? "")\(match.4)"
+        return try? Date.ISO8601FormatStyle(includingFractionalSeconds: match.3 != nil).parse(iso8601)
+    }
+
+    static func display(_ date: Date?, in timeZone: TimeZone = .autoupdatingCurrent) -> String {
+        guard let date else { return "—" }
+        let format = Date.ISO8601FormatStyle(dateTimeSeparator: .space, timeZone: timeZone)
+            .year().month().day().time(includingFractionalSeconds: false)
+        return date.formatted(format)
     }
 }
 
@@ -188,30 +244,5 @@ enum ContainerOutput {
         guard let power = ["k", "m", "g", "t", "p", "e"].firstIndex(where: { unit == $0 + "b" || unit == $0 + "ib" })
         else { return nil }
         return value * pow(unit.hasSuffix("ib") ? 1024 : 1000, Double(power + 1))
-    }
-}
-
-enum ContainerPrune: String, Identifiable {
-    case containers, images, volumes, system
-
-    var id: Self { self }
-
-    var title: LocalizedStringResource {
-        switch self {
-        case .containers: "Prune Stopped Containers"
-        case .images: "Prune Images"
-        case .volumes: "Prune Volumes"
-        case .system: "Prune Unused Data"
-        }
-    }
-
-    func arguments(allImages: Bool, volumes: Bool, allVolumes: Bool) -> [String] {
-        let resource = self == .system ? "system" : String(rawValue.dropLast())
-        var flags = [resource, "prune", "-f"]
-        if (self == .system || self == .images) && allImages || self == .volumes && allVolumes {
-            flags.append("-a")
-        }
-        if self == .system && volumes { flags.append("--volumes") }
-        return flags
     }
 }

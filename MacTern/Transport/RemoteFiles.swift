@@ -19,7 +19,6 @@ enum RemoteFileFailure: LocalizedError {
     case symbolicLinkTargetUnavailable, unsupportedSymbolicLinkTarget
     case recursiveModeRequiresDirectory
     case recursiveOwnershipRequiresDirectory, userNotFound, groupNotFound, invalidOwnershipID, numericOwnershipRequiresAdministrator
-    case sudoMissing, sudoPasswordMissing, sudoPasswordRejected, sudoPasswordNotRequested, sudoUnavailable
 
     var errorDescription: String? {
         switch self {
@@ -38,11 +37,6 @@ enum RemoteFileFailure: LocalizedError {
         case .numericOwnershipRequiresAdministrator:
             String(localized: "Enable Administrator Permissions to change ownership by numeric UID / GID.")
         case .notRegularFile: String(localized: "The remote item is no longer a regular file.")
-        case .sudoMissing: String(localized: "sudo is not installed or is unavailable on the remote host.")
-        case .sudoPasswordMissing: String(localized: "Set an administrator password in the connection editor.")
-        case .sudoPasswordRejected: String(localized: "The remote host rejected the sudo password.")
-        case .sudoPasswordNotRequested: String(localized: "The remote sudo policy did not request a password, so the saved password could not be verified.")
-        case .sudoUnavailable: String(localized: "The remote sudo policy did not authorize administrator file operations.")
         }
     }
 
@@ -57,13 +51,6 @@ enum RemoteFileFailure: LocalizedError {
         let message = error.localizedDescription.lowercased()
         return message.contains("permission denied") || message.contains("operation not permitted")
             || message.contains("not a member of group")
-    }
-
-    var disablesAdministratorMode: Bool {
-        switch self {
-        case .sudoMissing, .sudoPasswordMissing, .sudoPasswordRejected, .sudoPasswordNotRequested, .sudoUnavailable: true
-        default: false
-        }
     }
 }
 

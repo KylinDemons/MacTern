@@ -7,8 +7,12 @@ struct ConnectionEditor: View {
         var hop: SSHJumpHop?
     }
 
+    private enum PasswordField {
+        case login, sudo
+    }
+
     let draft: ConnectionDraft
-    let profiles: [HostProfile]
+    let store: HostStore
     let save: (HostProfile, String?, String?) throws -> Void
     @Environment(\.dismiss) private var dismiss
     @State private var profile: HostProfile
@@ -19,23 +23,32 @@ struct ConnectionEditor: View {
     @State private var password = ""
     @State private var sudoPassword = ""
     @State private var removeSavedPassword = false
+    @State private var removeSavedSudoPassword = false
+    @FocusState private var focusedPassword: PasswordField?
+    @State private var isUnlockingWithTouchID = false
+    @State private var showsVaultUnlock = false
+    @State private var vaultUnlockNotice: String?
+    @State private var resumeSaveAfterUnlock = false
     @State private var devices: [SerialDevice] = []
     @State private var error: String?
     @State private var jumpRows: [JumpRow]
     @State private var algorithmsByClient: [SSHClientMode: [SSHAlgorithmCategory: [String]]] = [:]
     @State private var showsKeyGenerator = false
 
-    init(draft: ConnectionDraft, profiles: [HostProfile], save: @escaping (HostProfile, String?, String?) throws -> Void) {
+    init(draft: ConnectionDraft, store: HostStore, save: @escaping (HostProfile, String?, String?) throws -> Void) {
         self.draft = draft
-        self.profiles = profiles
+        self.store = store
         self.save = save
         _profile = State(initialValue: draft.profile)
         _authentication = State(initialValue: draft.profile.authentication)
         _forwardsX11 = State(initialValue: draft.profile.sshX11Mode != nil)
-        _x11Mode = State(initialValue: draft.profile.sshX11Mode ?? .untrusted)
+        _x11Mode = State(initialValue: draft.profile.sshX11Mode ?? (draft.isNew ? .automatic : .untrusted))
         _port = State(initialValue: draft.profile.port.map(String.init) ?? "")
         _jumpRows = State(initialValue: draft.profile.jumpChain.map { JumpRow(hop: $0) })
     }
+
+    private var profiles: [HostProfile] { store.profiles }
+    private var savedProfile: HostProfile? { profiles.first { $0.id == draft.profile.id } }
 
     private var preparedProfile: HostProfile {
         var edited = profile
@@ -51,7 +64,9 @@ struct ConnectionEditor: View {
         edited.sshX11Mode = edited.kind == .ssh && forwardsX11 ? x11Mode : nil
         edited.sshAddressFamily = edited.effectiveSSHAddressFamily
         if edited.kind == .ssh {
-            if let availableAlgorithms, availableAlgorithms.values.contains(where: { !$0.isEmpty }) {
+            if edited.forceLegacySSHAlgorithms {
+                edited.sshAlgorithms = SSHAlgorithms()
+            } else if let availableAlgorithms, availableAlgorithms.values.contains(where: { !$0.isEmpty }) {
                 edited.sshAlgorithms = edited.sshAlgorithms.keepingSupported(availableAlgorithms)
             }
             edited.mosh.udpHost = edited.mosh.udpHost.trimmingCharacters(in: .whitespacesAndNewlines)
@@ -63,13 +78,13 @@ struct ConnectionEditor: View {
             edited.sshFileProtocol = .sftp
             edited.sshClientMode = .bundled
             edited.sshAlgorithms = SSHAlgorithms()
+            edited.forceLegacySSHAlgorithms = false
             edited.sshTerminalTransport = .ssh
             edited.mosh = MoshSettings()
         }
-        if removeSavedPassword || !edited.hasSameSSHTarget(as: draft.profile) {
-            edited.sshAuthentication?.passwordID = nil
-        }
-        if !edited.hasSameSSHTarget(as: draft.profile) { edited.sudoPasswordID = nil }
+        let sameTarget = savedProfile.map { edited.hasSameSSHTarget(as: $0) } == true
+        edited.sshAuthentication?.passwordID = sameTarget && !removeSavedPassword ? savedProfile?.sshPasswordID : nil
+        edited.sudoPasswordID = sameTarget && !removeSavedSudoPassword ? savedProfile?.sudoPasswordID : nil
         return edited
     }
 
@@ -80,6 +95,45 @@ struct ConnectionEditor: View {
 
     private var sudoPasswordToSave: String? {
         profile.kind == .ssh && !sudoPassword.isEmpty ? sudoPassword : nil
+    }
+
+    private var needsVaultUnlock: Bool {
+        guard store.storageMode == .encryptedVault, !store.vaultUnlocked else { return false }
+        if passwordToSave != nil || sudoPasswordToSave != nil { return true }
+        let previous = savedProfile
+        let edited = preparedProfile
+        return (previous?.sshPasswordID != nil && previous?.sshPasswordID != edited.sshPasswordID)
+            || (previous?.sudoPasswordID != nil && previous?.sudoPasswordID != edited.sudoPasswordID)
+    }
+
+    private func submit() {
+        guard !store.isCredentialStorageBusy, !isUnlockingWithTouchID, validation == nil else { return }
+        error = nil
+        guard needsVaultUnlock else {
+            do { try save(preparedProfile, passwordToSave, sudoPasswordToSave) }
+            catch { self.error = error.localizedDescription }
+            return
+        }
+
+        vaultUnlockNotice = nil
+        guard store.vaultTouchIDEnabled else {
+            showsVaultUnlock = true
+            return
+        }
+        isUnlockingWithTouchID = true
+        Task {
+            do {
+                try await store.unlockCredentialVaultWithTouchID()
+                isUnlockingWithTouchID = false
+                submit()
+            } catch is CancellationError {
+                isUnlockingWithTouchID = false
+            } catch {
+                isUnlockingWithTouchID = false
+                vaultUnlockNotice = error.localizedDescription
+                showsVaultUnlock = true
+            }
+        }
     }
 
     private var validation: String? {
@@ -213,6 +267,7 @@ struct ConnectionEditor: View {
             }
             .formStyle(.grouped)
             .scrollContentBackground(.hidden)
+            .disabled(isUnlockingWithTouchID)
             Divider()
             HStack {
                 if let message = error ?? validationHint {
@@ -224,19 +279,28 @@ struct ConnectionEditor: View {
                         Button("Cancel") { dismiss() }
                             .workspaceButtonStyle()
                             .keyboardShortcut(.cancelAction)
-                        Button("Save") {
-                            do { try save(preparedProfile, passwordToSave, sudoPasswordToSave) }
-                            catch { self.error = error.localizedDescription }
-                        }
+                            .disabled(isUnlockingWithTouchID)
+                        Button("Save", action: submit)
                         .workspaceButtonStyle(prominent: true)
                         .keyboardShortcut(.defaultAction)
-                        .disabled(validation != nil)
+                        .disabled(validation != nil || isUnlockingWithTouchID || store.isCredentialStorageBusy)
                     }
                 }
             }
             .padding(16)
         }
         .frame(width: 504, height: height)
+        .interactiveDismissDisabled(isUnlockingWithTouchID)
+        .sheet(isPresented: $showsVaultUnlock, onDismiss: {
+            guard resumeSaveAfterUnlock else { return }
+            resumeSaveAfterUnlock = false
+            submit()
+        }) {
+            CredentialPasswordSheet(purpose: .unlock, notice: vaultUnlockNotice) { masterPassword in
+                try await store.unlockCredentialVault(password: masterPassword)
+                resumeSaveAfterUnlock = true
+            }
+        }
         .task(id: profile.kind == .ssh ? profile.sshClientMode : nil) {
             let client = profile.sshClientMode
             guard profile.kind == .ssh, algorithmsByClient[client] == nil else { return }
@@ -246,6 +310,7 @@ struct ConnectionEditor: View {
         .sheet(isPresented: $showsKeyGenerator) {
             SSHKeyGenerator(client: profile.sshClientMode, types: availableKeyTypes) { url, signature in
                 profile.identityPath = url.path
+                guard !profile.forceLegacySSHAlgorithms else { return }
                 var algorithms = profile.sshAlgorithms[.userSignature]
                 if (signature == SSHKeyType.experimentalHybrid || !algorithms.isEmpty), !algorithms.contains(signature) {
                     algorithms.append(signature)
@@ -295,10 +360,18 @@ struct ConnectionEditor: View {
             ForEach(SSHAlgorithmCategory.allCases) { category in
                 let available = availableAlgorithms?[category] ?? []
                 let supported = Set(available)
-                SSHAlgorithmPicker(category: category, available: available,
-                                   selected: Binding(get: { profile.sshAlgorithms[category].filter(supported.contains) },
+                SSHAlgorithmPicker(category: category, available: available, usesLegacyPreset: profile.forceLegacySSHAlgorithms,
+                                   selected: Binding(get: { profile.requestedSSHAlgorithms[category].filter(supported.contains) },
                                                      set: { profile.sshAlgorithms[category] = $0 }))
             }
+            Toggle("Force Legacy Device Algorithms", isOn: Binding(
+                get: { profile.forceLegacySSHAlgorithms },
+                set: { enabled in
+                    profile.forceLegacySSHAlgorithms = enabled
+                    profile.sshAlgorithms = SSHAlgorithms()
+                }
+            ))
+            .toggleStyle(.switch)
         } header: {
             Text("SSH Algorithms")
         } footer: {
@@ -306,11 +379,10 @@ struct ConnectionEditor: View {
                 Text("Reading supported SSH algorithms…")
             } else if availableAlgorithms?.values.allSatisfy(\.isEmpty) == true {
                 Text("Could not read algorithms from the selected OpenSSH client.")
+            } else if profile.forceLegacySSHAlgorithms {
+                Text("Legacy algorithms offer weaker protection. Enable this only for devices that require them.")
             } else {
-                Text("Empty lists follow your OpenSSH configuration. Selections limit negotiation to the listed algorithms.")
-            }
-            if availableAlgorithms?[.userSignature]?.contains(SSHKeyType.experimentalHybrid) == true {
-                Text("This client uses the experimental @openssh.com hybrid key format. Choose bundled OpenSSH for the standardized format.")
+                Text("Defaults follow the selected OpenSSH configuration, including applicable settings in ~/.ssh/config. Selecting algorithms limits negotiation to those choices.")
             }
         }
     }
@@ -479,21 +551,7 @@ struct ConnectionEditor: View {
                 }
             }
             if authentication.method == .password {
-                LabeledContent("Login Password") {
-                    SecureField("Login Password", text: $password,
-                                prompt: Text(preparedProfile.sshPasswordID == nil ? "Optional" : "Saved in Keychain"))
-                        .labelsHidden()
-                        .multilineTextAlignment(.trailing)
-                    if preparedProfile.sshPasswordID != nil {
-                        Button("Remove Saved Password", systemImage: "xmark.circle") {
-                            removeSavedPassword = true
-                            password = ""
-                        }
-                        .labelStyle(.iconOnly)
-                        .buttonStyle(.borderless)
-                        .help(Text("Remove Saved Password"))
-                    }
-                }
+                passwordRow(.login, password: $password, remove: $removeSavedPassword)
             }
             if authentication.method == .askEveryTime {
                 Picker("Authentication Order", selection: $authentication.promptOrder) {
@@ -514,33 +572,70 @@ struct ConnectionEditor: View {
                 authenticationFile("User Certificate", path: $authentication.certificatePath,
                                    message: String(localized: "Choose an OpenSSH user certificate."))
             }
-            LabeledContent("Administrator (sudo) Password") {
-                SecureField("Administrator (sudo) Password", text: $sudoPassword,
-                            prompt: Text(preparedProfile.sudoPasswordID == nil ? "Optional" : "Saved in Keychain"))
-                    .labelsHidden()
-                    .multilineTextAlignment(.trailing)
-                    .help("Used to elevate file management and similar operations.")
-                if preparedProfile.sudoPasswordID != nil {
-                    Button("Remove Saved sudo Password", systemImage: "xmark.circle") {
-                        profile.sudoPasswordID = nil
-                        sudoPassword = ""
-                    }
-                    .labelStyle(.iconOnly)
-                    .buttonStyle(.borderless)
-                }
-            }
+            passwordRow(.sudo, password: $sudoPassword, remove: $removeSavedSudoPassword)
         } header: {
             Text("Authentication")
         } footer: {
             switch authentication.method {
             case .password:
-                Text("If you leave the password blank, you can enter it when prompted in the terminal.")
+                Text("MacTern tries the saved login password first. If needed, enter the password in the SSH connection dialog.")
             case .keyboardInteractive, .askEveryTime:
                 Text("Respond to the server’s prompts in the terminal.")
             case .privateKey:
                 Text("Choose a private key or use a key from the SSH agent or configuration.")
             case .certificate:
                 Text("Select a user certificate and its matching private key, or provide the key through the SSH agent.")
+            }
+            if needsVaultUnlock {
+                Text("Unlock the credential vault to save password changes.")
+            } else if passwordToSave != nil || sudoPasswordToSave != nil {
+                Text(store.storageMode.passwordSaveNotice)
+            }
+        }
+    }
+
+    private func passwordRow(_ field: PasswordField, password: Binding<String>, remove: Binding<Bool>) -> some View {
+        let title: LocalizedStringKey = field == .login ? "Login Password" : "Administrator (sudo) Password"
+        let removeTitle: LocalizedStringKey = field == .login ? "Remove Saved Password" : "Remove Saved sudo Password"
+        let previous = savedProfile
+        let savedID = field == .login ? previous?.sshPasswordID : previous?.sudoPasswordID
+        let hasSavedPassword = savedID != nil && previous.map { preparedProfile.hasSameSSHTarget(as: $0) } == true
+        let showsRemoval = hasSavedPassword && remove.wrappedValue && password.wrappedValue.isEmpty
+        let showsSavedMask = hasSavedPassword && !showsRemoval && password.wrappedValue.isEmpty && focusedPassword != field
+        let prompt: Text = if focusedPassword == field && hasSavedPassword {
+            Text("New Password")
+        } else if showsRemoval {
+            Text("Will Be Removed")
+        } else if hasSavedPassword {
+            Text(verbatim: "")
+        } else {
+            Text("Optional")
+        }
+        return LabeledContent(title) {
+            SecureField(title, text: password, prompt: prompt)
+                .labelsHidden()
+                .multilineTextAlignment(.trailing)
+                .focused($focusedPassword, equals: field)
+                .overlay(alignment: .trailing) {
+                    if showsSavedMask {
+                        Text(verbatim: "•••••")
+                            .foregroundStyle(.primary)
+                            .allowsHitTesting(false)
+                            .accessibilityHidden(true)
+                    }
+                }
+                .accessibilityHint(Text(hasSavedPassword && !showsRemoval ? store.storageMode.savedPasswordStatus : "Enter a new password"))
+                .help(Text(hasSavedPassword && !showsRemoval ? store.storageMode.savedPasswordStatus : "Enter a new password"))
+            if hasSavedPassword {
+                let actionTitle = showsRemoval ? LocalizedStringKey("Keep Saved Password") : removeTitle
+                Button(actionTitle, systemImage: showsRemoval ? "arrow.uturn.backward.circle" : "xmark.circle") {
+                    remove.wrappedValue = !showsRemoval
+                    password.wrappedValue = ""
+                    focusedPassword = nil
+                }
+                .labelStyle(.iconOnly)
+                .buttonStyle(.borderless)
+                .help(Text(actionTitle))
             }
         }
     }

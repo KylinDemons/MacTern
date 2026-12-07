@@ -96,7 +96,7 @@ struct WorkspaceView: View {
         .onChange(of: preferences.terminalScrollback) { _, _ in workspace.updateTerminalScrollback() }
         .task { await workspace.localTraffic.poll() }
         .sheet(item: $workspace.editor, onDismiss: workspace.finishConnectionEditor) { draft in
-            ConnectionEditor(draft: draft, profiles: workspace.store.profiles, save: workspace.save)
+            ConnectionEditor(draft: draft, store: workspace.store, save: workspace.save)
         }
         .sheet(item: $workspace.sshDiagnostics) { presentation in
             SSHConnectionDetails(connection: presentation.connection, dismissOnSuccess: presentation.dismissOnSuccess)
@@ -393,10 +393,14 @@ struct WorkspaceView: View {
         }
     }
 
-    private var isRemoteToolSection: Bool {
+    private var disconnectedToolDescription: LocalizedStringResource? {
         switch workspace.section {
-        case .files, .monitor, .system: true
-        default: false
+        case .monitor: "Monitor the host in real time"
+        case .system(.containers): "Manage containers and images"
+        case .system(.processes): "View host processes"
+        case .system(.services): "View system services"
+        case .system(.journal): "View system logs"
+        default: nil
         }
     }
 
@@ -434,18 +438,12 @@ struct WorkspaceView: View {
     }
 
     @ViewBuilder private var activeWorkspace: some View {
-        if host.kind == .ssh, isRemoteToolSection, workspace.section != .files,
+        if host.kind == .ssh, let description = disconnectedToolDescription,
            !workspace.sshConnection(for: host).isConnected {
             ContentUnavailableView {
                 Label(workspace.section.title, systemImage: workspace.section.icon)
             } description: {
-                if workspace.section == .monitor {
-                    Text("Connect to the host to view live monitoring data.")
-                } else if workspace.section == .system(.containers) {
-                    Text("Connect to the host to manage containers and images.")
-                } else {
-                    Text("Connect to the host to use its SSH tools.")
-                }
+                Text(description)
             } actions: {
                 Button("Connect") { workspace.connectSSH(for: host) }
                     .workspaceButtonStyle(prominent: true)
@@ -508,14 +506,20 @@ struct WorkspaceView: View {
             DockerComposeWorkspace()
         case .system(let tool):
             if host.kind == .ssh {
-                if tool == .containers {
+                switch tool {
+                case .containers:
                     ContainerWorkspace(model: workspace.containerWorkspace(for: host)) { title, command in
                         workspace.openRemoteProgram(for: host, title: title, command: command)
                     }
                     .id(host)
-                } else {
+                case .processes:
+                    RemoteProcessWorkspace(host: host, ssh: workspace.ssh)
+                        .id(host)
+                case .services:
+                    ServiceWorkspace(manager: ServiceManager(shell: SSHRemoteShell(host: host, ssh: workspace.ssh)))
+                        .id(host)
+                case .journal:
                     SystemWorkspace(host: host, ssh: workspace.ssh, tool: tool)
-                        .id(tool)
                         .id(host)
                 }
             }

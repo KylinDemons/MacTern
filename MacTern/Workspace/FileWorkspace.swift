@@ -786,7 +786,7 @@ struct FileWorkspace: View {
                     completed += 1
                 } catch {
                     try Task.checkCancellation()
-                    if (error as? RemoteFileFailure)?.disablesAdministratorMode == true { throw error }
+                    if error is SSHAdministratorFailure { throw error }
                     failures.append((file, error))
                 }
             }
@@ -1060,7 +1060,7 @@ struct FileWorkspace: View {
             do { try await action(access) }
             catch is CancellationError {}
             catch where !Task.isCancelled && isConnected {
-                if (error as? RemoteFileFailure)?.disablesAdministratorMode == true, administratorEnabled {
+                if error is SSHAdministratorFailure, administratorEnabled {
                     administratorEnabled = false
                     directory = nil
                     selectedPaths.removeAll()

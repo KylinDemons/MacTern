@@ -104,7 +104,7 @@ final class FileTaskCenter {
                 try await shell.startFileTask(plan, id: id)
             } catch let error as RemoteFileTaskRejected {
                 finish(id, succeeded: 0, detail: error.localizedDescription, items: [])
-            } catch let error as RemoteFileFailure where error.disablesAdministratorMode {
+            } catch let error as SSHAdministratorFailure {
                 finish(id, succeeded: 0, detail: error.localizedDescription, items: [])
             } catch {
                 // The connection may have gone away after submission. Look up this same ID on reconnect.

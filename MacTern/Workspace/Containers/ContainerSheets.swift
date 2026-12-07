@@ -1,3 +1,4 @@
+import AppKit
 import SwiftUI
 
 struct ContainerRunSheet: View {
@@ -138,61 +139,109 @@ struct ContainerEndpointSheet: View {
     }
 }
 
-struct ContainerPruneSheet: View {
-    let target: ContainerTarget
-    let kind: ContainerPrune
-    let prune: ([String]) -> Void
-    @Environment(\.dismiss) private var dismiss
-    @State private var allImages = false
-    @State private var volumes = false
-    @State private var allVolumes = false
-
-    private var arguments: [String] {
-        kind.arguments(allImages: allImages, volumes: volumes, allVolumes: allVolumes)
+struct ContainerCleanupSheet: View {
+    private struct Request: Equatable {
+        var includesMore = false
+        var revision = UUID()
     }
 
-    private var scope: LocalizedStringResource {
-        switch kind {
-        case .containers: "Remove stopped containers and their writable layers."
-        case .images: "Remove dangling images from the selected engine."
-        case .volumes: "Remove unused volumes and the data in them."
-        case .system:
-            if target.engine == .podman {
-                "Remove stopped containers, unused pods and networks, dangling images, and unused build cache."
+    let model: ContainerWorkspaceModel
+    let target: ContainerTarget
+    let kind: ContainerCleanup
+    @Environment(\.dismiss) private var dismiss
+    @State private var request = Request()
+    @State private var preview: ContainerCleanupPlan?
+    @State private var issue: String?
+    @State private var confirmation: ContainerCleanupPlan?
+
+    private var reviewedPlan: ContainerCleanupPlan? {
+        guard let preview, preview.includesMore == request.includesMore else { return nil }
+        return preview
+    }
+
+    var body: some View {
+        ContainerSheet(confirmation == nil ? kind.title : "Confirm Cleanup") {
+            Text(verbatim: "\(model.host.name) · \(target.engine.title)")
+                .font(.callout)
+                .foregroundStyle(.secondary)
+            Label("Cleanup is permanent.", systemImage: "exclamationmark.triangle.fill")
+                .font(.headline)
+                .foregroundStyle(.orange)
+            Text(kind.warning)
+                .foregroundStyle(.secondary)
+            if let scope = kind.expandedScope {
+                Toggle(isOn: $request.includesMore) { Text(scope) }
+                    .disabled(confirmation != nil)
+            }
+            if let plan = confirmation ?? reviewedPlan {
+                cleanupList(plan)
+            } else if let issue {
+                Text(issue).textSelection(.enabled)
+                Button("Retry") { request.revision = UUID() }
+                    .workspaceButtonStyle()
             } else {
-                "Remove stopped containers, unused networks, dangling images, and unused build cache."
+                ProgressView("Finding Items to Clean Up…").controlSize(.small)
+            }
+        } actions: {
+            Button("Cancel", role: .cancel) { dismiss() }
+                .keyboardShortcut(.cancelAction)
+            if let confirmation {
+                Button("Back") { self.confirmation = nil }
+                    .workspaceButtonStyle()
+                Button("Prune", role: .destructive) {
+                    dismiss()
+                    model.cleanUp(confirmation, target: target)
+                }
+                .tint(.red)
+                .workspaceButtonStyle()
+                .disabled(!model.canOperate)
+            } else {
+                Button("Continue…") { confirmation = reviewedPlan }
+                    .workspaceButtonStyle(prominent: true)
+                    .disabled(reviewedPlan?.items.isEmpty != false || !model.canOperate)
+            }
+        }
+        .task(id: request) {
+            let current = request
+            preview = nil
+            issue = nil
+            do {
+                let plan = try await model.cleanupPreview(kind, target: target, includesMore: current.includesMore)
+                guard !Task.isCancelled, current == request else { return }
+                preview = plan
+            } catch {
+                guard !Task.isCancelled, current == request else { return }
+                issue = error.localizedDescription
             }
         }
     }
 
-    var body: some View {
-        ContainerSheet(kind.title) {
-            Text("Engine: \(target.engine.title)").font(.callout.weight(.medium))
-            Text(scope).foregroundStyle(.secondary)
-            if kind == .system || kind == .images {
-                Toggle("Include All Unused Images (-a)", isOn: $allImages)
+    @ViewBuilder private func cleanupList(_ plan: ContainerCleanupPlan) -> some View {
+        if plan.items.isEmpty {
+            Text("No items to clean up.").foregroundStyle(.secondary)
+        } else {
+            Text("Items to Clean Up (\(plan.items.count))")
+                .font(.callout.weight(.medium))
+            ScrollView {
+                LazyVStack(alignment: .leading, spacing: 0) {
+                    ForEach(plan.items) { item in
+                        VStack(alignment: .leading, spacing: 3) {
+                            Text(item.name).font(.callout.weight(.medium))
+                            Text(item.detail)
+                                .font(.caption.monospaced())
+                                .foregroundStyle(.secondary)
+                        }
+                        .textSelection(.enabled)
+                        .padding(.horizontal, 9)
+                        .padding(.vertical, 6)
+                        Divider()
+                    }
+                }
+                .frame(maxWidth: .infinity, alignment: .leading)
             }
-            if kind == .system {
-                Toggle("Include Unused Volumes (--volumes)", isOn: $volumes)
-            }
-            if kind == .volumes {
-                Toggle("Include All Unused Volumes (-a)", isOn: $allVolumes)
-            }
-            if volumes || (kind == .volumes && !allVolumes) {
-                Text("Depending on the engine version, pruning volumes can also remove unused named volumes and their data.")
-                    .font(.callout)
-                    .foregroundStyle(.secondary)
-            }
-            ContainerCommandPreview(command: target.command(arguments))
-        } actions: {
-            Button("Cancel", role: .cancel) { dismiss() }
-                .keyboardShortcut(.cancelAction)
-            Button("Prune", role: .destructive) {
-                dismiss()
-                prune(arguments)
-            }
-            .tint(.red)
-            .workspaceButtonStyle()
+            .frame(height: CGFloat(min(plan.items.count, 5)) * 47)
+            .background(Color(nsColor: .textBackgroundColor), in: RoundedRectangle(cornerRadius: 7))
+            .overlay { RoundedRectangle(cornerRadius: 7).strokeBorder(.quaternary).allowsHitTesting(false) }
         }
     }
 }
@@ -231,7 +280,7 @@ struct ContainerRemovalSheet: View {
 
 struct ContainerLogsSheet: View {
     private struct Request: Hashable {
-        var lines = 300
+        var lines = ContainerLogLines.threeHundred
         var timestamps = false
         var revision = UUID()
     }
@@ -255,9 +304,16 @@ struct ContainerLogsSheet: View {
                 }
                 Spacer()
                 Picker("Lines", selection: $request.lines) {
-                    ForEach([100, 300, 1_000], id: \.self) { Text($0, format: .number).tag($0) }
+                    ForEach(ContainerLogLines.allCases, id: \.self) { lines in
+                        if lines == .asManyAsPossible {
+                            Text("As Many as Possible").tag(lines)
+                        } else {
+                            Text(lines.rawValue, format: .number).tag(lines)
+                        }
+                    }
                 }
                 .fixedSize()
+                .help("As Many as Possible uses available memory on this Mac to load recent logs.")
                 Toggle("Timestamps", isOn: $request.timestamps)
                 Button {
                     request.revision = UUID()
@@ -276,7 +332,9 @@ struct ContainerLogsSheet: View {
                         Text(issue).textSelection(.enabled)
                     }
                 } else if let output, !output.isEmpty {
-                    ContainerOutputView(output: output, scrollToEnd: true)
+                    LogTextView(output: output)
+                        .clipShape(RoundedRectangle(cornerRadius: 8))
+                        .overlay { RoundedRectangle(cornerRadius: 8).strokeBorder(.quaternary).allowsHitTesting(false) }
                 } else if loading {
                     ProgressView("Loading Logs…")
                 } else {
@@ -286,9 +344,10 @@ struct ContainerLogsSheet: View {
             .frame(maxWidth: .infinity, maxHeight: .infinity)
             HStack {
                 Button("Follow in Terminal", systemImage: "terminal") {
+                    let lines = request.lines.tailLines(byteLimit: request.lines.byteLimit)
                     dismiss()
                     openTerminal(String(localized: "\(item.name) Logs"), target.logsCommand(
-                        item.id, lines: request.lines, timestamps: request.timestamps, follow: true
+                        item.id, lines: lines, timestamps: request.timestamps, follow: true
                     ))
                 }
                 .workspaceButtonStyle()
@@ -329,7 +388,7 @@ struct ContainerDetailsSheet: View {
                 field("Container ID", item.id)
                 field("Image", item.image)
                 field("Command", item.command)
-                field("Created", item.created)
+                field("Created", ContainerCreationTime.display(item.created))
                 field("Status", item.status)
                 if !item.ports.isEmpty { field("Ports", item.ports) }
             }
@@ -374,22 +433,13 @@ struct ContainerOutputSheet: View {
 
 private struct ContainerOutputView: View {
     let output: String
-    var scrollToEnd = false
 
     var body: some View {
-        ScrollViewReader { scroll in
-            ScrollView([.vertical, .horizontal]) {
-                VStack(alignment: .leading, spacing: 0) {
-                    Text(output)
-                        .font(.system(.callout, design: .monospaced))
-                        .textSelection(.enabled)
-                    Color.clear.frame(width: 1, height: 1).id("output-end")
-                }
+        ScrollView([.vertical, .horizontal]) {
+            Text(output)
+                .font(.system(.callout, design: .monospaced))
+                .textSelection(.enabled)
                 .padding(10)
-            }
-            .onChange(of: output, initial: true) { _, _ in
-                if scrollToEnd { scroll.scrollTo("output-end", anchor: .bottomLeading) }
-            }
         }
         .background(Color(nsColor: .textBackgroundColor), in: RoundedRectangle(cornerRadius: 8))
         .overlay { RoundedRectangle(cornerRadius: 8).strokeBorder(.quaternary).allowsHitTesting(false) }

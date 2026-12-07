@@ -18,7 +18,7 @@ struct ContainerWorkspace: View {
         case run(ContainerTarget, String)
         case pull(ContainerTarget, String)
         case endpoint(ContainerTarget)
-        case prune(ContainerTarget, ContainerPrune)
+        case cleanup(ContainerTarget, ContainerCleanup)
         case removeContainer(ContainerTarget, ManagedContainer)
         case removeImage(ContainerTarget, ManagedImage)
         case details(ManagedContainer)
@@ -30,7 +30,7 @@ struct ContainerWorkspace: View {
             case .run: "run"
             case .pull: "pull"
             case .endpoint: "endpoint"
-            case .prune(_, let kind): "prune-\(kind.rawValue)"
+            case .cleanup(_, let kind): "cleanup-\(kind.rawValue)"
             case .removeContainer(_, let item): "remove-container-\(item.id)"
             case .removeImage(_, let item): "remove-image-\(item.id)"
             case .details(let item): "details-\(item.id)"
@@ -59,6 +59,7 @@ struct ContainerWorkspace: View {
 
     var body: some View {
         VStack(spacing: 0) {
+            Divider()
             header
                 .fixedSize(horizontal: false, vertical: true)
             Divider()
@@ -88,10 +89,8 @@ struct ContainerWorkspace: View {
                 }
             case .endpoint(let target):
                 ContainerEndpointSheet(target: target) { model.setEndpoint($0, for: target.engine) }
-            case .prune(let target, let kind):
-                ContainerPruneSheet(target: target, kind: kind) { arguments in
-                    model.perform(arguments, title: String(localized: kind.title), target: target, timeout: 600)
-                }
+            case .cleanup(let target, let kind):
+                ContainerCleanupSheet(model: model, target: target, kind: kind)
             case .removeContainer(let target, let item):
                 ContainerRemovalSheet(name: item.name, isImage: false, canForce: true) { force in
                     model.perform(["rm"] + (force ? ["--force"] : []) + ["--", item.id],
@@ -113,46 +112,63 @@ struct ContainerWorkspace: View {
     }
 
     private var header: some View {
-        VStack(alignment: .leading, spacing: 13) {
-            HStack(spacing: 10) {
-                Image(systemName: "shippingbox.fill")
-                    .font(.system(size: 17, weight: .medium))
-                    .foregroundStyle(Color.accentColor)
-                    .frame(width: 34, height: 34)
-                    .background(Color.accentColor.opacity(0.10), in: RoundedRectangle(cornerRadius: 9))
-                    .accessibilityHidden(true)
-                VStack(alignment: .leading, spacing: 3) {
-                    HStack(alignment: .firstTextBaseline, spacing: 7) {
-                        Text(target.engine.title).font(.title3.weight(.semibold))
-                        if let version = model.version {
-                            Text(version).font(.callout.monospacedDigit()).foregroundStyle(.secondary)
-                        }
-                    }
-                    let summary = runtimeSummary
-                    if !summary.isEmpty {
-                        Text(summary)
-                            .font(.caption.monospacedDigit())
-                            .foregroundStyle(.secondary)
-                            .lineLimit(1)
-                    }
-                }
-                Spacer(minLength: 6)
-                WorkspaceControlGroup {
-                    HStack(spacing: 8) {
-                        toolbarActions
-                    }
-                }
-                .controlSize(.regular)
+        ViewThatFits(in: .horizontal) {
+            HStack(spacing: 14) {
+                pagePicker
+                runtimeStatus.fixedSize(horizontal: true, vertical: false)
+                Spacer(minLength: 0)
+                actionButtons
             }
-            Picker("Container View", selection: $page) {
-                ForEach(Page.allCases) { Text($0.title).tag($0) }
+            VStack(alignment: .leading, spacing: 8) {
+                HStack(spacing: 8) {
+                    pagePicker
+                    Spacer(minLength: 0)
+                    actionButtons
+                }
+                runtimeStatus
             }
-            .labelsHidden()
-            .pickerStyle(.segmented)
-            .fixedSize()
         }
-        .padding(.horizontal, 17)
-        .padding(.vertical, 11)
+        .padding(.horizontal, 21)
+        .padding(.vertical, 9)
+        .background(.bar)
+    }
+
+    private var pagePicker: some View {
+        Picker("Container View", selection: $page) {
+            ForEach(Page.allCases) { Text($0.title).tag($0) }
+        }
+        .labelsHidden()
+        .pickerStyle(.segmented)
+        .fixedSize()
+    }
+
+    private var runtimeStatus: some View {
+        let summary = runtimeSummary
+        return HStack(alignment: .firstTextBaseline, spacing: 7) {
+            Text(target.engine.title)
+                .font(.callout.weight(.semibold))
+                .foregroundStyle(.primary)
+            if let version = model.version {
+                Text(version)
+            }
+            if !summary.isEmpty {
+                Text("·").accessibilityHidden(true)
+                Text(summary).lineLimit(2)
+            }
+        }
+        .font(.caption.monospacedDigit())
+        .foregroundStyle(.secondary)
+        .accessibilityElement(children: .combine)
+    }
+
+    private var actionButtons: some View {
+        WorkspaceControlGroup {
+            HStack(spacing: 8) {
+                toolbarActions
+            }
+        }
+        .controlSize(.regular)
+        .fixedSize()
     }
 
     private var runtimeSummary: String {
@@ -166,25 +182,10 @@ struct ContainerWorkspace: View {
         if let images = model.images {
             values.append(String(localized: "\(Set(images.map(\.imageID)).count) images"))
         }
-        if let bytes = model.reclaimableBytes {
-            let size = ByteCountFormatter.string(fromByteCount: bytes, countStyle: .file)
-            values.append(String(localized: "\(size) reclaimable"))
-        }
         return values.joined(separator: " · ")
     }
 
     @ViewBuilder private var toolbarActions: some View {
-        if page != .settings {
-            Button {
-                sheet = .prune(target, page == .containers ? .containers : .images)
-            } label: {
-                Image(systemName: "sparkles")
-            }
-            .workspaceButtonStyle()
-            .disabled(!model.canOperate)
-            .help(page == .containers ? Text("Prune Stopped Containers") : Text("Prune Images"))
-            .accessibilityLabel(page == .containers ? Text("Prune Stopped Containers") : Text("Prune Images"))
-        }
         Button {
             model.requestRefresh()
         } label: {
@@ -217,7 +218,7 @@ struct ContainerWorkspace: View {
                 Spacer()
             }
             .accessibilityElement(children: .combine)
-            .padding(.horizontal, 17)
+            .padding(.horizontal, 21)
             .padding(.vertical, 8)
             Divider()
         } else if let result = model.operationResult {
@@ -240,7 +241,7 @@ struct ContainerWorkspace: View {
                 .accessibilityLabel("Dismiss")
             }
             .font(.callout)
-            .padding(.horizontal, 17)
+            .padding(.horizontal, 21)
             .padding(.vertical, 8)
             Divider()
         }
@@ -398,7 +399,8 @@ struct ContainerWorkspace: View {
                     }
                     .width(min: 60, ideal: 85)
                     TableColumn("Created") { image in
-                        Text(image.created).lineLimit(1).help(image.created)
+                        let created = ContainerCreationTime.display(image.created)
+                        Text(created).monospacedDigit().lineLimit(1).help(created)
                     }
                     .width(min: 100, ideal: 190)
                     TableColumn("") { image in
@@ -479,11 +481,17 @@ struct ContainerWorkspace: View {
                         Text("—").foregroundStyle(.secondary)
                     }
                 }
-                HStack {
-                    Button("Prune Volumes…", systemImage: "externaldrive") { sheet = .prune(target, .volumes) }
-                        .workspaceButtonStyle()
-                    Button("Prune Unused Data…", systemImage: "sparkles") { sheet = .prune(target, .system) }
-                        .workspaceButtonStyle()
+                WorkspaceControlGroup {
+                    HStack(spacing: 8) {
+                        ForEach(ContainerCleanup.allCases) { kind in
+                            Button {
+                                sheet = .cleanup(target, kind)
+                            } label: {
+                                Label { Text(kind.title) } icon: { Image(systemName: kind.icon) }
+                            }
+                            .workspaceButtonStyle()
+                        }
+                    }
                 }
                 .disabled(!model.canOperate)
             }

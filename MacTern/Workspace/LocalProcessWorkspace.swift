@@ -1,18 +1,10 @@
 import SwiftUI
 
 struct LocalProcessWorkspace: View {
-    private enum RefreshInterval: Int, CaseIterable {
-        case oneSecond = 1
-        case twoSeconds = 2
-        case fiveSeconds = 5
-
-        var duration: Duration { .seconds(rawValue) }
-    }
-
     let model: LocalProcessModel
 
     @Environment(\.usesWorkspaceLiquidGlass) private var usesLiquidGlass
-    @AppStorage("localProcessRefreshInterval") private var refreshInterval = RefreshInterval.twoSeconds
+    @AppStorage("localProcessRefreshInterval") private var refreshInterval = ProcessRefreshInterval.twoSeconds
     @State private var sortOrder = [KeyPathComparator(\LocalProcess.name, comparator: .localizedStandard)]
     @State private var selection: LocalProcess.ID?
     @State private var pendingForceQuit: LocalProcess?
@@ -32,7 +24,9 @@ struct LocalProcessWorkspace: View {
     var body: some View {
         let processes = displayedProcesses
         VStack(spacing: 0) {
-            controls
+            ProcessWorkspaceControls(query: $query, interval: $refreshInterval, refreshDisabled: model.isAuthorizing) {
+                Task { await model.refresh() }
+            }
             if let issue = model.readIssue, model.hasLoaded {
                 Label(issue, systemImage: "exclamationmark.circle")
                     .font(.callout)
@@ -80,43 +74,6 @@ struct LocalProcessWorkspace: View {
         } message: { process in
             Text("Force quitting \(process.name) (PID \(process.pid)) may lose unsaved work.")
         }
-    }
-
-    private var controls: some View {
-        WorkspaceControlGroup {
-            HStack(spacing: 8) {
-                HStack(spacing: 8) {
-                    Image(systemName: "magnifyingglass")
-                        .foregroundStyle(.secondary)
-                        .accessibilityHidden(true)
-                    TextField("Search processes", text: $query)
-                        .textFieldStyle(.plain)
-                        .help("Search by process name, PID, or user.")
-                }
-                .padding(.horizontal, 10)
-                .frame(height: 29)
-                .workspaceControlSurface()
-
-                Picker("Auto Refresh Interval", selection: $refreshInterval) {
-                    ForEach(RefreshInterval.allCases, id: \.self) { interval in
-                        Text(interval.duration, format: .units(allowed: [.seconds], width: .wide))
-                            .tag(interval)
-                    }
-                }
-                .labelsHidden()
-                .pickerStyle(.menu)
-                .fixedSize()
-                .help("Auto Refresh Interval")
-
-                Button("Refresh", systemImage: "arrow.clockwise") {
-                    Task { await model.refresh() }
-                }
-                .workspaceButtonStyle()
-                .disabled(model.isAuthorizing)
-            }
-        }
-        .padding(.horizontal, 16)
-        .padding(.vertical, 10)
     }
 
     private func table(_ processes: [LocalProcess]) -> some View {

@@ -166,6 +166,7 @@ struct HostProfile: Identifiable, Codable, Hashable {
     var sshAddressFamily = SSHAddressFamily.automatic
     var sshClientMode = SSHClientMode.bundled
     var sshAlgorithms = SSHAlgorithms()
+    var forceLegacySSHAlgorithms = false
     var sshTerminalTransport = SSHTerminalTransport.ssh
     var mosh = MoshSettings()
     var sudoPasswordID: UUID?
@@ -189,6 +190,10 @@ struct HostProfile: Identifiable, Codable, Hashable {
 
     var effectiveSSHAddressFamily: SSHAddressFamily {
         canChooseSSHAddressFamily ? sshAddressFamily : .automatic
+    }
+
+    var requestedSSHAlgorithms: SSHAlgorithms {
+        forceLegacySSHAlgorithms ? .legacyDevicePreset : sshAlgorithms
     }
 
     var authentication: SSHAuthentication { sshAuthentication ?? SSHAuthentication() }
@@ -328,7 +333,8 @@ struct HostProfile: Identifiable, Codable, Hashable {
 extension HostProfile {
     private enum CodingKeys: String, CodingKey {
         case id, name, kind, address, user, port, jumpChain, identityPath, sshAuthentication, sshX11Mode
-        case sshFileProtocol, sshAddressFamily, sshClientMode, sshAlgorithms, sshTerminalTransport, mosh, sudoPasswordID, serial
+        case sshFileProtocol, sshAddressFamily, sshClientMode, sshAlgorithms, forceLegacySSHAlgorithms
+        case sshTerminalTransport, mosh, sudoPasswordID, serial
     }
 
     private enum LegacyCodingKeys: String, CodingKey {
@@ -361,6 +367,7 @@ extension HostProfile {
         sshAddressFamily = try values.decodeIfPresent(SSHAddressFamily.self, forKey: .sshAddressFamily) ?? .automatic
         sshClientMode = try values.decodeIfPresent(SSHClientMode.self, forKey: .sshClientMode) ?? .bundled
         sshAlgorithms = try values.decodeIfPresent(SSHAlgorithms.self, forKey: .sshAlgorithms) ?? SSHAlgorithms()
+        forceLegacySSHAlgorithms = try values.decodeIfPresent(Bool.self, forKey: .forceLegacySSHAlgorithms) ?? false
         sshTerminalTransport = try values.decodeIfPresent(SSHTerminalTransport.self, forKey: .sshTerminalTransport) ?? .ssh
         mosh = try values.decodeIfPresent(MoshSettings.self, forKey: .mosh) ?? MoshSettings()
         sudoPasswordID = try values.decodeIfPresent(UUID.self, forKey: .sudoPasswordID)
@@ -420,8 +427,9 @@ final class HostStore {
         }
         if profile.kind == .ssh, profile.authentication.method == .password {
             var authentication = profile.authentication
+            // When writing both passwords, stage new items so a failed Keychain write leaves both old items available.
             let canReuse = sameTarget && sudoPassword == nil && oldPasswordID.map { id in
-                !profiles.contains { $0.id != profile.id && $0.savedPasswordIDs.contains(id) }
+                previous?.sudoPasswordID != id && !profiles.contains { $0.id != profile.id && $0.savedPasswordIDs.contains(id) }
             } == true
             if password != nil {
                 authentication.passwordID = canReuse ? oldPasswordID : UUID()
@@ -449,13 +457,15 @@ final class HostStore {
         if !changedIDs.isEmpty {
             try queuePasswordCleanup(Array(changedIDs))
         }
+        var writes: [ConnectionCredentialStore.PasswordWrite] = []
+        if let password, let passwordID {
+            writes.append(.init(id: passwordID, password: password, updating: passwordID == oldPasswordID))
+        }
+        if let sudoPassword, let id = profile.sudoPasswordID {
+            writes.append(.init(id: id, password: sudoPassword))
+        }
         do {
-            if let password, let passwordID {
-                try credentials.save(password, id: passwordID, updating: passwordID == oldPasswordID)
-            }
-            if let sudoPassword, let id = profile.sudoPasswordID {
-                try credentials.save(sudoPassword, id: id, updating: false)
-            }
+            try credentials.save(writes)
         } catch {
             retryPasswordCleanup()
             throw error
@@ -634,12 +644,9 @@ final class HostStore {
         // Make the profile change durable before removing credentials from the previous snapshot.
         guard !pending.isEmpty, defaults.synchronize() else { return }
         let referenced = Set(profiles.flatMap(\.savedPasswordIDs))
-        var remaining: [String] = []
-        for id in pending.subtracting(referenced) {
-            do { try credentials.remove(id: id) }
-            catch { remaining.append(id.uuidString) }
-        }
-        defaults.set(remaining, forKey: passwordCleanupKey)
+        let retired = pending.subtracting(referenced)
+        let remaining = (try? credentials.remove(ids: retired)) ?? retired
+        defaults.set(remaining.map(\.uuidString), forKey: passwordCleanupKey)
     }
 
     private func encoded(_ updated: [HostProfile]) throws -> Data {

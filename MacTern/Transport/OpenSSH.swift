@@ -77,14 +77,19 @@ final class OpenSSH: Sendable {
 
     func run(_ command: String, on host: HostProfile, timeout: TimeInterval = 20,
              unavailableMessage: String? = nil) async throws -> String {
-        if let message = host.validationMessage { throw MacTernError(message: message) }
-        let invocation = try commandInvocation(on: host, command: command)
-        let output = try await CommandRunner.run(invocation.executable, arguments: invocation.arguments, timeout: timeout,
-                                                 sshInvocation: invocation)
+        let output = try await runOutput(command, on: host, timeout: timeout)
         if output.status == 64, let unavailableMessage {
             throw MacTernError(message: unavailableMessage)
         }
         return try output.checkedText()
+    }
+
+    func runOutput(_ command: String, on host: HostProfile, timeout: TimeInterval,
+                   stdoutTailLimit: Int? = nil) async throws -> CommandOutput {
+        if let message = host.validationMessage { throw MacTernError(message: message) }
+        let invocation = try commandInvocation(on: host, command: command)
+        return try await CommandRunner.run(invocation.executable, arguments: invocation.arguments, timeout: timeout,
+                                           sshInvocation: invocation, stdoutTailLimit: stdoutTailLimit)
     }
 
     func isConnected(to host: HostProfile) async -> Bool {
@@ -112,7 +117,7 @@ final class OpenSSH: Sendable {
         try Task.checkCancellation()
         try await validateAddressFamilyRoute(for: host)
         let configured = [host] + Array(host.jumpProfiles.values)
-        let clients = Set(configured.filter { !$0.sshAlgorithms.options.isEmpty }.map(\.sshClientMode))
+        let clients = Set(configured.filter { !$0.requestedSSHAlgorithms.options.isEmpty }.map(\.sshClientMode))
         var capabilities: Capabilities = [:]
         for client in clients {
             let available = await SSHClientCapabilities.shared.algorithms(for: client)
@@ -223,7 +228,8 @@ final class OpenSSH: Sendable {
                         auth.certificatePath, host.sshPasswordID?.uuidString ?? "", auth.passwordRevision?.uuidString ?? ""]
         if let option = host.effectiveSSHAddressFamily.openSSHOption { identity.append(option) }
         identity.append("OpenSSH=\(host.sshClientMode.rawValue)")
-        identity += host.sshAlgorithms.options
+        if host.forceLegacySSHAlgorithms { identity.append("forceLegacySSHAlgorithms") }
+        identity += host.requestedSSHAlgorithms.options
         return identity
     }
 
@@ -255,7 +261,7 @@ final class OpenSSH: Sendable {
             hopPrompts = route.prompts
             args += ["-o", route.proxyCommand]
         }
-        args += negotiationArguments(for: host, capabilities: capabilities) + ["--", host.address]
+        args += try negotiationArguments(for: host, capabilities: capabilities) + ["--", host.address]
         return SSHInvocation(client: client, arguments: args, passwordPrompt: prompt, hopPrompts: hopPrompts,
                              proxyScripts: proxyScripts, x11Display: x11Display, diagnostic: attempt)
     }
@@ -315,7 +321,7 @@ final class OpenSSH: Sendable {
                 }
                 prompt = try passwordPrompt(for: server, proxyDepth: host.jumpChain.count - index, diagnostic: diagnostic)
                 client = server.sshClientMode
-                options = negotiationArguments(for: server, capabilities: capabilities)
+                options = try negotiationArguments(for: server, capabilities: capabilities)
                 target = server.address
             case .legacy(let value):
                 guard let destination = legacyDestination(value) else {
@@ -399,8 +405,12 @@ final class OpenSSH: Sendable {
         return args
     }
 
-    private func negotiationArguments(for host: HostProfile, capabilities: Capabilities) -> [String] {
-        let algorithms = host.sshAlgorithms.keepingSupported(capabilities[host.sshClientMode] ?? [:])
+    private func negotiationArguments(for host: HostProfile, capabilities: Capabilities) throws -> [String] {
+        let algorithms = host.requestedSSHAlgorithms.keepingSupported(capabilities[host.sshClientMode] ?? [:])
+        // An empty category would omit its option and let OpenSSH use the normal defaults.
+        if host.forceLegacySSHAlgorithms && SSHAlgorithmCategory.allCases.contains(where: { algorithms[$0].isEmpty }) {
+            throw MacTernError(message: String(localized: "The selected OpenSSH client cannot use the legacy algorithm preset for \(host.name)."))
+        }
         return endpointArguments(for: host) + algorithms.options.flatMap { ["-o", $0] }
     }
 
@@ -530,6 +540,11 @@ struct CommandOutput: Sendable {
     let status: Int32
 
     func checkedText() throws -> String {
+        try checkStatus()
+        return String(decoding: stdout, as: UTF8.self)
+    }
+
+    func checkStatus() throws {
         guard status == 0 else {
             let detail = String(decoding: stderr.isEmpty ? stdout : stderr, as: UTF8.self)
                 .trimmingCharacters(in: .whitespacesAndNewlines)
@@ -538,7 +553,6 @@ struct CommandOutput: Sendable {
             }
             throw MacTernError(message: String(detail.suffix(1500)))
         }
-        return String(decoding: stdout, as: UTF8.self)
     }
 }
 
@@ -551,7 +565,8 @@ enum CommandRunner {
     static func run(_ executable: String, arguments: [String], timeout: TimeInterval = 20,
                     outputLimit: Int? = 1_048_576, sshInvocation: SSHInvocation? = nil,
                     stderrLine: (@Sendable (String) -> Void)? = nil, stderrFile: URL? = nil,
-                    input: Input? = nil, outputFile: URL? = nil, outputOffset: UInt64 = 0) async throws -> CommandOutput {
+                    input: Input? = nil, outputFile: URL? = nil, outputOffset: UInt64 = 0,
+                    stdoutTailLimit: Int? = nil) async throws -> CommandOutput {
         let job = CommandJob()
         return try await withTaskCancellationHandler {
             try await withCheckedThrowingContinuation { continuation in
@@ -560,7 +575,8 @@ enum CommandRunner {
                         continuation.resume(returning: try job.run(executable, arguments: arguments, timeout: timeout,
                                                                   outputLimit: outputLimit, sshInvocation: sshInvocation,
                                                                   stderrLine: stderrLine, stderrFile: stderrFile,
-                                                                  input: input, outputFile: outputFile, outputOffset: outputOffset))
+                                                                  input: input, outputFile: outputFile, outputOffset: outputOffset,
+                                                                  stdoutTailLimit: stdoutTailLimit))
                     } catch {
                         continuation.resume(throwing: error)
                     }
@@ -586,7 +602,8 @@ private final class CommandJob: @unchecked Sendable {
 
     func run(_ executable: String, arguments: [String], timeout: TimeInterval, outputLimit: Int?,
              sshInvocation: SSHInvocation?, stderrLine: (@Sendable (String) -> Void)?, stderrFile: URL?,
-             input: CommandRunner.Input?, outputFile: URL?, outputOffset: UInt64) throws -> CommandOutput {
+             input: CommandRunner.Input?, outputFile: URL?, outputOffset: UInt64,
+             stdoutTailLimit: Int?) throws -> CommandOutput {
         let child = Process()
         let output = Pipe()
         let errors = Pipe()
@@ -638,7 +655,7 @@ private final class CommandJob: @unchecked Sendable {
         }
         defer { lock.withLock { process = nil } }
 
-        let stdout = PipeCapture(output.fileHandleForReading, limit: outputLimit)
+        let stdout = PipeCapture(output.fileHandleForReading, limit: outputLimit, tailLimit: stdoutTailLimit)
         let stderr = PipeCapture(errorReader, limit: outputLimit, line: stderrLine)
         let readers = DispatchGroup()
         if outputFile == nil {
@@ -672,13 +689,15 @@ private final class CommandJob: @unchecked Sendable {
 private final class PipeCapture: @unchecked Sendable {
     private let handle: FileHandle
     private let limit: Int?
+    private let tailLimit: Int?
     private let line: (@Sendable (String) -> Void)?
     private(set) var data = Data()
 
-    init(_ handle: FileHandle, limit: Int?, line: (@Sendable (String) -> Void)? = nil) {
+    init(_ handle: FileHandle, limit: Int?, line: (@Sendable (String) -> Void)? = nil, tailLimit: Int? = nil) {
         self.handle = handle
         self.limit = limit
         self.line = line
+        self.tailLimit = tailLimit
     }
 
     func read(followUntil finished: DispatchSemaphore? = nil) {
@@ -704,13 +723,18 @@ private final class PipeCapture: @unchecked Sendable {
                     }
                 }
             }
-            if let limit {
+            if let tailLimit {
+                data.append(chunk)
+                // Drop older bytes in batches to avoid shifting the buffer for every pipe read.
+                if data.count - tailLimit > tailLimit { data.removeFirst(data.count - tailLimit) }
+            } else if let limit {
                 let remaining = limit - data.count
                 if remaining > 0 { data.append(chunk.prefix(remaining)) }
             } else {
                 data.append(chunk)
             }
         }
+        if let tailLimit, data.count > tailLimit { data.removeFirst(data.count - tailLimit) }
         if !pending.isEmpty { line?(String(decoding: pending, as: UTF8.self)) }
     }
 
