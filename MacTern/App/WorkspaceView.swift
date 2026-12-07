@@ -89,6 +89,7 @@ struct WorkspaceView: View {
         .onChange(of: terminalTheme, initial: true) { _, theme in workspace.applyTerminalTheme(theme) }
         .onChange(of: preferences.terminalFont, initial: true) { _, font in workspace.applyTerminalFont(font) }
         .onChange(of: preferences.terminalCursor, initial: true) { _, cursor in workspace.applyTerminalCursor(cursor) }
+        .onChange(of: preferences.terminalRenderingMode) { _, mode in workspace.applyTerminalRenderingMode(mode) }
         .onChange(of: preferences.terminalBackspaceSendsControlH) { _, sendsControlH in
             workspace.applyTerminalBackspaceBehavior(sendsControlH: sendsControlH)
         }
@@ -440,6 +441,8 @@ struct WorkspaceView: View {
             } description: {
                 if workspace.section == .monitor {
                     Text("Connect to the host to view live monitoring data.")
+                } else if workspace.section == .system(.containers) {
+                    Text("Connect to the host to manage containers and images.")
                 } else {
                     Text("Connect to the host to use its SSH tools.")
                 }
@@ -489,12 +492,16 @@ struct WorkspaceView: View {
             LocalPortWorkspace()
         case .processes:
             LocalProcessWorkspace(model: workspace.localProcesses)
+        case .lanScanner:
+            LANScanWorkspace()
         case .portScanner:
             PortScanWorkspace()
         case .natTypeDetector:
             NATTypeWorkspace()
         case .subnetCalculator:
             SubnetWorkspace()
+        case .macAddressAnalyzer:
+            MACAddressWorkspace()
         case .fileChecksum:
             FileChecksumWorkspace()
         case .dockerCompose:

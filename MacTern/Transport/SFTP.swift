@@ -116,7 +116,7 @@ private final class SFTPSession {
         self.invocation = invocation
         self.interruptPendingRequests = interruptPendingRequests
         try cancellation.check()
-        child.executableURL = URL(fileURLWithPath: OpenSSH.executable)
+        child.executableURL = URL(fileURLWithPath: invocation.executable)
         child.arguments = invocation.arguments
         child.environment = invocation.environment(ProcessInfo.processInfo.environment)
         child.standardInput = input

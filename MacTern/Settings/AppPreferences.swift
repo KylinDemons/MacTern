@@ -111,6 +111,9 @@ final class AppPreferences {
     private static let terminalCursorKey = "terminalCursor.v1"
     private static let terminalEncodingKey = "terminalEncoding.v1"
     private static let terminalTypeKey = "terminalType.v1"
+    private static let terminalRenderingModeKey = "terminalRenderingMode.v1"
+    private static let x11GPUAccelerationKey = "x11GPUAcceleration.v1"
+    private static let x11RenderingModeKey = "x11RenderingMode.v1"
     private static let terminalBackspaceSendsControlHKey = "terminalBackspaceSendsControlH.v1"
     private static let terminalScrollbackLinesKey = "terminalScrollbackLines.v1"
     private static let terminalScrollbackAutomaticKey = "terminalScrollbackAutomatic.v1"
@@ -196,6 +199,20 @@ final class AppPreferences {
         }
     }
 
+    var terminalRenderingMode: RenderingMode {
+        didSet {
+            guard terminalRenderingMode != oldValue else { return }
+            defaults.set(terminalRenderingMode.rawValue, forKey: Self.terminalRenderingModeKey)
+        }
+    }
+
+    var x11RenderingMode: RenderingMode {
+        didSet {
+            guard x11RenderingMode != oldValue else { return }
+            defaults.set(x11RenderingMode.rawValue, forKey: Self.x11RenderingModeKey)
+        }
+    }
+
     var terminalBackspaceSendsControlH: Bool {
         didSet {
             guard terminalBackspaceSendsControlH != oldValue else { return }
@@ -246,6 +263,11 @@ final class AppPreferences {
             .flatMap(TerminalEncoding.init(rawValue:)) ?? .utf8
         terminalType = defaults.string(forKey: Self.terminalTypeKey)
             .flatMap(TerminalType.init(rawValue:)) ?? .default
+        terminalRenderingMode = defaults.string(forKey: Self.terminalRenderingModeKey)
+            .flatMap(RenderingMode.init(rawValue:)) ?? .automatic
+        let legacyX11Acceleration = defaults.object(forKey: Self.x11GPUAccelerationKey) as? Bool
+        x11RenderingMode = defaults.string(forKey: Self.x11RenderingModeKey)
+            .flatMap(RenderingMode.init(rawValue:)) ?? (legacyX11Acceleration == false ? .software : .automatic)
         terminalBackspaceSendsControlH = defaults.bool(forKey: Self.terminalBackspaceSendsControlHKey)
         terminalScrollback = TerminalScrollbackPreferences(
             lines: defaults.object(forKey: Self.terminalScrollbackLinesKey) == nil

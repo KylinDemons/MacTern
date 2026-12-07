@@ -22,6 +22,8 @@ struct ConnectionEditor: View {
     @State private var devices: [SerialDevice] = []
     @State private var error: String?
     @State private var jumpRows: [JumpRow]
+    @State private var algorithmsByClient: [SSHClientMode: [SSHAlgorithmCategory: [String]]] = [:]
+    @State private var showsKeyGenerator = false
 
     init(draft: ConnectionDraft, profiles: [HostProfile], save: @escaping (HostProfile, String?, String?) throws -> Void) {
         self.draft = draft
@@ -48,7 +50,22 @@ struct ConnectionEditor: View {
         edited.sshAuthentication = edited.kind == .ssh ? authentication : nil
         edited.sshX11Mode = edited.kind == .ssh && forwardsX11 ? x11Mode : nil
         edited.sshAddressFamily = edited.effectiveSSHAddressFamily
-        if edited.kind != .ssh { edited.sshFileProtocol = .sftp }
+        if edited.kind == .ssh {
+            if let availableAlgorithms, availableAlgorithms.values.contains(where: { !$0.isEmpty }) {
+                edited.sshAlgorithms = edited.sshAlgorithms.keepingSupported(availableAlgorithms)
+            }
+            edited.mosh.udpHost = edited.mosh.udpHost.trimmingCharacters(in: .whitespacesAndNewlines)
+            if edited.mosh.udpHost.hasPrefix("["), edited.mosh.udpHost.hasSuffix("]") {
+                edited.mosh.udpHost = String(edited.mosh.udpHost.dropFirst().dropLast())
+            }
+            edited.mosh.udpPorts = edited.mosh.udpPorts.trimmingCharacters(in: .whitespacesAndNewlines)
+        } else {
+            edited.sshFileProtocol = .sftp
+            edited.sshClientMode = .bundled
+            edited.sshAlgorithms = SSHAlgorithms()
+            edited.sshTerminalTransport = .ssh
+            edited.mosh = MoshSettings()
+        }
         if removeSavedPassword || !edited.hasSameSSHTarget(as: draft.profile) {
             edited.sshAuthentication?.passwordID = nil
         }
@@ -145,6 +162,11 @@ struct ConnectionEditor: View {
                             }
                         }
                         TextField("Port", text: $port, prompt: Text(verbatim: "22"))
+                        Picker("Terminal Transport", selection: $profile.sshTerminalTransport) {
+                            ForEach(SSHTerminalTransport.allCases) { transport in
+                                Text(verbatim: transport.title).tag(transport)
+                            }
+                        }
                         Picker("File Protocol", selection: $profile.sshFileProtocol) {
                             ForEach(SSHFileProtocol.allCases) { fileProtocol in
                                 Text(verbatim: fileProtocol.title).tag(fileProtocol)
@@ -152,8 +174,10 @@ struct ConnectionEditor: View {
                         }
                         .help("Use SCP for hosts without an SFTP subsystem. SCP requires a remote shell and the scp command.")
                     }
-                    jumpChain
+                    if profile.sshTerminalTransport == .mosh { moshSettings }
                     sshAuthentication
+                    sshAlgorithms
+                    jumpChain
                     x11Forwarding
                 case .telnet:
                     Section("Telnet") {
@@ -213,11 +237,80 @@ struct ConnectionEditor: View {
             .padding(16)
         }
         .frame(width: 504, height: height)
+        .task(id: profile.kind == .ssh ? profile.sshClientMode : nil) {
+            let client = profile.sshClientMode
+            guard profile.kind == .ssh, algorithmsByClient[client] == nil else { return }
+            let algorithms = await SSHClientCapabilities.shared.algorithms(for: client)
+            if !Task.isCancelled { algorithmsByClient[client] = algorithms }
+        }
+        .sheet(isPresented: $showsKeyGenerator) {
+            SSHKeyGenerator(client: profile.sshClientMode, types: availableKeyTypes) { url, signature in
+                profile.identityPath = url.path
+                var algorithms = profile.sshAlgorithms[.userSignature]
+                if (signature == SSHKeyType.experimentalHybrid || !algorithms.isEmpty), !algorithms.contains(signature) {
+                    algorithms.append(signature)
+                    profile.sshAlgorithms[.userSignature] = algorithms
+                }
+            }
+        }
         .task(id: profile.kind) {
             guard profile.kind == .serial else { return }
             while !Task.isCancelled {
                 devices = SerialDevice.available().filter { $0.path != "/dev/cu.debug-console" }
                 do { try await Task.sleep(for: .seconds(2)) } catch { break }
+            }
+        }
+    }
+
+    private var moshSettings: some View {
+        Section {
+            Picker("Local Echo Prediction", selection: $profile.mosh.prediction) {
+                ForEach(MoshSettings.Prediction.allCases) { prediction in
+                    Text(prediction.title).tag(prediction)
+                }
+            }
+            TextField("Mosh UDP Host", text: $profile.mosh.udpHost, prompt: Text("Automatic"))
+            TextField("Mosh UDP Port or Range", text: $profile.mosh.udpPorts, prompt: Text(verbatim: "60000:61000"))
+        } header: {
+            Text("Mosh")
+        } footer: {
+            Text("The remote host needs mosh-server and a reachable UDP port. Files, monitoring, and X11 use SSH.")
+        }
+    }
+
+    private var availableAlgorithms: [SSHAlgorithmCategory: [String]]? { algorithmsByClient[profile.sshClientMode] }
+
+    private var availableKeyTypes: [SSHKeyType] {
+        let signatures = availableAlgorithms?[.userSignature] ?? []
+        return SSHKeyType.allCases.filter { $0.isAvailable(in: signatures) }
+    }
+
+    private var sshAlgorithms: some View {
+        Section {
+            Picker("OpenSSH Invocation", selection: $profile.sshClientMode) {
+                ForEach(SSHClientMode.allCases) { client in
+                    Text(client.title).tag(client)
+                }
+            }
+            ForEach(SSHAlgorithmCategory.allCases) { category in
+                let available = availableAlgorithms?[category] ?? []
+                let supported = Set(available)
+                SSHAlgorithmPicker(category: category, available: available,
+                                   selected: Binding(get: { profile.sshAlgorithms[category].filter(supported.contains) },
+                                                     set: { profile.sshAlgorithms[category] = $0 }))
+            }
+        } header: {
+            Text("SSH Algorithms")
+        } footer: {
+            if availableAlgorithms == nil {
+                Text("Reading supported SSH algorithms…")
+            } else if availableAlgorithms?.values.allSatisfy(\.isEmpty) == true {
+                Text("Could not read algorithms from the selected OpenSSH client.")
+            } else {
+                Text("Empty lists follow your OpenSSH configuration. Selections limit negotiation to the listed algorithms.")
+            }
+            if availableAlgorithms?[.userSignature]?.contains(SSHKeyType.experimentalHybrid) == true {
+                Text("This client uses the experimental @openssh.com hybrid key format. Choose bundled OpenSSH for the standardized format.")
             }
         }
     }
@@ -412,6 +505,10 @@ struct ConnectionEditor: View {
             if authentication.method.usesIdentityFile {
                 authenticationFile("Identity file", path: $profile.identityPath,
                                    message: String(localized: "Select an SSH private key file. OpenSSH handles authentication."))
+            }
+            if authentication.method == .privateKey {
+                Button("Generate SSH Key…", systemImage: "key") { showsKeyGenerator = true }
+                    .disabled(availableKeyTypes.isEmpty)
             }
             if authentication.method == .certificate {
                 authenticationFile("User Certificate", path: $authentication.certificatePath,

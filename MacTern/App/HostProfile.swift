@@ -164,6 +164,10 @@ struct HostProfile: Identifiable, Codable, Hashable {
     var sshX11Mode: SSHX11Mode?
     var sshFileProtocol = SSHFileProtocol.sftp
     var sshAddressFamily = SSHAddressFamily.automatic
+    var sshClientMode = SSHClientMode.bundled
+    var sshAlgorithms = SSHAlgorithms()
+    var sshTerminalTransport = SSHTerminalTransport.ssh
+    var mosh = MoshSettings()
     var sudoPasswordID: UUID?
     var serial = SerialSettings()
     private(set) var jumpProfiles: [UUID: HostProfile] = [:]
@@ -298,6 +302,7 @@ struct HostProfile: Identifiable, Codable, Hashable {
                     return String(localized: "Choose an OpenSSH user certificate.")
                 }
             }
+            if sshTerminalTransport == .mosh, let issue = mosh.validationMessage { return issue }
         case .telnet:
             guard Self.validToken(address), !address.hasPrefix("-"),
                   address.rangeOfCharacter(from: CharacterSet(charactersIn: "@/\\[]?#")) == nil,
@@ -323,7 +328,7 @@ struct HostProfile: Identifiable, Codable, Hashable {
 extension HostProfile {
     private enum CodingKeys: String, CodingKey {
         case id, name, kind, address, user, port, jumpChain, identityPath, sshAuthentication, sshX11Mode
-        case sshFileProtocol, sshAddressFamily, sudoPasswordID, serial
+        case sshFileProtocol, sshAddressFamily, sshClientMode, sshAlgorithms, sshTerminalTransport, mosh, sudoPasswordID, serial
     }
 
     private enum LegacyCodingKeys: String, CodingKey {
@@ -354,6 +359,10 @@ extension HostProfile {
         sshX11Mode = try values.decodeIfPresent(SSHX11Mode.self, forKey: .sshX11Mode)
         sshFileProtocol = try values.decodeIfPresent(SSHFileProtocol.self, forKey: .sshFileProtocol) ?? .sftp
         sshAddressFamily = try values.decodeIfPresent(SSHAddressFamily.self, forKey: .sshAddressFamily) ?? .automatic
+        sshClientMode = try values.decodeIfPresent(SSHClientMode.self, forKey: .sshClientMode) ?? .bundled
+        sshAlgorithms = try values.decodeIfPresent(SSHAlgorithms.self, forKey: .sshAlgorithms) ?? SSHAlgorithms()
+        sshTerminalTransport = try values.decodeIfPresent(SSHTerminalTransport.self, forKey: .sshTerminalTransport) ?? .ssh
+        mosh = try values.decodeIfPresent(MoshSettings.self, forKey: .mosh) ?? MoshSettings()
         sudoPasswordID = try values.decodeIfPresent(UUID.self, forKey: .sudoPasswordID)
         serial = try values.decode(SerialSettings.self, forKey: .serial)
 

@@ -33,10 +33,11 @@ struct SSHHostKey: Codable, Equatable, Sendable {
     fileprivate static func presentedHostKey(destination: String, type: String, key: String) -> SSHHostKey? {
         guard let presented = SSHHostKey(destination: destination, type: type, key: key) else { return nil }
         let suffix = "-cert-v01@openssh.com"
-        guard type.hasSuffix(suffix) else { return presented }
+        let hybridCertificate = SSHKeyType.hybrid + "-cert"
+        guard type.hasSuffix(suffix) || type == hybridCertificate else { return presented }
 
         // Pin the certificate's public key. OpenSSH uses it when no host CA is configured.
-        let baseType = String(type.dropLast(suffix.count))
+        let baseType = type == hybridCertificate ? SSHKeyType.hybrid : String(type.dropLast(suffix.count))
         let fieldCount: Int
         let keyType: String
         switch baseType {
@@ -44,7 +45,8 @@ struct SSHHostKey: Codable, Equatable, Sendable {
         case "ssh-rsa", "ecdsa-sha2-nistp256", "ecdsa-sha2-nistp384", "ecdsa-sha2-nistp521":
             (keyType, fieldCount) = (baseType, 2)
         case "ssh-dss": (keyType, fieldCount) = (baseType, 4)
-        case "ssh-mldsa44-ed25519": (keyType, fieldCount) = (baseType + "@openssh.com", 1)
+        case SSHKeyType.hybrid:
+            (keyType, fieldCount) = (type == hybridCertificate ? SSHKeyType.hybrid : SSHKeyType.experimentalHybrid, 1)
         case "sk-ssh-ed25519": (keyType, fieldCount) = (baseType + "@openssh.com", 2)
         case "sk-ecdsa-sha2-nistp256": (keyType, fieldCount) = (baseType + "@openssh.com", 3)
         default: return nil
@@ -129,7 +131,7 @@ final class SSHDiagnosticAttempt: @unchecked Sendable {
 
     func credential(_ request: SSHCredentialRequest) { events.yield(.credential(request)) }
 
-    func connectionArguments(in parent: URL) throws -> [String] {
+    func connectionArguments(in parent: URL, client: SSHClientMode) throws -> [String] {
         guard let executable = Bundle.main.executablePath else {
             throw MacTernError(message: String(localized: "Could not prepare SSH host key verification."))
         }
@@ -147,11 +149,13 @@ final class SSHDiagnosticAttempt: @unchecked Sendable {
                 .replacingOccurrences(of: "\\", with: "\\\\").replacingOccurrences(of: "\"", with: "\\\"") + "\""
         }
         // CLI options take precedence over trust settings from ssh_config.
+        let appleOptions = client == .system ? ["-o", "NoHostAuthenticationForProxyCommand=no"] : []
         return ["-o", "LogLevel=DEBUG2", "-o", "StrictHostKeyChecking=yes",
-                "-o", "NoHostAuthenticationForLocalhost=no", "-o", "NoHostAuthenticationForProxyCommand=no",
+                "-o", "NoHostAuthenticationForLocalhost=no",
                 "-o", "UserKnownHostsFile=none", "-o", "GlobalKnownHostsFile=none", "-o", "CheckHostIP=no",
                 "-o", "VerifyHostKeyDNS=no", "-o", "UpdateHostKeys=no", "-o", "FingerprintHash=sha256",
                 "-o", "KnownHostsCommand=\(quote(executable)) \(Self.helperArgument) \(quote(directory.path)) %I %H %t %K"]
+            + appleOptions
     }
 
     func challenge(from output: CommandOutput) -> SSHHostKeyChallenge? {

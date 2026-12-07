@@ -67,6 +67,7 @@
 				A10000000000000000000008 /* Frameworks */,
 				A10000000000000000000009 /* Resources */,
 				A10000000000000000000015 /* Embed X11 Runtime */,
+				A1000000000000000000001B /* Embed Remote Shell Runtime */,
 			);
 			buildRules = (
 			);
@@ -148,6 +149,26 @@
 			runOnlyForDeploymentPostprocessing = 0;
 			shellPath = /bin/sh;
 			shellScript = "/bin/sh \"$SRCROOT/Vendor/X11/package-app.sh\"\n";
+		};
+		A1000000000000000000001B /* Embed Remote Shell Runtime */ = {
+			isa = PBXShellScriptBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			inputFileListPaths = (
+				"$(SRCROOT)/Vendor/RemoteShell/BuildInputs.xcfilelist",
+			);
+			inputPaths = (
+			);
+			name = "Embed Remote Shell Runtime";
+			outputFileListPaths = (
+				"$(SRCROOT)/Vendor/RemoteShell/BuildOutputs.xcfilelist",
+			);
+			outputPaths = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+			shellPath = /bin/sh;
+			shellScript = "/bin/sh \"$SRCROOT/Vendor/RemoteShell/package-app.sh\"\n";
 		};
 /* End PBXShellScriptBuildPhase section */
 
@@ -260,6 +281,7 @@
 				ENABLE_HARDENED_RUNTIME = YES;
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.developer-tools";
+				INFOPLIST_KEY_NSLocalNetworkUsageDescription = "MacTern uses the local network to connect to your devices and discover devices on the selected network interface.";
 				LD_RUNPATH_SEARCH_PATHS = (
 					"$(inherited)",
 					"@executable_path/../Frameworks",
@@ -285,6 +307,7 @@
 				ENABLE_HARDENED_RUNTIME = YES;
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.developer-tools";
+				INFOPLIST_KEY_NSLocalNetworkUsageDescription = "MacTern uses the local network to connect to your devices and discover devices on the selected network interface.";
 				LD_RUNPATH_SEARCH_PATHS = (
 					"$(inherited)",
 					"@executable_path/../Frameworks",

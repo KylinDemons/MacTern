@@ -30,7 +30,7 @@ struct SettingsView: View {
     @State private var storageConfirmation: CredentialStorageMode?
 
     private enum Pane: CaseIterable, Identifiable {
-        case general, appearance, terminal, files, security
+        case general, appearance, terminal, files, utilities, security
 
         var id: Self { self }
 
@@ -40,6 +40,7 @@ struct SettingsView: View {
             case .appearance: String(localized: "Appearance")
             case .terminal: String(localized: "Terminal")
             case .files: String(localized: "Files")
+            case .utilities: String(localized: "Utilities")
             case .security: String(localized: "Security")
             }
         }
@@ -50,6 +51,7 @@ struct SettingsView: View {
             case .appearance: "circle.lefthalf.filled"
             case .terminal: "terminal"
             case .files: "folder"
+            case .utilities: "wrench.and.screwdriver"
             case .security: "lock.shield"
             }
         }
@@ -92,6 +94,8 @@ struct SettingsView: View {
                     } footer: {
                         Text("Return to the last folder you opened for each connection.")
                     }
+                case .utilities:
+                    MACAddressSettings()
                 case .security:
                     securitySettings
                 }

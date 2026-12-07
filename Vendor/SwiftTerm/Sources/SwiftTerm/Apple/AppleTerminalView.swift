@@ -579,9 +579,7 @@ extension TerminalView {
         clearCGColorCache()
 
 #if os(macOS)
-        if !isUsingMetalRenderer {
-            layer?.backgroundColor = effectiveNativeBackgroundColor.cgColor
-        }
+        layer?.backgroundColor = effectiveNativeBackgroundColor.cgColor
 #else
         if terminal.reverseColors {
             let opacity = layer.backgroundColor?.alpha ?? 1

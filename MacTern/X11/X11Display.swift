@@ -23,6 +23,7 @@ final class X11Display {
     private let bridge = Process()
     private let directory: URL
     private let hostName: String
+    private let preferences: AppPreferences
     private static var reservedDisplays: Set<Int> = []
     private var displayNumber: Int?
     private var writer: X11InputWriter?
@@ -35,8 +36,9 @@ final class X11Display {
         MacTernError(message: String(localized: "The MacTern X11 display could not start."))
     }
 
-    init(hostName: String) throws {
+    init(hostName: String, preferences: AppPreferences) throws {
         self.hostName = hostName
+        self.preferences = preferences
         // OpenSSH places XAuthLocation in a shell command. Use an ASCII path under a private directory.
         directory = URL(fileURLWithPath: "/private/tmp", isDirectory: true).appendingPathComponent("mtx-\(UUID().uuidString)")
         try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: false,
@@ -180,7 +182,7 @@ final class X11Display {
             if let window = windows[packet.id] {
                 window.update(packet, parent: windows[packet.parent])
             } else {
-                let window = X11Window(info: packet, hostName: hostName, display: self)
+                let window = X11Window(info: packet, hostName: hostName, display: self, preferences: preferences)
                 windows[packet.id] = window
                 window.show(parent: windows[packet.parent])
             }

@@ -24,6 +24,10 @@ struct SubnetWorkspace: View {
 
     private let section = WorkspaceSection.subnetCalculator
 
+    init(initialAddress: String = "") {
+        _address = State(initialValue: initialAddress)
+    }
+
     private var usesIPv6: Bool {
         address.prefix(while: { $0 != "/" }).contains(":")
     }

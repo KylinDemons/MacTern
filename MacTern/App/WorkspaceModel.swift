@@ -3,7 +3,7 @@ import Observation
 import SwiftTerm
 
 enum WorkspaceSection: Hashable, Identifiable {
-    case overview, terminal, files, monitor, ports, processes, portScanner, natTypeDetector, subnetCalculator, fileChecksum, dockerCompose
+    case overview, terminal, files, monitor, ports, processes, lanScanner, portScanner, natTypeDetector, subnetCalculator, macAddressAnalyzer, fileChecksum, dockerCompose
     case system(SystemTool)
 
     var id: Self { self }
@@ -16,9 +16,11 @@ enum WorkspaceSection: Hashable, Identifiable {
         case .monitor: String(localized: "Monitor")
         case .ports: String(localized: "Ports")
         case .processes: String(localized: "Processes")
+        case .lanScanner: String(localized: "LAN Scan")
         case .portScanner: String(localized: "Port Scan")
         case .natTypeDetector: String(localized: "NAT Type Test")
         case .subnetCalculator: String(localized: "Subnet Calculator")
+        case .macAddressAnalyzer: String(localized: "MAC Address Analysis")
         case .fileChecksum: String(localized: "File Checksum")
         case .dockerCompose: String(localized: "Docker Compose Converter")
         case .system(let tool): tool.title
@@ -33,16 +35,20 @@ enum WorkspaceSection: Hashable, Identifiable {
         case .monitor: "chart.xyaxis.line"
         case .ports: "network"
         case .processes: "list.bullet.rectangle"
+        case .lanScanner: "dot.radiowaves.left.and.right"
         case .portScanner: "dot.scope"
         case .natTypeDetector: "point.3.filled.connected.trianglepath.dotted"
         case .subnetCalculator: "point.3.connected.trianglepath.dotted"
+        case .macAddressAnalyzer: "network.badge.shield.half.filled"
         case .fileChecksum: "doc.text.magnifyingglass"
         case .dockerCompose: "arrow.left.arrow.right.square"
         case .system(let tool): tool.icon
         }
     }
 
-    static let utilities: [Self] = [.portScanner, .natTypeDetector, .subnetCalculator, .fileChecksum, .dockerCompose]
+    static let utilities: [Self] = [
+        .lanScanner, .portScanner, .natTypeDetector, .subnetCalculator, .macAddressAnalyzer, .fileChecksum, .dockerCompose,
+    ]
 
     static func available(for kind: HostKind) -> [Self] {
         switch kind {
@@ -217,6 +223,10 @@ final class WorkspaceModel {
         for session in sessions { cursor.apply(to: session.view) }
     }
 
+    func applyTerminalRenderingMode(_ mode: RenderingMode) {
+        for session in sessions { session.view.renderingMode = mode }
+    }
+
     func applyTerminalBackspaceBehavior(sendsControlH: Bool) {
         for session in sessions { session.view.backspaceSendsControlH = sendsControlH }
     }
@@ -301,6 +311,7 @@ final class WorkspaceModel {
                                       cursor: terminalCursor, encoding: preferences.terminalEncoding,
                                       terminalType: preferences.terminalType,
                                       backspaceSendsControlH: preferences.terminalBackspaceSendsControlH,
+                                      renderingMode: preferences.terminalRenderingMode,
                                       remoteProgram: remoteProgram) { [weak self] in
             guard let self else { return }
             preferences.updateTerminalActivity(sessions.contains { $0.state.isActive })
@@ -340,7 +351,8 @@ final class WorkspaceModel {
             guard let self, let session, sessions.contains(where: { $0.id == session.id }) else { return }
             session.reconnect(to: host, theme: terminalTheme, font: terminalFont, cursor: terminalCursor,
                               encoding: preferences.terminalEncoding, terminalType: preferences.terminalType,
-                              backspaceSendsControlH: preferences.terminalBackspaceSendsControlH)
+                              backspaceSendsControlH: preferences.terminalBackspaceSendsControlH,
+                              renderingMode: preferences.terminalRenderingMode)
             updateTerminalScrollback()
         }
     }
@@ -470,7 +482,9 @@ final class WorkspaceModel {
             return false
         case .ssh:
             let connection = sshConnection(for: profile.resolvingJumpProfiles(in: store.profiles))
-            return connection.isConnected && !connection.isDisconnecting
+            return !connection.isDisconnecting && (connection.isConnected || terminals(for: profile).contains {
+                $0.usesMosh && $0.state.isOpen
+            })
         case .serial, .telnet:
             return terminals(for: profile).contains { $0.state.isOpen }
         }
@@ -482,7 +496,12 @@ final class WorkspaceModel {
             break
         case .ssh:
             let host = profile.resolvingJumpProfiles(in: store.profiles)
-            sshConnection(for: host).disconnect(using: self)
+            let connection = sshConnection(for: host)
+            if connection.isConnected {
+                connection.disconnect(using: self)
+            } else {
+                for session in terminals(for: host) where session.usesMosh { close(session) }
+            }
         case .serial, .telnet:
             for session in terminals(for: profile) where session.state.isOpen { close(session) }
         }
@@ -495,7 +514,7 @@ final class WorkspaceModel {
     func sshConnection(for host: HostProfile) -> SSHWorkspaceConnection {
         let identity = OpenSSH.profileIdentity(host)
         if let connection = sshConnections[identity] { return connection }
-        let connection = SSHWorkspaceConnection(host: host)
+        let connection = SSHWorkspaceConnection(host: host, preferences: preferences)
         sshConnections[identity] = connection
         return connection
     }
@@ -513,7 +532,7 @@ final class WorkspaceModel {
     }
 
     func sshConnectionDidDrop(_ connection: SSHWorkspaceConnection, reconnecting: Bool) {
-        resetSSHWorkspace(for: connection.host)
+        resetSSHWorkspace(for: connection.host, keepMosh: true)
         if !reconnecting, sshDiagnostics?.connection === connection,
            sshDiagnostics?.dismissOnSuccess == true {
             sshDiagnostics = nil
@@ -528,8 +547,10 @@ final class WorkspaceModel {
         if sshDiagnostics?.connection === connection { sshDiagnostics = nil }
     }
 
-    private func resetSSHWorkspace(for host: HostProfile) {
-        for session in terminals(for: host) where session.host.kind == .ssh { close(session) }
+    private func resetSSHWorkspace(for host: HostProfile, keepMosh: Bool = false) {
+        for session in terminals(for: host) where session.host.kind == .ssh && !(keepMosh && session.usesMosh) {
+            close(session)
+        }
         monitorHistories = monitorHistories.filter { $0.key.id != host.id }
         fileTasks.connectionDidClose(for: host)
     }

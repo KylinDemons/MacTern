@@ -16,6 +16,11 @@ import CoreGraphics
 import Carbon.HIToolbox
 #if canImport(MetalKit)
 import MetalKit
+
+/// The terminal view handles input for the content presented by this layer.
+private final class TerminalMetalPresentationView: MTKView {
+    override func hitTest(_ point: NSPoint) -> NSView? { nil }
+}
 #endif
 #if canImport(os)
 import os.log
@@ -508,9 +513,6 @@ open class TerminalView: NSView, NSTextInputClient, NSUserInterfaceValidations, 
             metalView = mtkView
             metalRenderer = renderer
             metalBoundWindow = window
-            // Metal's clear color paints the background; if the host layer
-            // painted it too, a translucent background would composite twice
-            layer?.backgroundColor = NSColor.clear.cgColor
             needsDisplay = false
             mtkView.setNeedsDisplay(mtkView.bounds)
         } else {
@@ -520,7 +522,6 @@ open class TerminalView: NSView, NSTextInputClient, NSUserInterfaceValidations, 
             metalView = nil
             metalRenderer = nil
             metalBoundWindow = nil
-            layer?.backgroundColor = effectiveNativeBackgroundColor.cgColor
             if let caretView = caretView {
                 caretView.isHidden = false
                 caretView.updateCursorStyle()
@@ -537,7 +538,7 @@ open class TerminalView: NSView, NSTextInputClient, NSUserInterfaceValidations, 
     /// initial Metal enablement and `rebindMetalRendererToWindow` so the two
     /// paths can never drift out of sync on MTKView configuration.
     private func makeMetalView(frame: CGRect, device: MTLDevice) -> MTKView {
-        let mtkView = MTKView(frame: frame, device: device)
+        let mtkView = TerminalMetalPresentationView(frame: frame, device: device)
         mtkView.autoresizingMask = [.width, .height]
         mtkView.isPaused = true
         mtkView.enableSetNeedsDisplay = true
@@ -555,8 +556,8 @@ open class TerminalView: NSView, NSTextInputClient, NSUserInterfaceValidations, 
         // so this is the colorspace they actually live in.
         if let metalLayer = mtkView.layer as? CAMetalLayer {
             metalLayer.colorspace = CGColorSpace(name: CGColorSpace.sRGB)
-            // Composite through the layer when the background is translucent
-            metalLayer.isOpaque = backgroundOpacity >= 1.0
+            metalLayer.wantsExtendedDynamicRangeContent = false
+            metalLayer.isOpaque = false
         }
         return mtkView
     }
@@ -989,11 +990,7 @@ open class TerminalView: NSView, NSTextInputClient, NSUserInterfaceValidations, 
             settingBg = true
             _nativeBg = newValue
             terminal.backgroundColor = nativeBackgroundColor.getTerminalColor ()
-            // Keep the layer background (which paints the margins) in sync,
-            // including any translucency carried in the alpha channel; when
-            // Metal renders, its clear color owns the background instead
-            layer?.backgroundColor = metalView == nil
-                ? effectiveNativeBackgroundColor.cgColor : NSColor.clear.cgColor
+            layer?.backgroundColor = effectiveNativeBackgroundColor.cgColor
             settingBg = false
         }
     }
@@ -1019,8 +1016,6 @@ open class TerminalView: NSView, NSTextInputClient, NSUserInterfaceValidations, 
         set {
             let clamped = max (0.0, min (1.0, newValue))
             nativeBackgroundColor = _nativeBg.withAlphaComponent (clamped)
-            // CAMetalLayer defaults to opaque; it must composite when translucent
-            metalView?.layer?.isOpaque = clamped >= 1.0
             colorsChanged ()
         }
     }
@@ -1289,6 +1284,24 @@ open class TerminalView: NSView, NSTextInputClient, NSUserInterfaceValidations, 
     {
         NSGraphicsContext.current?.cgContext
     }
+
+    private var contentPresentationView: NSView?
+    private var presentContents: ((NSRect, (CGContext, NSRect) -> Void) -> Void)?
+
+    /// Installs a custom presentation surface behind the cursor and other terminal controls.
+    /// The presenter can rasterize the supplied content in its own graphics context during draw.
+    public func setContentPresenter(_ view: NSView?, draw: ((NSRect, (CGContext, NSRect) -> Void) -> Void)? = nil) {
+        contentPresentationView?.removeFromSuperview()
+        contentPresentationView = view
+        presentContents = draw
+        if let view {
+            view.frame = bounds
+            view.autoresizingMask = [.width, .height]
+            addSubview(view, positioned: .below, relativeTo: caretView)
+            if let scroller { addSubview(scroller, positioned: .above, relativeTo: view) }
+        }
+        needsDisplay = true
+    }
     
     override public func draw (_ dirtyRect: NSRect) {
 #if canImport(MetalKit)
@@ -1297,6 +1310,13 @@ open class TerminalView: NSView, NSTextInputClient, NSUserInterfaceValidations, 
         }
 #endif
         guard let currentContext = getCurrentGraphicsContext() else {
+            return
+        }
+        if let presentContents {
+            currentContext.clear(dirtyRect)
+            presentContents(dirtyRect) { context, rect in
+                drawTerminalContents(dirtyRect: rect, context: context, bufferOffset: terminal.displayBuffer.yDisp)
+            }
             return
         }
         drawTerminalContents (dirtyRect: dirtyRect, context: currentContext, bufferOffset: terminal.displayBuffer.yDisp)

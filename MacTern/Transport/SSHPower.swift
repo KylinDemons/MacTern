@@ -93,7 +93,7 @@ extension OpenSSH {
         let invocation = try commandInvocation(on: host, command: command)
         let result: CommandOutput
         do {
-            result = try await CommandRunner.run(Self.executable, arguments: invocation.arguments,
+            result = try await CommandRunner.run(invocation.executable, arguments: invocation.arguments,
                                                  outputLimit: 16_384, sshInvocation: invocation, input: input)
         } catch is MacTernError {
             // A timeout can happen after the host has already begun suspending.

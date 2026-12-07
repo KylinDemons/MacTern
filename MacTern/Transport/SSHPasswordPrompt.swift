@@ -136,9 +136,12 @@ final class SSHPasswordPrompt: @unchecked Sendable {
     }
 
     static var isChildOfOpenSSH: Bool {
+        let selected = ProcessInfo.processInfo.environment[OpenSSH.clientEnvironmentKey] ?? SSHClientMode.system.ssh
+        guard let executable = realpath(selected, nil) else { return false }
+        defer { free(executable) }
         var parent = [CChar](repeating: 0, count: 4 * Int(MAXPATHLEN))
         return proc_pidpath(getppid(), &parent, UInt32(parent.count)) > 0
-            && String(validatingUTF8: parent) == OpenSSH.executable
+            && strcmp(parent, executable) == 0
     }
 
     private static func respond(_ response: Data) -> Never {

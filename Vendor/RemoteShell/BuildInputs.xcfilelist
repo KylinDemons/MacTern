@@ -1,0 +1,10 @@
+$(SRCROOT)/Vendor/RemoteShell/package-app.sh
+$(SRCROOT)/Vendor/RemoteShell/runtime.tar.gz
+$(SRCROOT)/Vendor/RemoteShell/build-runtime.sh
+$(SRCROOT)/Vendor/RemoteShell/README.md
+$(SRCROOT)/Vendor/RemoteShell/SHA256SUMS
+$(SRCROOT)/Vendor/RemoteShell/Sources/abseil-20260817.0.tar.gz
+$(SRCROOT)/Vendor/RemoteShell/Sources/libressl-4.4.1.tar.gz
+$(SRCROOT)/Vendor/RemoteShell/Sources/mosh-1.4.0.tar.gz
+$(SRCROOT)/Vendor/RemoteShell/Sources/openssh-10.6p2.tar.gz
+$(SRCROOT)/Vendor/RemoteShell/Sources/protobuf-36.2.tar.gz

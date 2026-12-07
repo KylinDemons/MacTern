@@ -14,7 +14,7 @@ final class X11Window: NSObject, NSWindowDelegate {
 
     private var isPopup: Bool { info.flags & 1 != 0 }
 
-    init(info: X11Packet, hostName: String, display: X11Display) {
+    init(info: X11Packet, hostName: String, display: X11Display, preferences: AppPreferences) {
         id = info.id
         self.info = info
         self.hostName = hostName
@@ -37,7 +37,9 @@ final class X11Window: NSObject, NSWindowDelegate {
         super.init()
         window.isReleasedWhenClosed = false
         window.delegate = self
-        window.contentView = NSHostingView(rootView: X11WindowContent(surface: surface, title: title))
+        surface.setRenderingMode(preferences.x11RenderingMode)
+        window.contentView = NSHostingView(rootView: X11WindowContent(surface: surface, title: title,
+                                                                     preferences: preferences))
         surface.send = { [weak self] input, x, y, detail, down in
             guard let self else { return }
             self.display?.send(input, to: self.id, x: x, y: y, detail: detail, down: down)
@@ -73,15 +75,8 @@ final class X11Window: NSObject, NSWindowDelegate {
 
     func present(_ frame: X11Packet) {
         guard (1...4096).contains(frame.width), (1...4096).contains(frame.height),
-              frame.data.count == frame.width * frame.height * 4,
-              let pixels = CGDataProvider(data: frame.data as CFData),
-              let image = CGImage(width: frame.width, height: frame.height, bitsPerComponent: 8,
-                                  bitsPerPixel: 32, bytesPerRow: frame.width * 4,
-                                  space: CGColorSpaceCreateDeviceRGB(),
-                                  bitmapInfo: [.byteOrder32Little, CGBitmapInfo(rawValue: CGImageAlphaInfo.noneSkipFirst.rawValue)],
-                                  provider: pixels, decode: nil, shouldInterpolate: false, intent: .defaultIntent)
-        else { return }
-        surface.present(image)
+              frame.data.count == frame.width * frame.height * 4 else { return }
+        surface.present(frame)
     }
 
     func closeFromDisplay() {
@@ -141,9 +136,10 @@ final class X11Window: NSObject, NSWindowDelegate {
 private struct X11WindowContent: View {
     let surface: X11Surface
     let title: String
+    let preferences: AppPreferences
 
     var body: some View {
-        X11SurfaceView(surface: surface)
+        X11SurfaceView(surface: surface, renderingMode: preferences.x11RenderingMode)
             .accessibilityLabel(Text(verbatim: title))
             .frame(maxWidth: .infinity, maxHeight: .infinity)
     }
@@ -151,15 +147,34 @@ private struct X11WindowContent: View {
 
 private struct X11SurfaceView: NSViewRepresentable {
     let surface: X11Surface
+    let renderingMode: RenderingMode
 
     func makeNSView(context: Context) -> X11Surface { surface }
-    func updateNSView(_ nsView: X11Surface, context: Context) {}
+    func updateNSView(_ nsView: X11Surface, context: Context) {
+        nsView.setRenderingMode(renderingMode)
+    }
+}
+
+@MainActor
+protocol X11FramePresenting: NSView {
+    var onFailure: (() -> Void)? { get set }
+    func present(_ frame: X11Packet)
+}
+
+extension OpenGLFrameView: X11FramePresenting {
+    func present(_ frame: X11Packet) {
+        present(frame.data, width: frame.width, height: frame.height)
+    }
 }
 
 @MainActor
 private final class X11Surface: NSView {
     var send: ((X11Display.Input, Int, Int, Int, Bool) -> Void)?
     private var image: CGImage?
+    private var latestFrame: X11Packet?
+    private var renderingMode = RenderingMode.software
+    private var remaining: ArraySlice<GPUBackend> = []
+    private var gpuView: (any X11FramePresenting)?
     private var tracking: NSTrackingArea?
     private var modifiers: [UInt16: Bool] = [:]
     private var mouseButtons: Set<Int> = []
@@ -172,6 +187,7 @@ private final class X11Surface: NSView {
         setAccessibilityElement(true)
         setAccessibilityRole(.image)
         window?.acceptsMouseMovedEvents = true
+        if let frame = latestFrame, gpuView == nil { redraw(frame) }
     }
 
     override func updateTrackingAreas() {
@@ -183,8 +199,67 @@ private final class X11Surface: NSView {
         super.updateTrackingAreas()
     }
 
-    func present(_ frame: CGImage) {
-        image = frame
+    func setRenderingMode(_ mode: RenderingMode) {
+        guard renderingMode != mode else { return }
+        renderingMode = mode
+        remaining = mode.candidates
+        removeGPUView()
+        if let latestFrame { redraw(latestFrame) }
+    }
+
+    func present(_ frame: X11Packet) {
+        latestFrame = frame
+        redraw(frame)
+    }
+
+    private func installNextGPUView() {
+        guard window != nil else { return }
+        while let backend = remaining.popFirst() {
+            let candidate: (any X11FramePresenting)?
+            switch backend {
+            case .metal: candidate = X11MetalView.make()
+            case .openGL: candidate = OpenGLFrameView(opaque: true)
+            }
+            guard let view = candidate else { continue }
+            view.frame = bounds
+            view.autoresizingMask = [.width, .height]
+            view.onFailure = { [weak self, weak view] in
+                guard let self, let view, self.gpuView === view, let frame = self.latestFrame else { return }
+                self.removeGPUView()
+                self.redraw(frame)
+            }
+            gpuView = view
+            image = nil
+            needsDisplay = true
+            addSubview(view)
+            return
+        }
+    }
+
+    private func removeGPUView() {
+        gpuView?.onFailure = nil
+        gpuView?.removeFromSuperview()
+        gpuView = nil
+    }
+
+    private func redraw(_ frame: X11Packet) {
+        if gpuView == nil { installNextGPUView() }
+        if let gpuView {
+            gpuView.present(frame)
+        } else {
+            presentInSoftware(frame)
+        }
+    }
+
+    private func presentInSoftware(_ frame: X11Packet) {
+        guard let pixels = CGDataProvider(data: frame.data as CFData),
+              let image = CGImage(width: frame.width, height: frame.height, bitsPerComponent: 8,
+                                  bitsPerPixel: 32, bytesPerRow: frame.width * 4,
+                                  space: CGColorSpaceCreateDeviceRGB(),
+                                  bitmapInfo: [.byteOrder32Little, CGBitmapInfo(rawValue: CGImageAlphaInfo.noneSkipFirst.rawValue)],
+                                  provider: pixels, decode: nil, shouldInterpolate: false, intent: .defaultIntent)
+        else { return }
+        self.image = image
         needsDisplay = true
     }
 
@@ -263,8 +338,8 @@ private final class X11Surface: NSView {
         let point = convert(event.locationInWindow, from: nil)
         let width = max(bounds.width, 1)
         let height = max(bounds.height, 1)
-        let pixelWidth = image.map { CGFloat($0.width) } ?? width
-        let pixelHeight = image.map { CGFloat($0.height) } ?? height
+        let pixelWidth = latestFrame.map { CGFloat($0.width) } ?? width
+        let pixelHeight = latestFrame.map { CGFloat($0.height) } ?? height
         return (Int(point.x * pixelWidth / width), Int(point.y * pixelHeight / height))
     }
 

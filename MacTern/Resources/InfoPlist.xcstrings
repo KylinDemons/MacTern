@@ -12,6 +12,23 @@
           }
         }
       }
+    },
+    "NSLocalNetworkUsageDescription" : {
+      "comment" : "Privacy - Local Network Usage Description",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "MacTern uses the local network to connect to your devices and discover devices on the selected network interface."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "MacTern 需要访问局域网，以连接设备并在所选网络接口上发现设备。"
+          }
+        }
+      }
     }
   },
   "version" : "1.0"

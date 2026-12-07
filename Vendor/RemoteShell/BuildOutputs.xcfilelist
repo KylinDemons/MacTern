@@ -1,0 +1,7 @@
+$(TARGET_BUILD_DIR)/$(CONTENTS_FOLDER_PATH)/Helpers/mosh-client
+$(TARGET_BUILD_DIR)/$(CONTENTS_FOLDER_PATH)/Helpers/ssh
+$(TARGET_BUILD_DIR)/$(CONTENTS_FOLDER_PATH)/Helpers/ssh-keygen
+$(TARGET_BUILD_DIR)/$(CONTENTS_FOLDER_PATH)/Helpers/ssh-sk-helper
+$(TARGET_BUILD_DIR)/$(CONTENTS_FOLDER_PATH)/Helpers/scp
+$(TARGET_BUILD_DIR)/$(CONTENTS_FOLDER_PATH)/Resources/RemoteShell/ThirdPartyNotices.txt
+$(TARGET_BUILD_DIR)/$(CONTENTS_FOLDER_PATH)/Resources/RemoteShell/CorrespondingSource.tar

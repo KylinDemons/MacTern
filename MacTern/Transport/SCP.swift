@@ -72,7 +72,7 @@ struct SCPClient: RemoteFileClient {
     private func transfer(_ operands: [String], checkReceivedName: Bool = true) async throws {
         var arguments = try ssh.scpArguments(for: host)
         if !checkReceivedName { arguments.append("-T") }
-        let output = try await CommandRunner.run("/usr/bin/scp", arguments: arguments + ["--"] + operands,
+        let output = try await CommandRunner.run(host.sshClientMode.executable("scp"), arguments: arguments + ["--"] + operands,
                                                  timeout: 3600)
         _ = try output.checkedText()
     }

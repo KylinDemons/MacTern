@@ -444,11 +444,17 @@ final class MetalTerminalRenderer: NSObject, MTKViewDelegate {
             debugLastLogTime = now
         }
 #endif
+#if os(macOS)
+        // The AppKit view supplies the background for every renderer. Clearing
+        // to transparent black also keeps the drawable's alpha premultiplied.
+        passDescriptor.colorAttachments[0].clearColor = MTLClearColorMake(0, 0, 0, 0)
+#else
         let bgColor = colorToSIMD(terminalView.effectiveNativeBackgroundColor)
         passDescriptor.colorAttachments[0].clearColor = MTLClearColorMake(Double(bgColor.x),
                                                                          Double(bgColor.y),
                                                                          Double(bgColor.z),
                                                                          Double(bgColor.w))
+#endif
         passDescriptor.colorAttachments[0].loadAction = .clear
 
 #if canImport(os)
@@ -1196,10 +1202,8 @@ final class MetalTerminalRenderer: NSObject, MTKViewDelegate {
                 } else if runAttributes.keys.contains(.backgroundColor) {
                     backgroundColor = runAttributes[.backgroundColor] as? TTColor
                 }
-                    // Runs carrying the default background emit no quad: the
-                    // pass's clear color already paints it (including the
-                    // margins), and a quad on top would double-composite when
-                    // the background is translucent (backgroundOpacity < 1)
+                    // The view already supplies the default background. A quad
+                    // would apply its color twice over a translucent background.
                     if let backgroundColor = backgroundColor, backgroundColor != terminalView.effectiveNativeBackgroundColor {
                         let columnSpan = max(0, endColumn - startColumn)
                         if columnSpan > 0 {

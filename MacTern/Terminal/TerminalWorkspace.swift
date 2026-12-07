@@ -132,8 +132,10 @@ private struct TerminalPane: View {
     let reconnect: () -> Void
 
     private let inset: CGFloat = 8
-    private let shape = RoundedRectangle(cornerRadius: 15)
+    private let cornerRadius: CGFloat = 15
 
+    private var shape: RoundedRectangle { RoundedRectangle(cornerRadius: cornerRadius, style: .circular) }
+    private var terminalCornerRadius: CGFloat { cornerRadius - inset }
     private var blendsWithWorkspace: Bool { usesLiquidGlass && contrast == .standard }
 
     private var backgroundOpacity: CGFloat {
@@ -144,7 +146,8 @@ private struct TerminalPane: View {
 
     var body: some View {
         VStack(spacing: 0) {
-            TerminalSurface(terminal: session.view, backgroundOpacity: backgroundOpacity)
+            TerminalSurface(terminal: session.view, backgroundOpacity: backgroundOpacity,
+                            cornerRadius: terminalCornerRadius)
                 .id(ObjectIdentifier(session.view))
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
                 .padding(inset)
@@ -155,9 +158,11 @@ private struct TerminalPane: View {
                         .allowsHitTesting(false)
                         .accessibilityHidden(true)
                 }
-            if session.host.kind == .serial || session.message != nil || session.state != .running {
+            if session.usesMosh || session.host.kind == .serial || session.message != nil || session.state != .running {
                 HStack(spacing: 8) {
-                    if session.host.kind == .serial {
+                    if session.usesMosh {
+                        Text(verbatim: "Mosh · UDP").foregroundStyle(.secondary)
+                    } else if session.host.kind == .serial {
                         Text(session.host.serial.summary).foregroundStyle(.secondary)
                     }
                     if let message = session.message {
@@ -185,7 +190,7 @@ private struct TerminalPane: View {
             Rectangle().fill(.regularMaterial)
                 .overlay {
                     // SwiftTerm tints the grid. Match its opacity in the surrounding padding.
-                    TerminalMargin(inset: inset)
+                    TerminalMargin(inset: inset, cornerRadius: terminalCornerRadius)
                         .fill(tint.opacity(backgroundOpacity), style: FillStyle(eoFill: true))
                 }
         } else {
@@ -196,10 +201,12 @@ private struct TerminalPane: View {
 
 private struct TerminalMargin: Shape {
     let inset: CGFloat
+    let cornerRadius: CGFloat
 
     func path(in rect: CGRect) -> Path {
         var path = Path(rect)
-        path.addRect(rect.insetBy(dx: inset, dy: inset))
+        path.addRoundedRect(in: rect.insetBy(dx: inset, dy: inset),
+                            cornerSize: CGSize(width: cornerRadius, height: cornerRadius), style: .circular)
         return path
     }
 }

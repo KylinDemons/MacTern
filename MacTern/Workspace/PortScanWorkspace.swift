@@ -11,6 +11,10 @@ struct PortScanWorkspace: View {
     @State private var stopped = false
     @State private var issue: String?
 
+    init(initialHost: String = "") {
+        _host = State(initialValue: initialHost)
+    }
+
     private var isScanning: Bool { scanTask != nil }
 
     var body: some View {

@@ -1,7 +1,7 @@
 import Darwin
 import Foundation
 
-struct IPv4Subnet {
+struct IPv4Subnet: Sendable {
     private enum InputError: LocalizedError {
         case invalidAddress, invalidPrefix, invalidSubnetMask, duplicatePrefix
 
@@ -48,8 +48,11 @@ struct IPv4Subnet {
     var subnetMask: String { Self.formatAddress(mask) }
     var wildcardMask: String { Self.formatAddress(~mask) }
     var broadcastAddress: String? { reservesEndpoints ? Self.formatAddress(lastAddress) : nil }
-    var firstUsableAddress: String { Self.formatAddress(reservesEndpoints ? network + 1 : network) }
-    var lastUsableAddress: String { Self.formatAddress(reservesEndpoints ? lastAddress - 1 : lastAddress) }
+    var firstUsableAddress: String { Self.formatAddress(usableAddresses.lowerBound) }
+    var lastUsableAddress: String { Self.formatAddress(usableAddresses.upperBound) }
+    var usableAddresses: ClosedRange<UInt32> {
+        reservesEndpoints ? (network + 1)...(lastAddress - 1) : network...lastAddress
+    }
     var addressCount: UInt64 { UInt64(1) << (32 - prefixLength) }
     var usableHostCount: UInt64 { reservesEndpoints ? addressCount - 2 : addressCount }
 
@@ -69,13 +72,13 @@ struct IPv4Subnet {
         return prefix
     }
 
-    private static func parseAddress(_ text: String) -> UInt32? {
+    static func parseAddress(_ text: String) -> UInt32? {
         var address = in_addr()
         guard !text.utf8.contains(0), inet_pton(AF_INET, text, &address) == 1 else { return nil }
         return UInt32(bigEndian: address.s_addr)
     }
 
-    private static func formatAddress(_ value: UInt32) -> String {
+    static func formatAddress(_ value: UInt32) -> String {
         stride(from: 24, through: 0, by: -8)
             .map { String(UInt8(truncatingIfNeeded: value >> $0)) }
             .joined(separator: ".")

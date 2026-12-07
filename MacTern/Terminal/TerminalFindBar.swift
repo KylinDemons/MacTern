@@ -1,7 +1,17 @@
 import AppKit
 import SwiftTerm
 
-final class ConsoleTerminalView: TerminalView {
+final class ConsoleTerminalView: TerminalView, TerminalRenderingView {
+    let rendering = TerminalRendering()
+    var renderingMode = RenderingMode.software {
+        didSet { if renderingMode != oldValue { updateRenderer() } }
+    }
+
+    override func viewDidMoveToWindow() {
+        super.viewDidMoveToWindow()
+        updateRenderer()
+    }
+
     override func menu(for event: NSEvent) -> NSMenu? {
         terminalContextMenu()
     }
@@ -12,8 +22,17 @@ final class ConsoleTerminalView: TerminalView {
     }
 }
 
-final class ProcessTerminalView: LocalProcessTerminalView {
+final class ProcessTerminalView: LocalProcessTerminalView, TerminalRenderingView {
     var outputDecoder: TerminalTranscoder?
+    let rendering = TerminalRendering()
+    var renderingMode = RenderingMode.software {
+        didSet { if renderingMode != oldValue { updateRenderer() } }
+    }
+
+    override func viewDidMoveToWindow() {
+        super.viewDidMoveToWindow()
+        updateRenderer()
+    }
 
     override func dataReceived(slice: ArraySlice<UInt8>) {
         let decoded = outputDecoder?.convert(slice) ?? slice

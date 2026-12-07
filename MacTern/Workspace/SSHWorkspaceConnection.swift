@@ -35,6 +35,7 @@ final class SSHWorkspaceConnection: SSHConnectionProgress {
     private(set) var isDisconnecting = false
     private(set) var hasRefreshedDetails = false
     private let defaults: UserDefaults
+    private let preferences: AppPreferences
     @ObservationIgnored private var healthCheck: Task<Void, Never>?
     @ObservationIgnored private var backgroundDetails: Task<Void, Never>?
     @ObservationIgnored private var display: X11Display?
@@ -52,8 +53,9 @@ final class SSHWorkspaceConnection: SSHConnectionProgress {
     }
     var phaseIndex: Int { phase.rawValue }
 
-    init(host: HostProfile, defaults: UserDefaults = .standard) {
+    init(host: HostProfile, preferences: AppPreferences, defaults: UserDefaults = .standard) {
         self.host = host
+        self.preferences = preferences
         self.defaults = defaults
         if let bytes = defaults.data(forKey: Self.detailsPreference(for: host.id)),
            let snapshot = try? JSONDecoder().decode(Snapshot.self, from: bytes),
@@ -231,7 +233,7 @@ final class SSHWorkspaceConnection: SSHConnectionProgress {
 
     private func prepareDisplay() async throws -> X11DisplayConfiguration? {
         guard host.sshX11Mode != nil else { return nil }
-        let display = try X11Display(hostName: host.name)
+        let display = try X11Display(hostName: host.name, preferences: preferences)
         self.display = display
         display.onFailure = { [weak self] message in self?.append(message) }
         return try await display.start()

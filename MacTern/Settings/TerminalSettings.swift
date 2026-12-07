@@ -23,6 +23,13 @@ struct TerminalSettings: View {
         }
 
         Section {
+            renderingPicker("Terminal Rendering", selection: $preferences.terminalRenderingMode)
+            renderingPicker("X11 Window Rendering Mode", selection: $preferences.x11RenderingMode)
+        } footer: {
+            Text("Changes apply immediately. Automatic tries Metal first on Apple silicon and OpenGL first on Intel. MacTern uses software rendering if the selected GPU backends fail.")
+        }
+
+        Section {
             LabeledContent("Scrollback Lines") {
                 Group {
                     if preferences.terminalScrollback.usesAvailableMemory {
@@ -48,5 +55,17 @@ struct TerminalSettings: View {
         TerminalThemeSettings(preferences: preferences)
         TerminalFontSettings(preferences: preferences)
         TerminalCursorSettings(preferences: preferences)
+    }
+
+    private func renderingPicker(_ title: LocalizedStringKey, selection: Binding<RenderingMode>) -> some View {
+        Picker(title, selection: selection) {
+            Text("Automatic (Recommended)").tag(RenderingMode.automatic)
+            Text("GPU (Metal)").tag(RenderingMode.metal)
+                .disabled(!GPUBackend.isMetalAvailable)
+            Text("GPU (OpenGL)").tag(RenderingMode.openGL)
+                .disabled(!OpenGLFrameView.isSupported)
+            Text("CPU (Software Rendering)").tag(RenderingMode.software)
+        }
+        .pickerStyle(.menu)
     }
 }

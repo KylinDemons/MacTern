@@ -479,7 +479,7 @@ struct RemoteFileShell: RemoteFileClient {
             command = "/bin/sh -c \(Self.quote("export LC_ALL=C\n" + script)) sh \(operands)"
         }
         let invocation = try ssh.commandInvocation(on: host, command: command)
-        let result = try await CommandRunner.run(OpenSSH.executable, arguments: invocation.arguments, timeout: timeout,
+        let result = try await CommandRunner.run(invocation.executable, arguments: invocation.arguments, timeout: timeout,
                                                  outputLimit: outputLimit, sshInvocation: invocation,
                                                  input: commandInput, outputFile: outputFile, outputOffset: outputOffset)
         guard administratorPasswordID != nil else { return result }
