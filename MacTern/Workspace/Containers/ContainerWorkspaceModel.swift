@@ -51,9 +51,11 @@ final class ContainerWorkspaceModel {
 
     var engine: ContainerEngine { preferredEngine ?? installedEngines?.first ?? .docker }
     var target: ContainerTarget { ContainerTarget(engine: engine, endpoint: endpoints[engine.rawValue] ?? "") }
+    var canManageNetworks: Bool {
+        operation == nil && !isRefreshing && connectionIssue == nil && installedEngines?.contains(engine) == true
+    }
     var canOperate: Bool {
-        operation == nil && !isRefreshing && connectionIssue == nil && installedEngines?.contains(engine) == true &&
-            (containers != nil || images != nil)
+        canManageNetworks && (containers != nil || images != nil)
     }
 
     func selectEngine(_ engine: ContainerEngine?) {
@@ -168,10 +170,45 @@ final class ContainerWorkspaceModel {
     }
 
     func perform(_ arguments: [String], title: String, target: ContainerTarget, timeout: TimeInterval = 90) {
+        guard canOperate else { return }
+        performCommand(arguments, title: title, target: target, timeout: timeout)
+    }
+
+    func createNetwork(_ arguments: [String], target: ContainerTarget) {
+        performCommand(["network"] + arguments, title: String(localized: "Create Network"), target: target, timeout: 90)
+    }
+
+    func removeNetwork(_ network: ManagedContainerNetwork, target: ContainerTarget) {
+        guard network.canRemove(on: target.engine) else { return }
+        performCommand(["network", "rm", "--", network.id], title: String(localized: "Remove Network"),
+                       target: target, timeout: 90)
+    }
+
+    private func performCommand(_ arguments: [String], title: String, target: ContainerTarget, timeout: TimeInterval) {
         performOperation(title, target: target) {
             let output = try await self.ssh.run(target.command(arguments) + " 2>&1", on: self.host, timeout: timeout)
             return (output, false)
         }
+    }
+
+    func listNetworks(on target: ContainerTarget) async throws -> [ManagedContainerNetwork] {
+        let output = try await ssh.run(target.networksCommand, on: host, timeout: 8)
+        return try ContainerOutput.rows(output, columns: 4, map: ManagedContainerNetwork.init)
+            .sorted { $0.name.localizedStandardCompare($1.name) == .orderedAscending }
+    }
+
+    func namesForRunForm(_ kind: String, target: ContainerTarget) async -> [String] {
+        let command = target.inventoryCommand([kind, "ls"], fields: ["Name"])
+        guard let output = try? await ssh.run(command, on: host, timeout: 8),
+              let names = try? ContainerOutput.rows(output, columns: 1, map: { $0[0] }) else { return [] }
+        return Set(names).sorted()
+    }
+
+    func inspect(_ id: String, target: ContainerTarget, kind: ContainerInspectionKind) async throws -> ContainerInspectionDocument {
+        let command = target.command([kind.rawValue, "inspect", "--", id])
+        let output = try await ssh.run(command, on: host)
+        try Task.checkCancellation()
+        return try ContainerInspectionDocument(rawJSON: output, kind: kind)
     }
 
     func cleanupPreview(_ kind: ContainerCleanup, target: ContainerTarget, includesMore: Bool) async throws -> ContainerCleanupPlan {
@@ -181,7 +218,7 @@ final class ContainerWorkspaceModel {
     }
 
     func cleanUp(_ plan: ContainerCleanupPlan, target: ContainerTarget) {
-        guard !plan.items.isEmpty else { return }
+        guard canOperate, !plan.items.isEmpty else { return }
         performOperation(String(localized: plan.kind.title), target: target) {
             let current = try await self.cleanupPreview(plan.kind, target: target, includesMore: plan.includesMore)
             guard plan.matches(current) else {
@@ -203,7 +240,7 @@ final class ContainerWorkspaceModel {
 
     private func performOperation(_ title: String, target: ContainerTarget,
                                   run: @escaping () async throws -> (output: String, failed: Bool)) {
-        guard canOperate, target == self.target else { return }
+        guard canManageNetworks, target == self.target else { return }
         operation = title
         operationResult = nil
         Task {

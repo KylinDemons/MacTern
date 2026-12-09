@@ -39,6 +39,7 @@ struct WorkspaceView: View {
     let onClose: () -> Void
     @Environment(\.colorScheme) private var colorScheme
     @AppStorage("localMonitorRefreshInterval") private var localMonitorRefreshInterval = MonitorRefreshInterval.fiveSeconds
+    @State private var confirmsClearingConnectionData = false
     @State private var pendingDeletion: HostProfile?
     @State private var pendingClose: (() -> Void)?
     @State private var expandedHosts: Set<HostProfile.ID> = [HostProfile.local.id]
@@ -104,6 +105,18 @@ struct WorkspaceView: View {
         .sheet(isPresented: $workspace.showsCredentialUnlock, onDismiss: workspace.finishCredentialUnlock) {
             CredentialPasswordSheet(purpose: .unlock, notice: workspace.credentialUnlockNotice,
                                     action: workspace.store.unlockCredentialVault)
+        }
+        .alert("MacTern", isPresented: $workspace.showsConnectionLoadIssue) {
+            Button("Ignore", role: .cancel) {}
+            Button("Clear Local Data", role: .destructive) { confirmsClearingConnectionData = true }
+        } message: {
+            Text(workspace.store.loadIssue ?? "")
+        }
+        .alert("MacTern", isPresented: $confirmsClearingConnectionData) {
+            Button("No", role: .cancel) {}
+            Button("Yes", role: .destructive, action: workspace.store.clearUnreadableProfiles)
+        } message: {
+            Text("Clear local data to fix this issue? This will remove all saved connections. Proceed with caution.")
         }
         .alert("MacTern", isPresented: Binding(
             get: { workspace.problem != nil },
@@ -496,6 +509,8 @@ struct WorkspaceView: View {
             PortScanWorkspace()
         case .natTypeDetector:
             NATTypeWorkspace()
+        case .iperf3:
+            Iperf3Workspace()
         case .subnetCalculator:
             SubnetWorkspace()
         case .macAddressAnalyzer:
@@ -519,7 +534,7 @@ struct WorkspaceView: View {
                     ServiceWorkspace(manager: ServiceManager(shell: SSHRemoteShell(host: host, ssh: workspace.ssh)))
                         .id(host)
                 case .journal:
-                    SystemWorkspace(host: host, ssh: workspace.ssh, tool: tool)
+                    SystemJournalWorkspace(journal: SystemJournal(shell: SSHRemoteShell(host: host, ssh: workspace.ssh)))
                         .id(host)
                 }
             }

@@ -3,7 +3,7 @@ import Observation
 import SwiftTerm
 
 enum WorkspaceSection: Hashable, Identifiable {
-    case overview, terminal, files, monitor, ports, processes, lanScanner, portScanner, natTypeDetector, subnetCalculator, macAddressAnalyzer, fileChecksum, dockerCompose
+    case overview, terminal, files, monitor, ports, processes, lanScanner, portScanner, natTypeDetector, iperf3, subnetCalculator, macAddressAnalyzer, fileChecksum, dockerCompose
     case system(SystemTool)
 
     var id: Self { self }
@@ -19,6 +19,7 @@ enum WorkspaceSection: Hashable, Identifiable {
         case .lanScanner: String(localized: "LAN Scan")
         case .portScanner: String(localized: "Port Scan")
         case .natTypeDetector: String(localized: "NAT Type Test")
+        case .iperf3: String(localized: "iperf3 Speed Test")
         case .subnetCalculator: String(localized: "Subnet Calculator")
         case .macAddressAnalyzer: String(localized: "MAC Address Analysis")
         case .fileChecksum: String(localized: "File Checksum")
@@ -38,6 +39,7 @@ enum WorkspaceSection: Hashable, Identifiable {
         case .lanScanner: "dot.radiowaves.left.and.right"
         case .portScanner: "dot.scope"
         case .natTypeDetector: "point.3.filled.connected.trianglepath.dotted"
+        case .iperf3: "speedometer"
         case .subnetCalculator: "point.3.connected.trianglepath.dotted"
         case .macAddressAnalyzer: "network.badge.shield.half.filled"
         case .fileChecksum: "doc.text.magnifyingglass"
@@ -47,7 +49,7 @@ enum WorkspaceSection: Hashable, Identifiable {
     }
 
     static let utilities: [Self] = [
-        .lanScanner, .portScanner, .natTypeDetector, .subnetCalculator, .macAddressAnalyzer, .fileChecksum, .dockerCompose,
+        .lanScanner, .portScanner, .natTypeDetector, .iperf3, .subnetCalculator, .macAddressAnalyzer, .fileChecksum, .dockerCompose,
     ]
 
     static func available(for kind: HostKind) -> [Self] {
@@ -92,6 +94,7 @@ final class WorkspaceModel {
     var editor: ConnectionDraft?
     var sshDiagnostics: SSHDiagnosticsPresentation?
     var showsCredentialUnlock = false
+    var showsConnectionLoadIssue = false
     private(set) var credentialUnlockNotice: String?
     var problem: String?
     private(set) var sessions: [TerminalSession] = []
@@ -124,7 +127,7 @@ final class WorkspaceModel {
     func start() {
         guard !started else { return }
         started = true
-        problem = store.loadIssue
+        showsConnectionLoadIssue = store.loadIssue != nil
     }
 
     func showHost(_ id: HostProfile.ID, section: WorkspaceSection = .overview) {

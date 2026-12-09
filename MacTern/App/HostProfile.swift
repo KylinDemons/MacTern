@@ -410,8 +410,14 @@ final class HostStore {
         do {
             profiles = try JSONDecoder().decode([HostProfile].self, from: data)
         } catch {
-            loadIssue = String(localized: "Saved connections could not be read. The original data is still stored.")
+            loadIssue = String(localized: "Saved connections could not be read. The local data appears to be corrupted.")
         }
+    }
+
+    func clearUnreadableProfiles() {
+        guard loadIssue != nil else { return }
+        defaults.removeObject(forKey: key)
+        loadIssue = nil
     }
 
     func save(_ profile: HostProfile, password: String?, sudoPassword: String? = nil) throws -> HostProfile {

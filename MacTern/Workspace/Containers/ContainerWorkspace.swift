@@ -2,13 +2,14 @@ import SwiftUI
 
 struct ContainerWorkspace: View {
     private enum Page: CaseIterable, Identifiable {
-        case containers, images, settings
+        case containers, images, networks, settings
 
         var id: Self { self }
         var title: LocalizedStringResource {
             switch self {
             case .containers: "Containers"
             case .images: "Images"
+            case .networks: "Network"
             case .settings: "Settings"
             }
         }
@@ -16,11 +17,14 @@ struct ContainerWorkspace: View {
 
     private enum Sheet: Identifiable {
         case run(ContainerTarget, String)
-        case pull(ContainerTarget, String)
+        case pull(ContainerTarget, updating: String?)
         case endpoint(ContainerTarget)
         case cleanup(ContainerTarget, ContainerCleanup)
         case removeContainer(ContainerTarget, ManagedContainer)
         case removeImage(ContainerTarget, ManagedImage)
+        case createNetwork(ContainerTarget)
+        case removeNetwork(ContainerTarget, ManagedContainerNetwork)
+        case inspect(ContainerTarget, id: String, name: String, kind: ContainerInspectionKind)
         case details(ManagedContainer)
         case logs(ContainerTarget, ManagedContainer)
         case output(ContainerWorkspaceModel.OperationResult)
@@ -33,6 +37,9 @@ struct ContainerWorkspace: View {
             case .cleanup(_, let kind): "cleanup-\(kind.rawValue)"
             case .removeContainer(_, let item): "remove-container-\(item.id)"
             case .removeImage(_, let item): "remove-image-\(item.id)"
+            case .createNetwork: "create-network"
+            case .removeNetwork(_, let item): "remove-network-\(item.id)"
+            case .inspect(_, let id, _, let kind): "inspect-\(kind.rawValue)-\(id)"
             case .details(let item): "details-\(item.id)"
             case .logs(_, let item): "logs-\(item.id)"
             case .output(let result): result.id.uuidString
@@ -68,6 +75,7 @@ struct ContainerWorkspace: View {
                 switch page {
                 case .containers: containerList
                 case .images: imageList
+                case .networks: networkList
                 case .settings: settings
                 }
             }
@@ -80,12 +88,14 @@ struct ContainerWorkspace: View {
         .sheet(item: $sheet) { item in
             switch item {
             case .run(let target, let image):
-                ContainerRunSheet(target: target, image: image) { arguments in
+                ContainerRunSheet(model: model, target: target, image: image) { arguments in
                     model.perform(arguments, title: String(localized: "Run Container"), target: target, timeout: 1_200)
                 }
-            case .pull(let target, let reference):
-                ContainerPullSheet(target: target, reference: reference) { arguments in
-                    model.perform(arguments, title: String(localized: "Pull Image"), target: target, timeout: 1_200)
+            case .pull(let target, let imageToUpdate):
+                let title: LocalizedStringResource = imageToUpdate == nil ? "Pull Image" : "Update Image"
+                ContainerPullSheet(target: target, reference: imageToUpdate ?? "", title: title,
+                                   actionTitle: imageToUpdate == nil ? "Pull" : "Update") { arguments in
+                    model.perform(arguments, title: String(localized: title), target: target, timeout: 1_200)
                 }
             case .endpoint(let target):
                 ContainerEndpointSheet(target: target) { model.setEndpoint($0, for: target.engine) }
@@ -101,6 +111,16 @@ struct ContainerWorkspace: View {
                 ContainerRemovalSheet(name: reference, isImage: true, canForce: false) { _ in
                     model.perform(["rmi", "--", reference], title: String(localized: "Remove Image"), target: target)
                 }
+            case .createNetwork(let target):
+                ContainerNetworkCreateSheet(target: target) { arguments in
+                    model.createNetwork(arguments, target: target)
+                }
+            case .removeNetwork(let target, let network):
+                ContainerNetworkRemovalSheet(network: network) {
+                    model.removeNetwork(network, target: target)
+                }
+            case .inspect(let target, let id, let name, let kind):
+                ContainerInspectionSheet(model: model, target: target, id: id, name: name, kind: kind)
             case .details(let item):
                 ContainerDetailsSheet(item: item)
             case .logs(let target, let item):
@@ -202,9 +222,13 @@ struct ContainerWorkspace: View {
                 .workspaceButtonStyle(prominent: true)
                 .disabled(!model.canOperate)
         case .images:
-            Button("Pull Image…", systemImage: "arrow.down.to.line") { sheet = .pull(target, "") }
+            Button("Pull Image…", systemImage: "arrow.down.to.line") { sheet = .pull(target, updating: nil) }
                 .workspaceButtonStyle(prominent: true)
                 .disabled(!model.canOperate)
+        case .networks:
+            Button("New Network…", systemImage: "plus") { sheet = .createNetwork(target) }
+                .workspaceButtonStyle(prominent: true)
+                .disabled(!model.canManageNetworks)
         case .settings:
             EmptyView()
         }
@@ -342,6 +366,9 @@ struct ContainerWorkspace: View {
         }
         Divider()
         Button("Details…", systemImage: "info.circle") { sheet = .details(item) }
+        Button("Inspect Configuration…", systemImage: "doc.text.magnifyingglass") {
+            sheet = .inspect(target, id: item.id, name: item.name, kind: .container)
+        }
         Button("Logs…", systemImage: "doc.text") { sheet = .logs(target, item) }
         if item.state == .running {
             Button("Open Terminal", systemImage: "terminal") {
@@ -428,15 +455,33 @@ struct ContainerWorkspace: View {
 
     @ViewBuilder private func imageActions(_ image: ManagedImage) -> some View {
         if let reference = image.reference {
-            Button("Pull Image…", systemImage: "arrow.down.to.line") { sheet = .pull(target, reference) }
+            Button("Update Image…", systemImage: "arrow.down.to.line") { sheet = .pull(target, updating: reference) }
                 .disabled(!model.canOperate)
             Button("Run Container…", systemImage: "plus") { sheet = .run(target, reference) }
                 .disabled(!model.canOperate)
+        }
+        Button("Inspect Configuration…", systemImage: "doc.text.magnifyingglass") {
+            sheet = .inspect(target, id: image.imageID, name: image.reference ?? image.shortID, kind: .image)
         }
         Button("Remove Image…", systemImage: "trash", role: .destructive) {
             sheet = .removeImage(target, image)
         }
         .disabled(!model.canOperate)
+    }
+
+    @ViewBuilder private var networkList: some View {
+        if let issue = model.connectionIssue {
+            unavailable(issue)
+        } else if model.installedEngines?.contains(target.engine) == true {
+            let networkTarget = target
+            ContainerNetworkList(model: model, target: networkTarget) { network in
+                sheet = .inspect(networkTarget, id: network.id, name: network.name, kind: .network)
+            } remove: { network in
+                sheet = .removeNetwork(networkTarget, network)
+            }
+        } else {
+            loading
+        }
     }
 
     private var settings: some View {

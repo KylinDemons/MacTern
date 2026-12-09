@@ -1,78 +1,19 @@
 import AppKit
 import SwiftUI
 
-struct ContainerRunSheet: View {
-    let target: ContainerTarget
-    let run: ([String]) -> Void
-    @Environment(\.dismiss) private var dismiss
-    @State private var image: String
-    @State private var name = ""
-    @State private var options = ""
-    @State private var command = ""
-
-    init(target: ContainerTarget, image: String, run: @escaping ([String]) -> Void) {
-        self.target = target
-        self.run = run
-        _image = State(initialValue: image)
-    }
-
-    private var arguments: [String]? {
-        let image = image.trimmingCharacters(in: .whitespacesAndNewlines)
-        let name = name.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard !image.isEmpty, !image.contains(where: { $0.isWhitespace || $0 == "\u{0}" }),
-              !name.contains(where: { $0.isWhitespace || $0 == "\u{0}" }),
-              !options.contains("\u{0}"), !command.contains("\u{0}"),
-              let options = try? DockerComposeShell.arguments(in: options),
-              let command = try? DockerComposeShell.arguments(in: command),
-              !options.contains("--") else { return nil }
-
-        var arguments = ["run"] + options + ["--detach"]
-        if !name.isEmpty { arguments += ["--name", name] }
-        return arguments + ["--", image] + command
-    }
-
-    var body: some View {
-        ContainerSheet("New Container") {
-            Grid(alignment: .leading, horizontalSpacing: 15, verticalSpacing: 9) {
-                field("Image", text: $image, example: "nginx:latest")
-                field("Name (Optional)", text: $name)
-                field("Run Options", text: $options, example: "-p 8080:80 --restart unless-stopped")
-                field("Command and Arguments", text: $command, example: "/bin/sh -c 'echo ready'")
-            }
-            ContainerCommandPreview(command: arguments.map { target.command($0) })
-        } actions: {
-            Button("Cancel", role: .cancel) { dismiss() }
-                .keyboardShortcut(.cancelAction)
-            Button("Run") {
-                guard let arguments else { return }
-                dismiss()
-                run(arguments)
-            }
-            .keyboardShortcut(.defaultAction)
-            .workspaceButtonStyle(prominent: true)
-            .disabled(arguments == nil)
-        }
-    }
-
-    private func field(_ label: LocalizedStringResource, text: Binding<String>, example: String = "") -> some View {
-        GridRow {
-            Text(label)
-            TextField(String(localized: label), text: text, prompt: Text(verbatim: example))
-                .textFieldStyle(.roundedBorder)
-                .font(.system(.body, design: .monospaced))
-                .accessibilityLabel(Text(label))
-        }
-    }
-}
-
 struct ContainerPullSheet: View {
     let target: ContainerTarget
+    let title: LocalizedStringResource
+    let actionTitle: LocalizedStringResource
     let pull: ([String]) -> Void
     @Environment(\.dismiss) private var dismiss
     @State private var reference: String
 
-    init(target: ContainerTarget, reference: String, pull: @escaping ([String]) -> Void) {
+    init(target: ContainerTarget, reference: String, title: LocalizedStringResource,
+         actionTitle: LocalizedStringResource, pull: @escaping ([String]) -> Void) {
         self.target = target
+        self.title = title
+        self.actionTitle = actionTitle
         self.pull = pull
         _reference = State(initialValue: reference)
     }
@@ -84,7 +25,7 @@ struct ContainerPullSheet: View {
     }
 
     var body: some View {
-        ContainerSheet("Pull Image") {
+        ContainerSheet(title) {
             TextField("Image", text: $reference, prompt: Text(verbatim: "registry.example.com/project/image:tag"))
                 .textFieldStyle(.roundedBorder)
                 .font(.system(.body, design: .monospaced))
@@ -93,10 +34,12 @@ struct ContainerPullSheet: View {
         } actions: {
             Button("Cancel", role: .cancel) { dismiss() }
                 .keyboardShortcut(.cancelAction)
-            Button("Pull") {
+            Button {
                 guard let arguments else { return }
                 dismiss()
                 pull(arguments)
+            } label: {
+                Text(actionTitle)
             }
             .keyboardShortcut(.defaultAction)
             .workspaceButtonStyle(prominent: true)
@@ -410,6 +353,158 @@ struct ContainerDetailsSheet: View {
     }
 }
 
+struct ContainerNetworkCreateSheet: View {
+    let target: ContainerTarget
+    let create: ([String]) -> Void
+    @Environment(\.dismiss) private var dismiss
+    @State private var configuration = ContainerNetworkConfiguration()
+
+    var body: some View {
+        let validation = Result { try configuration.arguments() }
+        let arguments = try? validation.get()
+        ContainerSheet("New Bridge Network") {
+            Grid(alignment: .leading, horizontalSpacing: 15, verticalSpacing: 9) {
+                field("Network Name", value: $configuration.name, prompt: Text(verbatim: "app-net"))
+                field("IPv4 Subnet", value: $configuration.subnet, prompt: Text("Automatic"))
+                field("IPv4 Gateway", value: $configuration.gateway, prompt: Text("Automatic"))
+            }
+            Toggle("Internal Network", isOn: $configuration.isInternal)
+                .help("Restrict external connectivity through this network.")
+            if case .failure(let issue) = validation, !configuration.name.isEmpty {
+                Text(issue.localizedDescription)
+                    .font(.callout)
+                    .foregroundStyle(.secondary)
+            }
+            ContainerCommandPreview(command: arguments.map { target.command(["network"] + $0) })
+        } actions: {
+            Button("Cancel", role: .cancel) { dismiss() }
+                .keyboardShortcut(.cancelAction)
+            Button("Create") {
+                guard let arguments else { return }
+                dismiss()
+                create(arguments)
+            }
+            .keyboardShortcut(.defaultAction)
+            .workspaceButtonStyle(prominent: true)
+            .disabled(arguments == nil)
+        }
+    }
+
+    private func field(_ label: LocalizedStringResource, value: Binding<String>, prompt: Text) -> some View {
+        GridRow {
+            Text(label)
+            TextField(String(localized: label), text: value, prompt: prompt)
+                .textFieldStyle(.roundedBorder)
+                .font(.body.monospaced())
+                .labelsHidden()
+                .accessibilityLabel(Text(label))
+        }
+    }
+}
+
+struct ContainerNetworkRemovalSheet: View {
+    let network: ManagedContainerNetwork
+    let remove: () -> Void
+    @Environment(\.dismiss) private var dismiss
+
+    var body: some View {
+        ContainerSheet("Remove Network") {
+            Text(network.name).font(.headline)
+            Text(network.id)
+                .font(.caption.monospaced())
+                .foregroundStyle(.secondary)
+                .textSelection(.enabled)
+            Text("Removing this network cannot be undone. Disconnect its containers before removing it.")
+                .foregroundStyle(.secondary)
+        } actions: {
+            Button("Cancel", role: .cancel) { dismiss() }
+                .keyboardShortcut(.cancelAction)
+            Button("Remove", role: .destructive) {
+                dismiss()
+                remove()
+            }
+            .tint(.red)
+            .workspaceButtonStyle()
+        }
+    }
+}
+
+struct ContainerInspectionSheet: View {
+    private enum Presentation {
+        case list, json
+    }
+
+    let model: ContainerWorkspaceModel
+    let target: ContainerTarget
+    let id: String
+    let name: String
+    let kind: ContainerInspectionKind
+    @Environment(\.dismiss) private var dismiss
+    @State private var document: ContainerInspectionDocument?
+    @State private var presentation = Presentation.list
+    @State private var issue: String?
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 12) {
+            HStack {
+                VStack(alignment: .leading, spacing: 3) {
+                    Text("Inspect Configuration").font(.title2.weight(.semibold))
+                    Text(name).foregroundStyle(.secondary).lineLimit(1)
+                }
+                Spacer()
+                if document != nil {
+                    Picker("Configuration View", selection: $presentation) {
+                        Text("List").tag(Presentation.list)
+                        Text("Raw JSON").tag(Presentation.json)
+                    }
+                    .pickerStyle(.segmented)
+                    .labelsHidden()
+                    .fixedSize()
+                }
+            }
+            Group {
+                if let document {
+                    Group {
+                        switch presentation {
+                        case .list: ContainerInspectionList(fields: document.fields)
+                        case .json: LogTextView(output: document.rawJSON, startsAtEnd: false)
+                        }
+                    }
+                    .clipShape(RoundedRectangle(cornerRadius: 8))
+                    .overlay { RoundedRectangle(cornerRadius: 8).strokeBorder(.quaternary).allowsHitTesting(false) }
+                } else if let issue {
+                    ContentUnavailableView {
+                        Label("Configuration Unavailable", systemImage: "exclamationmark.circle")
+                    } description: {
+                        Text(issue).textSelection(.enabled)
+                    }
+                } else {
+                    ProgressView()
+                }
+            }
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
+            HStack {
+                Spacer()
+                Button("Done") { dismiss() }
+                    .keyboardShortcut(.defaultAction)
+                    .workspaceButtonStyle(prominent: true)
+            }
+        }
+        .padding(20)
+        .frame(minWidth: 610, idealWidth: 740, minHeight: 365, idealHeight: 475)
+        .task {
+            do {
+                let loaded = try await model.inspect(id, target: target, kind: kind)
+                guard !Task.isCancelled else { return }
+                document = loaded
+            } catch {
+                guard !Task.isCancelled else { return }
+                issue = error.localizedDescription
+            }
+        }
+    }
+}
+
 struct ContainerOutputSheet: View {
     let title: String
     let output: String
@@ -446,7 +541,7 @@ private struct ContainerOutputView: View {
     }
 }
 
-private struct ContainerCommandPreview: View {
+struct ContainerCommandPreview: View {
     let command: String?
 
     var body: some View {

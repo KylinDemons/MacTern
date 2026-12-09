@@ -10,11 +10,27 @@
 		A1000000000000000000000E /* SwiftTerm in Frameworks */ = {isa = PBXBuildFile; productRef = A1000000000000000000000D /* SwiftTerm */; };
 		A10000000000000000000016 /* libiconv.tbd in Frameworks */ = {isa = PBXBuildFile; fileRef = A10000000000000000000017 /* libiconv.tbd */; };
 		A10000000000000000000018 /* Yams in Frameworks */ = {isa = PBXBuildFile; productRef = A10000000000000000000019 /* Yams */; };
+		A1000000000000000000001D /* iperf3 in Embed iperf3 */ = {isa = PBXBuildFile; fileRef = A1000000000000000000001C /* iperf3 */; settings = {ATTRIBUTES = (CodeSignOnCopy, ); }; };
 /* End PBXBuildFile section */
+
+/* Begin PBXCopyFilesBuildPhase section */
+		A1000000000000000000001E /* Embed iperf3 */ = {
+			isa = PBXCopyFilesBuildPhase;
+			buildActionMask = 2147483647;
+			dstPath = Contents/Helpers;
+			dstSubfolderSpec = 1;
+			files = (
+				A1000000000000000000001D /* iperf3 in Embed iperf3 */,
+			);
+			name = "Embed iperf3";
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXCopyFilesBuildPhase section */
 
 /* Begin PBXFileReference section */
 		A10000000000000000000006 /* MacTern.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = MacTern.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		A10000000000000000000017 /* libiconv.tbd */ = {isa = PBXFileReference; lastKnownFileType = "sourcecode.text-based-dylib-definition"; name = libiconv.tbd; path = usr/lib/libiconv.tbd; sourceTree = SDKROOT; };
+		A1000000000000000000001C /* iperf3 */ = {isa = PBXFileReference; lastKnownFileType = "compiled.mach-o.executable"; name = iperf3; path = Vendor/Iperf3/iperf3; sourceTree = SOURCE_ROOT; };
 /* End PBXFileReference section */
 
 /* Begin PBXFileSystemSynchronizedRootGroup section */
@@ -44,6 +60,7 @@
 			children = (
 				A10000000000000000000004 /* MacTern */,
 				A10000000000000000000017 /* libiconv.tbd */,
+				A1000000000000000000001C /* iperf3 */,
 				A10000000000000000000003 /* Products */,
 			);
 			sourceTree = "<group>";
@@ -68,6 +85,7 @@
 				A10000000000000000000009 /* Resources */,
 				A10000000000000000000015 /* Embed X11 Runtime */,
 				A1000000000000000000001B /* Embed Remote Shell Runtime */,
+				A1000000000000000000001E /* Embed iperf3 */,
 			);
 			buildRules = (
 			);

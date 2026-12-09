@@ -25,20 +25,8 @@ enum SystemTool: String, CaseIterable, Identifiable {
 
     var unavailableMessage: String? {
         switch self {
-        case .processes, .services: nil
+        case .processes, .services, .journal: nil
         case .containers: String(localized: "Docker and Podman are unavailable on this host.")
-        case .journal: String(localized: "journalctl is unavailable on this host.")
-        }
-    }
-
-    var command: String? {
-        switch self {
-        case .processes, .services, .containers: nil
-        case .journal:
-            #"""
-            if ! command -v journalctl >/dev/null 2>&1; then exit 64; fi
-            LC_ALL=C journalctl -n 150 --no-pager
-            """#
         }
     }
 }

@@ -84,6 +84,10 @@ struct ContainerTarget: Equatable {
         imagesCommand(danglingOnly: false)
     }
 
+    var networksCommand: String {
+        inventoryCommand(["network", "ls", "--no-trunc"], fields: ["ID", "Name", "Driver", "Internal"])
+    }
+
     func imagesCommand(danglingOnly: Bool) -> String {
         let filters = danglingOnly ? ["--filter", "dangling=true"] : []
         return inventoryCommand(["images", "--no-trunc"] + filters,

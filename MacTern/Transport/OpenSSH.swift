@@ -562,11 +562,11 @@ enum CommandRunner {
         case file(URL, offset: UInt64 = 0)
     }
 
-    static func run(_ executable: String, arguments: [String], timeout: TimeInterval = 20,
+    static func run(_ executable: String, arguments: [String], timeout: TimeInterval? = 20,
                     outputLimit: Int? = 1_048_576, sshInvocation: SSHInvocation? = nil,
                     stderrLine: (@Sendable (String) -> Void)? = nil, stderrFile: URL? = nil,
                     input: Input? = nil, outputFile: URL? = nil, outputOffset: UInt64 = 0,
-                    stdoutTailLimit: Int? = nil) async throws -> CommandOutput {
+                    stdoutTailLimit: Int? = nil, stdoutLine: (@Sendable (String) -> Void)? = nil) async throws -> CommandOutput {
         let job = CommandJob()
         return try await withTaskCancellationHandler {
             try await withCheckedThrowingContinuation { continuation in
@@ -576,7 +576,7 @@ enum CommandRunner {
                                                                   outputLimit: outputLimit, sshInvocation: sshInvocation,
                                                                   stderrLine: stderrLine, stderrFile: stderrFile,
                                                                   input: input, outputFile: outputFile, outputOffset: outputOffset,
-                                                                  stdoutTailLimit: stdoutTailLimit))
+                                                                  stdoutTailLimit: stdoutTailLimit, stdoutLine: stdoutLine))
                     } catch {
                         continuation.resume(throwing: error)
                     }
@@ -600,10 +600,10 @@ private final class CommandJob: @unchecked Sendable {
         }
     }
 
-    func run(_ executable: String, arguments: [String], timeout: TimeInterval, outputLimit: Int?,
+    func run(_ executable: String, arguments: [String], timeout: TimeInterval?, outputLimit: Int?,
              sshInvocation: SSHInvocation?, stderrLine: (@Sendable (String) -> Void)?, stderrFile: URL?,
              input: CommandRunner.Input?, outputFile: URL?, outputOffset: UInt64,
-             stdoutTailLimit: Int?) throws -> CommandOutput {
+             stdoutTailLimit: Int?, stdoutLine: (@Sendable (String) -> Void)?) throws -> CommandOutput {
         let child = Process()
         let output = Pipe()
         let errors = Pipe()
@@ -655,7 +655,8 @@ private final class CommandJob: @unchecked Sendable {
         }
         defer { lock.withLock { process = nil } }
 
-        let stdout = PipeCapture(output.fileHandleForReading, limit: outputLimit, tailLimit: stdoutTailLimit)
+        let stdout = PipeCapture(output.fileHandleForReading, limit: stdoutTailLimit == nil ? outputLimit : nil,
+                                 line: stdoutLine, tailLimit: stdoutTailLimit)
         let stderr = PipeCapture(errorReader, limit: outputLimit, line: stderrLine)
         let readers = DispatchGroup()
         if outputFile == nil {
@@ -671,7 +672,7 @@ private final class CommandJob: @unchecked Sendable {
             }
         }
         let timeoutTask = DispatchWorkItem { [weak self] in self?.stop() }
-        DispatchQueue.global().asyncAfter(deadline: .now() + timeout, execute: timeoutTask)
+        if let timeout { DispatchQueue.global().asyncAfter(deadline: .now() + timeout, execute: timeoutTask) }
         child.waitUntilExit()
         finished?.signal()
         timeoutTask.cancel()
