@@ -4,6 +4,44 @@ import Foundation
 struct SFTPClient: RemoteFileClient {
     let host: HostProfile
     let ssh: OpenSSH
+    var allowsShellFallback = true
+
+    func rename(_ file: RemoteFile, to name: String, in directory: String) async throws {
+        guard RemoteDirectory.acceptsName(name, in: directory),
+              file.path.utf8.elementsEqual(RemoteDirectory.itemPath(file.name, in: directory).utf8) else {
+            throw RemoteFileFailure.invalidName
+        }
+        let destination = RemoteDirectory.itemPath(name, in: directory)
+        try await perform { try $0.rename(file.path, to: destination) }
+    }
+
+    func delete(_ files: [RemoteFile], in directory: String) async throws -> (removed: Set<String>, errors: [Error]) {
+        try await perform { session in
+            var removed: Set<String> = []
+            var errors: [Error] = []
+            for file in files {
+                guard file.path.utf8.elementsEqual(RemoteDirectory.itemPath(file.name, in: directory).utf8) else {
+                    throw RemoteFileFailure.invalidName
+                }
+                do {
+                    try session.delete(file.path)
+                    removed.insert(file.id)
+                } catch let status as SFTPStatus where status.code == 3 {
+                    errors.append(RemoteFileFailure.permissionDenied(status.localizedDescription))
+                } catch is CancellationError {
+                    throw CancellationError()
+                } catch {
+                    errors.append(error)
+                }
+            }
+            return (removed, errors)
+        }
+    }
+
+    func checkAvailability() async throws {
+        // Negotiation is independent of access to any particular remote directory.
+        try await perform { _ in () }
+    }
 
     func list(_ path: String) async throws -> RemoteDirectory {
         try await perform(interruptPendingRequests: true) { try $0.list(path) }
@@ -18,7 +56,7 @@ struct SFTPClient: RemoteFileClient {
     }
 
     func create(_ kind: RemoteCreationKind, named name: String, in directory: String) async throws {
-        guard RemoteFileShell.isValidName(name) else { throw RemoteFileFailure.invalidName }
+        guard RemoteDirectory.acceptsName(name, in: directory) else { throw RemoteFileFailure.invalidName }
         let path = RemoteDirectory.itemPath(name, in: directory)
         try await perform { try $0.create(kind, at: path) }
     }
@@ -46,6 +84,9 @@ struct SFTPClient: RemoteFileClient {
 
     func replaceContents(of remote: RemoteFile, from local: URL) async throws {
         if try await perform({ try $0.replaceContents(of: remote.path, from: local) }) { return }
+        guard allowsShellFallback else {
+            throw MacTernError(message: String(localized: "This SFTP server cannot safely replace the existing file."))
+        }
         try await RemoteFileShell(host: host, ssh: ssh).replaceContents(of: remote, from: local)
     }
 
@@ -164,6 +205,24 @@ private final class SFTPSession {
         try? output.fileHandleForReading.close()
         if child.isRunning { _ = Darwin.kill(child.processIdentifier, SIGKILL) }
         child.waitUntilExit()
+    }
+
+    func rename(_ source: String, to destination: String) throws {
+        do {
+            try request(.rename, payload: { $0.add(source); $0.add(destination) }, expecting: .status)
+        } catch let status as SFTPStatus where status.code == 4 || status.code == 11 {
+            if (try? transferEntry(destination)) != nil { throw RemoteFileFailure.destinationExists }
+            throw status
+        }
+    }
+
+    func delete(_ path: String) throws {
+        guard let entry = try transferEntry(path) else { return }
+        if entry.kind == .directory {
+            try removeTransferDirectory(path)
+        } else {
+            try request(.remove, payload: { $0.add(path) }, expecting: .status)
+        }
     }
 
     private func canonicalPath(_ path: String) throws -> String {
@@ -746,7 +805,11 @@ private extension SFTPSession {
     }
 
     func removeTransferDirectory(_ path: String) throws {
-        for child in try list(path, lookupOwners: false).files {
+        let directory = try list(path, lookupOwners: false)
+        guard directory.path.utf8.elementsEqual(path.utf8) else {
+            throw RemoteFileFailure.invalidName
+        }
+        for child in directory.files {
             if child.kind == .directory { try removeTransferDirectory(child.path) }
             else { try request(.remove, payload: { $0.add(child.path) }, expecting: .status) }
         }

@@ -11,9 +11,11 @@ final class ContainerWorkspaceModel {
     }
 
     let host: HostProfile
+    let platform: SSHPlatform
     @ObservationIgnored private let ssh: OpenSSH
     @ObservationIgnored private let defaults: UserDefaults
     private var endpoints: [String: String]
+    private var reachableEngines: Set<ContainerEngine>
     private(set) var preferredEngine: ContainerEngine?
     private(set) var installedEngines: [ContainerEngine]?
     private(set) var version: String?
@@ -30,17 +32,24 @@ final class ContainerWorkspaceModel {
     var operationResult: OperationResult?
     @ObservationIgnored private var refreshGeneration = UUID()
 
-    init(host: HostProfile, ssh: OpenSSH, defaults: UserDefaults = .standard) {
+    init(host: HostProfile, ssh: OpenSSH, platform: SSHPlatform, reachableEngines: Set<ContainerEngine>,
+         defaults: UserDefaults = .standard) {
         self.host = host
         self.ssh = ssh
+        self.platform = platform
+        self.reachableEngines = reachableEngines
         self.defaults = defaults
         let key = Self.settingsKey(for: host.id)
         preferredEngine = defaults.string(forKey: key + ".engine").flatMap(ContainerEngine.init(rawValue:))
-        endpoints = defaults.dictionary(forKey: key + ".endpoints") as? [String: String] ?? [:]
+        endpoints = Self.savedEndpoints(for: host.id, defaults: defaults)
     }
 
     private static func settingsKey(for id: HostProfile.ID) -> String {
         "containerWorkspace.v1.\(id.uuidString)"
+    }
+
+    static func savedEndpoints(for id: HostProfile.ID, defaults: UserDefaults = .standard) -> [String: String] {
+        defaults.dictionary(forKey: settingsKey(for: id) + ".endpoints") as? [String: String] ?? [:]
     }
 
     static func removeSettings(for id: HostProfile.ID, defaults: UserDefaults = .standard) {
@@ -49,8 +58,10 @@ final class ContainerWorkspaceModel {
         defaults.removeObject(forKey: key + ".endpoints")
     }
 
-    var engine: ContainerEngine { preferredEngine ?? installedEngines?.first ?? .docker }
-    var target: ContainerTarget { ContainerTarget(engine: engine, endpoint: endpoints[engine.rawValue] ?? "") }
+    var engine: ContainerEngine {
+        preferredEngine ?? ContainerEngine.allCases.first(where: reachableEngines.contains) ?? installedEngines?.first ?? .docker
+    }
+    var target: ContainerTarget { ContainerTarget(engine: engine, endpoint: endpoints[engine.rawValue] ?? "", platform: platform) }
     var canManageNetworks: Bool {
         operation == nil && !isRefreshing && connectionIssue == nil && installedEngines?.contains(engine) == true
     }
@@ -80,6 +91,14 @@ final class ContainerWorkspaceModel {
 
     func requestRefresh() { refreshID = UUID() }
 
+    func updateReachableEngines(_ engines: Set<ContainerEngine>) {
+        guard reachableEngines != engines else { return }
+        let oldTarget = target
+        reachableEngines = engines
+        if target != oldTarget { clearInventory() }
+        requestRefresh()
+    }
+
     private func clearInventory() {
         version = nil
         containers = nil
@@ -101,7 +120,7 @@ final class ContainerWorkspaceModel {
 
         let installed: [ContainerEngine]
         do {
-            let output = try await ssh.run(ContainerEngine.detectionCommand, on: host)
+            let output = try await ssh.run(ContainerEngine.detectionCommand(for: platform), on: host)
             guard !Task.isCancelled, generation == refreshGeneration else { return }
             installed = output.split(whereSeparator: \.isNewline).compactMap { ContainerEngine(rawValue: String($0)) }
         } catch {

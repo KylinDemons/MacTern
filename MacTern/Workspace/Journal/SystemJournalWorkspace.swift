@@ -186,6 +186,7 @@ struct SystemJournalWorkspace: View {
                 Spacer()
                 Button("Apply") { selectSource(sourceInput) }
                     .buttonStyle(.borderedProminent)
+                    .appAccentTint()
             }
         }
         .padding(14)
@@ -396,6 +397,7 @@ struct SystemJournalWorkspace: View {
 }
 
 private struct JournalEntryRow: View {
+    @Environment(\.appAccentColor) private var accentColor
     let entry: JournalEntry
     let compact: Bool
     let open: () -> Void
@@ -455,7 +457,7 @@ private struct JournalEntryRow: View {
             }
             .padding(.horizontal, 14)
             .padding(.vertical, 8)
-            .background(hovered ? Color.accentColor.opacity(0.08) : .clear)
+            .background(hovered ? accentColor.opacity(0.08) : .clear)
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)

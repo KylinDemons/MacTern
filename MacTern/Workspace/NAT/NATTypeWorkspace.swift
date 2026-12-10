@@ -85,6 +85,7 @@ struct NATTypeWorkspace: View {
                         Text("Start Test").frame(minWidth: 104)
                     }
                     .buttonStyle(.borderedProminent)
+                    .appAccentTint()
                     .keyboardShortcut(.defaultAction)
                 }
             }
@@ -128,7 +129,7 @@ struct NATTypeWorkspace: View {
             } icon: {
                 Image(systemName: section.icon)
                     .font(.system(size: 56))
-                    .foregroundStyle(Color.accentColor)
+                    .foregroundStyle(.appAccent)
             }
         } description: {
             Text("Test IPv4 UDP mapping and filtering with a STUN server.")
@@ -141,7 +142,7 @@ struct NATTypeWorkspace: View {
                 if let type = result.type {
                     Text(type.title)
                         .font(.title2.weight(.semibold))
-                        .foregroundStyle(Color.accentColor)
+                        .foregroundStyle(.appAccent)
                         .textSelection(.enabled)
                     Divider()
                     let platforms = platformEstimates(type)

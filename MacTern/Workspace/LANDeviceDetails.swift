@@ -73,6 +73,7 @@ struct LANDeviceDetails: View {
                     saveName(customName)
                     dismiss()
                 }
+                .appAccentTint()
                 .keyboardShortcut(.defaultAction)
             }
             .padding(18)
@@ -326,6 +327,7 @@ struct LANDeviceDetails: View {
                         notice = error.localizedDescription
                     }
                 }
+                .appAccentTint()
                 .keyboardShortcut(.defaultAction)
                 .disabled(LANDeviceDiscovery.validMAC(macForWake) == nil)
             }
@@ -348,6 +350,7 @@ struct LANDeviceDetails: View {
                     updateInfo(info)
                     showsMACEditor = false
                 }
+                .appAccentTint()
                 .keyboardShortcut(.defaultAction)
                 .disabled(LANDeviceDiscovery.validMAC(manualMAC) == nil)
             }
@@ -381,6 +384,7 @@ struct LANDeviceDetails: View {
                         }
                     }
                 }
+                .appAccentTint()
                 .keyboardShortcut(.defaultAction)
                 .disabled(community.isEmpty || community.utf8.count > 64)
             }

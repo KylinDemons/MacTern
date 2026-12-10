@@ -62,10 +62,12 @@ struct SettingsView: View {
             List(selection: $pane) {
                 ForEach(Pane.allCases) { page in
                     Label(page.title, systemImage: page.icon)
+                        .sidebarRowAccent(preferences.accentColor.tint, selected: pane == page)
                         .tag(page)
                 }
             }
             .listStyle(.sidebar)
+            .sidebarSelectionAppearance(preferences.accentColor.tint)
             .navigationSplitViewColumnWidth(min: 140, ideal: 164, max: settingsSidebarMaximumWidth)
             .toolbar(removing: .sidebarToggle)
             .background { SettingsWindowConfiguration(windowReference: windowReference) }
@@ -77,6 +79,17 @@ struct SettingsView: View {
                 case .appearance:
                     Section {
                         AppearancePicker(selection: $preferences.appearance)
+                    }
+                    Section {
+                        AccentColorPicker(selection: $preferences.accentColor)
+                    } header: {
+                        HStack {
+                            Text("Accent Color")
+                            Spacer()
+                            Text(preferences.accentColor.title)
+                                .font(.callout)
+                                .foregroundStyle(.secondary)
+                        }
                     }
                 case .terminal:
                     TerminalSettings(preferences: preferences)

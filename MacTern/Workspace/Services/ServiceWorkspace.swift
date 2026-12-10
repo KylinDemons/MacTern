@@ -1,6 +1,7 @@
 import SwiftUI
 
 struct ServiceWorkspace: View {
+    @Environment(\.appAccentColor) private var accentColor
     private enum Filter: CaseIterable {
         case failed, active, inactive, disabled
 
@@ -224,7 +225,7 @@ struct ServiceWorkspace: View {
         HStack(spacing: 8) {
             ForEach(Array(zip(Filter.allCases, counts)), id: \.0) { option, count in
                 let selected = filter == option
-                let tint: Color = option == .failed ? .red : .accentColor
+                let tint: Color = option == .failed ? .red : accentColor
                 Button {
                     filter = selected ? nil : option
                 } label: {
@@ -368,8 +369,7 @@ struct ServiceWorkspace: View {
                 Button { request(action, for: unit.id) } label: {
                     Label(action.title, systemImage: action.symbol)
                 }
-                .workspaceButtonStyle(prominent: action != .stop)
-                .tint(action == .stop ? .red : .accentColor)
+                .workspaceButtonStyle(prominent: action != .stop, regularTint: action == .stop ? .red : nil)
                 .disabled(operation != nil || isRefreshing)
             }
         } openJournal: {

@@ -1,6 +1,7 @@
 import SwiftUI
 
 struct AppearancePicker: View {
+    @Environment(\.appAccentColor) private var accentColor
     @Binding var selection: AppAppearance
 
     var body: some View {
@@ -15,7 +16,7 @@ struct AppearancePicker: View {
                             .padding(3)
                             .overlay {
                                 RoundedRectangle(cornerRadius: 11)
-                                    .strokeBorder(selected ? Color.accentColor : .clear, lineWidth: 2)
+                                    .strokeBorder(selected ? accentColor : .clear, lineWidth: 2)
                             }
                             .accessibilityHidden(true)
                         Text(appearance.title)
@@ -30,6 +31,47 @@ struct AppearancePicker: View {
         }
         .accessibilityElement(children: .contain)
         .accessibilityLabel("Appearance")
+    }
+}
+
+struct AccentColorPicker: View {
+    @Binding var selection: AppAccentColor
+
+    var body: some View {
+        HStack(spacing: 7) {
+            ForEach(AppAccentColor.allCases) { color in
+                let selected = selection == color
+                Button {
+                    selection = color
+                } label: {
+                    swatch(for: color)
+                        .frame(width: 20, height: 20)
+                        .padding(3)
+                        .overlay {
+                            Circle().strokeBorder(selected ? Color.primary : .clear, lineWidth: 1.5)
+                        }
+                        .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+                .help(Text(color.title))
+                .accessibilityLabel(Text(color.title))
+                .accessibilityAddTraits(selected ? .isSelected : [])
+            }
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .accessibilityElement(children: .contain)
+        .accessibilityLabel("Accent Color")
+    }
+
+    @ViewBuilder private func swatch(for color: AppAccentColor) -> some View {
+        if let tint = color.tint {
+            Circle().fill(tint)
+        } else {
+            Circle().fill(AngularGradient(
+                colors: [.purple, .pink, .red, .orange, .yellow, .green, .cyan, .blue, .purple],
+                center: .center, startAngle: .degrees(-90), endAngle: .degrees(270)
+            ))
+        }
     }
 }
 
@@ -77,7 +119,7 @@ private struct AppearanceThumbnail: View {
 
             HStack(spacing: 0) {
                 VStack(alignment: .leading, spacing: 4) {
-                    Capsule().fill(Color.accentColor.opacity(0.6)).frame(height: 5)
+                    Capsule().fill(.appAccent.opacity(0.6)).frame(height: 5)
                     Capsule().fill(ink.opacity(0.22)).frame(height: 3)
                     Spacer(minLength: 0)
                 }
@@ -86,7 +128,7 @@ private struct AppearanceThumbnail: View {
                 .background(ink.opacity(0.06))
 
                 VStack(alignment: .leading, spacing: 5) {
-                    Capsule().fill(Color.accentColor).frame(width: 24, height: 4)
+                    Capsule().fill(.appAccent).frame(width: 24, height: 4)
                     Capsule().fill(ink.opacity(0.3)).frame(maxWidth: 44).frame(height: 3)
                     Capsule().fill(ink.opacity(0.16)).frame(maxWidth: 34).frame(height: 3)
                     Spacer(minLength: 0)

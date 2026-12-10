@@ -63,6 +63,7 @@ final class RemoteTextEditorWindow: NSObject, NSWindowDelegate {
     private var closed = false
 
     var needsQuitConfirmation: Bool { !closed && (isModified || handlingAction) }
+    var appAccentColor: AppAccentColor { workspace?.appAccentColor ?? .system }
 
     init(file: RemoteFile, host: HostProfile, workspace: WorkspaceModel, cache: RemoteTextFileCache, document: RemoteTextFile,
          replace: @escaping (URL) async throws -> Void, didSave: @escaping () -> Void, didClose: @escaping () -> Void) {
@@ -247,7 +248,10 @@ final class RemoteTextEditorWindow: NSObject, NSWindowDelegate {
             return connection.isConnected
         }
         connection.connect(using: workspace, refresh: false)
-        let progress = NSHostingController(rootView: SSHConnectionDetails(connection: connection, dismissOnSuccess: false))
+        let progress = NSHostingController(rootView:
+            SSHConnectionDetails(connection: connection, dismissOnSuccess: false)
+                .appAccentColor(workspace.appAccentColor)
+        )
         let sheet = NSWindow(contentViewController: progress)
         sheet.styleMask = [.titled]
         return await withCheckedContinuation { continuation in
@@ -387,6 +391,7 @@ private struct RemoteTextEditorView: View {
             CodeTextView(editor: editor)
         }
         .background(Color(nsColor: .windowBackgroundColor))
+        .appAccentColor(editor.appAccentColor)
     }
 
     private func saveButton(_ title: LocalizedStringKey, icon: String, action: @escaping () -> Void) -> some View {

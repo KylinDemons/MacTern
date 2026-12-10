@@ -76,7 +76,7 @@ struct SSHAlgorithmPicker: View {
                     Label {
                         Text(verbatim: name)
                     } icon: {
-                        Image(systemName: "checkmark.square.fill").foregroundStyle(Color.accentColor)
+                        Image(systemName: "checkmark.square.fill").foregroundStyle(.appAccent)
                     }
                     .accessibilityAddTraits(.isSelected)
                 }

@@ -24,7 +24,7 @@ enum WorkspaceSection: Hashable, Identifiable {
         case .macAddressAnalyzer: String(localized: "MAC Address Analysis")
         case .fileChecksum: String(localized: "File Checksum")
         case .dockerCompose: String(localized: "Docker Compose Converter")
-        case .system(let tool): tool.title
+        case .system(let tool): tool.title(for: .unknown)
         }
     }
 
@@ -124,6 +124,8 @@ final class WorkspaceModel {
         store.profiles.first(where: { $0.id == selectedHostID })?.resolvingJumpProfiles(in: store.profiles) ?? .local
     }
 
+    var appAccentColor: AppAccentColor { preferences.accentColor }
+
     func start() {
         guard !started else { return }
         started = true
@@ -134,7 +136,7 @@ final class WorkspaceModel {
         guard let host = id == HostProfile.local.id ? .local : store.profiles.first(where: { $0.id == id }) else {
             return
         }
-        guard WorkspaceSection.available(for: host.kind).contains(section) else { return }
+        guard sections(for: host).contains(section) else { return }
         selectedHostID = id
         self.section = section
         if section == .terminal, primary(for: host) == nil {
@@ -143,6 +145,16 @@ final class WorkspaceModel {
                 openTerminal(for: selected)
             }
         }
+    }
+
+    func sections(for profile: HostProfile) -> [WorkspaceSection] {
+        let sections = WorkspaceSection.available(for: profile.kind)
+        guard profile.kind == .ssh else { return sections }
+        let host = profile.resolvingJumpProfiles(in: store.profiles)
+        guard let capabilities = sshConnection(for: host).capabilities else {
+            return [.overview, .terminal, .files]
+        }
+        return sections.filter { capabilities.supports($0, fileProtocol: host.sshFileProtocol) }
     }
 
     func showUtility(_ section: WorkspaceSection) {
@@ -588,9 +600,10 @@ final class WorkspaceModel {
         return history
     }
 
-    func containerWorkspace(for host: HostProfile) -> ContainerWorkspaceModel {
-        if let model = containerWorkspaces[host.id], model.host == host { return model }
-        let model = ContainerWorkspaceModel(host: host, ssh: ssh)
+    func containerWorkspace(for host: HostProfile, capabilities: SSHHostCapabilities) -> ContainerWorkspaceModel {
+        if let model = containerWorkspaces[host.id], model.host == host, model.platform == capabilities.platform { return model }
+        let model = ContainerWorkspaceModel(host: host, ssh: ssh, platform: capabilities.platform,
+                                            reachableEngines: capabilities.reachableContainerEngines)
         containerWorkspaces[host.id] = model
         return model
     }

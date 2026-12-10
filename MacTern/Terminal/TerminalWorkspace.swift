@@ -1,6 +1,7 @@
 import SwiftUI
 
 struct TerminalWorkspace: View {
+    @Environment(\.appAccentColor) private var accentColor
     let workspace: WorkspaceModel
     let host: HostProfile
     let close: (TerminalSession) -> Void
@@ -120,7 +121,7 @@ struct TerminalWorkspace: View {
         .padding(.trailing, 4)
         .frame(height: 28)
         .fixedSize(horizontal: true, vertical: false)
-        .workspaceControlSurface(tint: active ? Color.accentColor.opacity(0.2) : nil, interactive: true)
+        .workspaceControlSurface(tint: active ? accentColor.opacity(0.2) : nil, interactive: true)
     }
 }
 

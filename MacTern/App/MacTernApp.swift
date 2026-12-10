@@ -32,6 +32,7 @@ struct MacTernApp: App {
         Window("MacTern", id: "main") {
             WorkspaceView(workspace: workspace, preferences: preferences, sidebarVisibility: $sidebarVisibility,
                           onClose: mainWindowDidClose)
+                .appAccentColor(preferences.accentColor)
                 .frame(minWidth: 760, minHeight: 510)
                 .onAppear(perform: preferences.applyAppearance)
                 .onReceive(NotificationCenter.default.publisher(for: NSApplication.willTerminateNotification)) { _ in
@@ -57,6 +58,7 @@ struct MacTernApp: App {
 
         Settings {
             SettingsView(preferences: preferences, workspace: workspace, windowReference: settingsWindow)
+                .appAccentColor(preferences.accentColor)
         }
         .defaultSize(width: 620, height: 580)
         .windowResizability(.contentMinSize)

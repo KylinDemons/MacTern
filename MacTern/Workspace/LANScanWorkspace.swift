@@ -109,6 +109,7 @@ struct LANScanWorkspace: View {
             } else {
                 Button("Scan", action: startScan)
                     .buttonStyle(.borderedProminent)
+                    .appAccentTint()
                     .keyboardShortcut(.defaultAction)
                     .disabled(selectedInterface == nil)
             }

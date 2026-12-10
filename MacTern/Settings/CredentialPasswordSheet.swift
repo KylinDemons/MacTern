@@ -83,6 +83,7 @@ struct CredentialPasswordSheet: View {
                     .keyboardShortcut(.cancelAction)
                     .disabled(working)
                 Button(action: submit) { Text(purpose.buttonTitle) }
+                    .appAccentTint()
                     .keyboardShortcut(.defaultAction)
                     .disabled(!canSubmit)
             }

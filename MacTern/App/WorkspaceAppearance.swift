@@ -37,8 +37,8 @@ extension View {
         modifier(WorkspaceControlSurface(tint: tint, interactive: interactive))
     }
 
-    func workspaceButtonStyle(prominent: Bool = false) -> some View {
-        modifier(WorkspaceButtonStyle(prominent: prominent))
+    func workspaceButtonStyle(prominent: Bool = false, regularTint: Color? = nil) -> some View {
+        modifier(WorkspaceButtonStyle(prominent: prominent, regularTint: regularTint))
     }
 
     func workspaceCard(liquidGlass: Bool = false) -> some View {
@@ -94,14 +94,15 @@ private struct WorkspaceControlSurface: ViewModifier {
 private struct WorkspaceButtonStyle: ViewModifier {
     @Environment(\.usesWorkspaceLiquidGlass) private var usesLiquidGlass
     let prominent: Bool
+    let regularTint: Color?
 
     func body(content: Content) -> some View {
         #if compiler(>=6.2)
         if #available(macOS 26.0, *), usesLiquidGlass {
             if prominent {
-                content.buttonStyle(.glassProminent)
+                content.buttonStyle(.glassProminent).appAccentTint()
             } else {
-                content.buttonStyle(.glass)
+                content.buttonStyle(.glass).tint(regularTint)
             }
         } else {
             classicButton(content)
@@ -114,9 +115,9 @@ private struct WorkspaceButtonStyle: ViewModifier {
     @ViewBuilder
     private func classicButton(_ content: Content) -> some View {
         if prominent {
-            content.buttonStyle(.borderedProminent)
+            content.buttonStyle(.borderedProminent).appAccentTint()
         } else {
-            content.buttonStyle(.bordered)
+            content.buttonStyle(.bordered).tint(regularTint)
         }
     }
 }

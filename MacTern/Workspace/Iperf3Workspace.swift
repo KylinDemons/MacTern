@@ -180,6 +180,7 @@ struct Iperf3Workspace: View {
                         .frame(minWidth: 104)
                 }
                 .buttonStyle(.borderedProminent)
+                .appAccentTint()
                 .keyboardShortcut(.defaultAction)
                 .disabled(mode == .client && host.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
             }
@@ -216,7 +217,7 @@ struct Iperf3Workspace: View {
             } icon: {
                 Image(systemName: mode == .client ? WorkspaceSection.iperf3.icon : "dot.radiowaves.left.and.right")
                     .font(.system(size: 56))
-                    .foregroundStyle(Color.accentColor)
+                    .foregroundStyle(.appAccent)
             }
         } description: {
             if mode == .client {

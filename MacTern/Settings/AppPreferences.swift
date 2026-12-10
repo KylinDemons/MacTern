@@ -102,6 +102,7 @@ struct TerminalThemePreferences: Codable, Equatable {
 final class AppPreferences {
     private static let languageKey = "AppleLanguages"
     private static let appearanceKey = "appAppearance.v1"
+    private static let accentColorKey = "appAccentColor.v1"
     private static let fileIconStyleKey = "fileIconStyle.v1"
     private static let remembersLastFilePathKey = "remembersLastFilePath.v1"
     private static let lastFilePathsKey = "lastFilePaths.v1"
@@ -138,6 +139,13 @@ final class AppPreferences {
             guard appearance != oldValue else { return }
             defaults.set(appearance.rawValue, forKey: Self.appearanceKey)
             applyAppearance()
+        }
+    }
+
+    var accentColor: AppAccentColor {
+        didSet {
+            guard accentColor != oldValue else { return }
+            defaults.set(accentColor.rawValue, forKey: Self.accentColorKey)
         }
     }
 
@@ -243,6 +251,8 @@ final class AppPreferences {
         language = initialLanguage
         appearance = defaults.string(forKey: Self.appearanceKey)
             .flatMap(AppAppearance.init(rawValue:)) ?? .system
+        accentColor = defaults.string(forKey: Self.accentColorKey)
+            .flatMap(AppAccentColor.init(rawValue:)) ?? .system
         fileIconStyle = defaults.string(forKey: Self.fileIconStyleKey)
             .flatMap(FileIconStyle.init(rawValue:)) ?? .minimal
         remembersLastFilePath = defaults.bool(forKey: Self.remembersLastFilePathKey)

@@ -42,6 +42,7 @@ struct SSHKeyGenerator: View {
                 Spacer()
                 Button("Cancel") { dismiss() }.keyboardShortcut(.cancelAction).disabled(isGenerating)
                 Button("Save Key Pair…", action: chooseDestination)
+                    .appAccentTint()
                     .keyboardShortcut(.defaultAction)
                     .disabled(isGenerating || !validPassphrase || !types.contains(type))
             }

@@ -224,4 +224,16 @@ struct RemoteDirectory: Sendable {
     static func itemPath(_ name: String, in directory: String) -> String {
         directory.hasSuffix("/") ? directory + name : directory + "/" + name
     }
+
+    static func acceptsName(_ name: String, in directory: String, windows: Bool = false) -> Bool {
+        guard RemoteFileShell.isValidName(name) else { return false }
+        let path = directory.hasPrefix("/") ? directory.dropFirst() : directory[...]
+        let prefix = Array(path.utf8.prefix(3))
+        let usesDriveLetter = prefix.count >= 2 && prefix[1] == 58
+            && ((65...90).contains(prefix[0]) || (97...122).contains(prefix[0]))
+            && (prefix.count == 2 || prefix[2] == 47)
+        guard windows || usesDriveLetter else { return true }
+        return name.rangeOfCharacter(from: CharacterSet(charactersIn: #"<>:"\|?*"#)) == nil
+            && !name.hasSuffix(".") && !name.hasSuffix(" ")
+    }
 }

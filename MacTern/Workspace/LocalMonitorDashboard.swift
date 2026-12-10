@@ -5,6 +5,7 @@ struct MonitorDashboard: View {
     enum Source {
         case mac(MacTrafficHistory)
         case linux(coreSamplingID: Binding<UUID?>, showGPUDetails: () -> Void, sensors: LinuxSensorPanels)
+        case ssh
     }
 
     private enum CPUChart {
@@ -67,6 +68,10 @@ struct MonitorDashboard: View {
                     linuxDashboard(wide: geometry.size.width >= 740, coreSamplingID: coreSamplingID,
                                    showGPUDetails: showGPUDetails, sensors: sensors)
                 }
+            }
+        case .ssh:
+            dashboard(maxWidth: 950) {
+                sshDashboard
             }
         }
     }

@@ -39,6 +39,7 @@ struct FileWorkspace: View {
     private let workspace: WorkspaceModel
     private let preferences: AppPreferences
     private let fileProtocol: SSHFileProtocol
+    private let capabilities: SSHHostCapabilities?
     private let client: any RemoteFileClient
     @Environment(\.colorScheme) private var colorScheme
     @Environment(\.usesWorkspaceLiquidGlass) private var usesLiquidGlass
@@ -75,17 +76,26 @@ struct FileWorkspace: View {
     @State private var pendingMove: FileSelection?
     @State private var moveDestination = ""
 
-    init(host: HostProfile, workspace: WorkspaceModel, preferences: AppPreferences) {
+    init(host: HostProfile, workspace: WorkspaceModel, preferences: AppPreferences,
+         capabilities: SSHHostCapabilities?) {
         self.host = host
         self.workspace = workspace
         self.preferences = preferences
+        self.capabilities = capabilities
         let ssh = workspace.ssh
         self.ssh = ssh
-        fileProtocol = host.sshFileProtocol
+        fileProtocol = capabilities?.fileProtocol(preferred: host.sshFileProtocol) ?? host.sshFileProtocol
         switch fileProtocol {
-        case .sftp: client = SFTPClient(host: host, ssh: ssh)
+        case .sftp: client = SFTPClient(host: host, ssh: ssh, allowsShellFallback: capabilities?.supportsUnixFiles == true)
         case .scp: client = SCPClient(host: host, ssh: ssh)
         }
+    }
+
+    private var supportsUnixFiles: Bool { capabilities?.supportsUnixFiles == true }
+    private var supportsArchives: Bool { capabilities?.supportsArchives == true }
+
+    private func acceptsName(_ name: String) -> Bool {
+        RemoteDirectory.acceptsName(name, in: directory?.path ?? "", windows: capabilities?.platform == .windows)
     }
 
     private var access: Access {
@@ -142,7 +152,7 @@ struct FileWorkspace: View {
             operation?.cancel()
         }
         .task {
-            guard isConnected else { return }
+            guard isConnected, supportsUnixFiles else { return }
             let shell = RemoteFileShell(host: host, ssh: ssh)
             while !Task.isCancelled {
                 if await workspace.fileTasks.poll(using: shell), !Task.isCancelled {
@@ -184,7 +194,7 @@ struct FileWorkspace: View {
                 Spacer()
                 creationButtons
                 hiddenFilesToggle
-                administratorToggle
+                if capabilities?.supportsSudo == true { administratorToggle }
             }
             .font(.caption)
             .foregroundStyle(.secondary)
@@ -229,7 +239,7 @@ struct FileWorkspace: View {
             TextField("Name", text: $newItemName)
             Button("Cancel", role: .cancel) {}
             Button("Create") { createItem(kind) }
-                .disabled(!RemoteFileShell.isValidName(newItemName))
+                .disabled(!acceptsName(newItemName))
         }
         .alert("Rename", isPresented: Binding(
             get: { renameFile != nil },
@@ -238,7 +248,7 @@ struct FileWorkspace: View {
             TextField("Name", text: $renameValue)
             Button("Cancel", role: .cancel) {}
             Button("Apply") { rename(file) }
-                .disabled(!RemoteFileShell.isValidName(renameValue))
+                .disabled(!acceptsName(renameValue))
         } message: { file in
             Text(verbatim: file.name)
         }
@@ -280,7 +290,7 @@ struct FileWorkspace: View {
                         .foregroundStyle(.red)
                 }
             } description: {
-                Text("Check whether openssh-sftp-server or a similar package is installed, or switch to SCP.")
+                Text(sftpReadIssue).textSelection(.enabled)
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity)
             .help(sftpReadIssue)
@@ -478,14 +488,20 @@ struct FileWorkspace: View {
                 }
                 .workspaceControlSurface(tint: administratorEnabled ? .red : nil)
 
-                Menu {
-                    Button("Upload…") { chooseUpload() }
-                    Button("Upload Folder as TAR…") { chooseUpload(packing: .tar) }
-                    Button("Upload Folder as TAR.GZ…") { chooseUpload(packing: .gzip) }
-                } label: {
-                    Label("Upload…", systemImage: "arrow.up.document")
-                } primaryAction: {
-                    chooseUpload()
+                Group {
+                    if supportsArchives {
+                        Menu {
+                            Button("Upload…") { chooseUpload() }
+                            Button("Upload Folder as TAR…") { chooseUpload(packing: .tar) }
+                            Button("Upload Folder as TAR.GZ…") { chooseUpload(packing: .gzip) }
+                        } label: {
+                            Label("Upload…", systemImage: "arrow.up.document")
+                        } primaryAction: {
+                            chooseUpload()
+                        }
+                    } else {
+                        Button("Upload…", systemImage: "arrow.up.document") { chooseUpload() }
+                    }
                 }
                     .workspaceButtonStyle()
                     .disabled(directory == nil || sftpReadIssue != nil || operation != nil)
@@ -517,7 +533,7 @@ struct FileWorkspace: View {
             }
             .width(92)
             TableColumn("Permissions") { entry in
-                if let permissions = entry.permissions {
+                if capabilities?.platform != .windows, let permissions = entry.permissions {
                     Text(verbatim: permissions.symbolic)
                         .font(.system(.body, design: .monospaced))
                         .foregroundStyle(.secondary)
@@ -528,7 +544,7 @@ struct FileWorkspace: View {
             }
             .width(min: 82, ideal: 104)
             TableColumn("Owner", sortUsing: RemoteFileSort(column: .owner, order: .reverse)) { entry in
-                if let owner = entry.ownerLabel {
+                if capabilities?.platform != .windows, let owner = entry.ownerLabel {
                     Text(verbatim: owner)
                         .foregroundStyle(.secondary)
                         .lineLimit(1)
@@ -563,9 +579,9 @@ struct FileWorkspace: View {
         }
         .contextMenu(forSelectionType: String.self) { paths in
             if operation == nil {
-                if paths.isEmpty {
+                if paths.isEmpty, supportsUnixFiles {
                     pasteButton(into: directory.path)
-                } else {
+                } else if !paths.isEmpty {
                     itemMenu(FileSelection(files: files.filter { paths.contains($0.id) }), in: directory.path)
                 }
             }
@@ -586,11 +602,13 @@ struct FileWorkspace: View {
                 if item.kind == .directory {
                     Button("Open Folder") { browse(item.path) }
                     Button("Download…") { chooseDownload(item) }
-                    Menu("Download Packed…") {
-                        Button("TAR · Extract After Download") { chooseDownload(item, packing: .tar) }
-                        Button("TAR.GZ · Extract After Download") { chooseDownload(item, packing: .gzip) }
-                        Button("Save as TAR…") { chooseDownload(item, packing: .tar, keepsArchive: true) }
-                        Button("Save as TAR.GZ…") { chooseDownload(item, packing: .gzip, keepsArchive: true) }
+                    if supportsArchives {
+                        Menu("Download Packed…") {
+                            Button("TAR · Extract After Download") { chooseDownload(item, packing: .tar) }
+                            Button("TAR.GZ · Extract After Download") { chooseDownload(item, packing: .gzip) }
+                            Button("Save as TAR…") { chooseDownload(item, packing: .tar, keepsArchive: true) }
+                            Button("Save as TAR.GZ…") { chooseDownload(item, packing: .gzip, keepsArchive: true) }
+                        }
                     }
                 } else if item.kind == .file {
                     Button("Open in Text Editor") { openEditor(item) }
@@ -604,21 +622,23 @@ struct FileWorkspace: View {
             }
             Button("Delete…", role: .destructive) { pendingDelete = selection }
             Divider()
-            Button("Copy") {
-                cutTask = nil
-                clipboard = (selection.files, false)
+            if supportsUnixFiles {
+                Button("Copy") {
+                    cutTask = nil
+                    clipboard = (selection.files, false)
+                }
+                Button("Cut") {
+                    cutTask = nil
+                    clipboard = (selection.files, true)
+                }
+                Button("Move…") {
+                    moveDestination = directoryPath
+                    pendingMove = selection
+                }
+                pasteButton(into: selection.singleFile.flatMap { $0.kind == .directory ? $0.path : nil } ?? directoryPath)
+                Divider()
             }
-            Button("Cut") {
-                cutTask = nil
-                clipboard = (selection.files, true)
-            }
-            Button("Move…") {
-                moveDestination = directoryPath
-                pendingMove = selection
-            }
-            pasteButton(into: selection.singleFile.flatMap { $0.kind == .directory ? $0.path : nil } ?? directoryPath)
-            Divider()
-            if selection.files.allSatisfy({ $0.kind != .other }) {
+            if supportsArchives, selection.files.allSatisfy({ $0.kind != .other }) {
                 Button("Compress…") {
                     archiveRequest = FileArchiveRequest(selection: selection, directory: directoryPath)
                 }
@@ -629,8 +649,10 @@ struct FileWorkspace: View {
                 }
                 Divider()
             }
-            Button("Change Permissions…") { permissionsSelection = selection }
-            Button("Change Owner…") { ownershipSelection = selection }
+            if supportsUnixFiles {
+                Button("Change Permissions…") { permissionsSelection = selection }
+                Button("Change Owner…") { ownershipSelection = selection }
+            }
             Button(selection.singleFile == nil ? "Copy Paths" : "Copy Path") { copyPaths(selection) }
         }
     }
@@ -659,16 +681,20 @@ struct FileWorkspace: View {
 
     private func rename(_ file: RemoteFile) {
         let value = renameValue
-        guard let directory, RemoteFileShell.isValidName(value), value != file.name else { return }
+        guard let directory, acceptsName(value), value != file.name else { return }
         run(String(localized: "Updating remote item…")) { access in
-            try await access.shell.rename(file, to: value, in: directory.path)
+            if supportsUnixFiles {
+                try await access.shell.rename(file, to: value, in: directory.path)
+            } else if let sftp = access.client as? SFTPClient {
+                try await sftp.rename(file, to: value, in: directory.path)
+            }
             try await readDirectory(directory.path, using: access)
         }
     }
 
     private func createItem(_ kind: RemoteCreationKind) {
         let name = newItemName
-        guard isConnected, let directory, sftpReadIssue == nil, RemoteFileShell.isValidName(name) else { return }
+        guard isConnected, let directory, sftpReadIssue == nil, acceptsName(name) else { return }
         run(String(localized: "Creating “\(name)”…")) { access in
             try await access.client.create(kind, named: name, in: directory.path)
             try await readDirectory(directory.path, using: access)
@@ -746,7 +772,12 @@ struct FileWorkspace: View {
             defer {
                 if Task.isCancelled { refreshWhenIdle(directory.path) }
             }
-            let result = try await access.shell.delete(selection.files, in: directory.path)
+            let result: (removed: Set<String>, errors: [Error])
+            if supportsUnixFiles {
+                result = try await access.shell.delete(selection.files, in: directory.path)
+            } else if let sftp = access.client as? SFTPClient {
+                result = try await sftp.delete(selection.files, in: directory.path)
+            } else { return }
             removeFromClipboard(result.removed)
             guard let firstError = result.errors.first else {
                 try await readDirectory(directory.path, using: access)
@@ -871,6 +902,13 @@ struct FileWorkspace: View {
     }
 
     private func browse(_ path: String, fallsBackToHome: Bool = false) {
+        var path = path
+        if capabilities?.platform == .windows {
+            path = path.replacingOccurrences(of: "\\", with: "/")
+            if let colon = path.firstIndex(of: ":"), path.distance(from: path.startIndex, to: colon) == 1 {
+                path = "/" + path
+            }
+        }
         guard !path.isEmpty, !path.contains("\u{0}"), path.utf8.count <= 4096 else {
             issue = String(localized: "Enter a valid remote folder path.")
             return
@@ -927,7 +965,7 @@ struct FileWorkspace: View {
         panel.prompt = String(localized: "Upload")
         guard panel.runModal() == .OK, let file = panel.url else { return }
         do {
-            guard RemoteFileShell.isValidName(file.lastPathComponent), let entry = try FileTransferDisk.metadata(file),
+            guard acceptsName(file.lastPathComponent), let entry = try FileTransferDisk.metadata(file),
                   entry.kind == .file || entry.kind == .directory else {
                 throw FileTransferFailure.unsupportedItem
             }
@@ -1069,7 +1107,7 @@ struct FileWorkspace: View {
                 let permissionDenied = (error as? BatchFailure)?.failures.contains {
                     RemoteFileFailure.isPermissionDenied($0.error)
                 } ?? RemoteFileFailure.isPermissionDenied(error)
-                if !administratorEnabled, permissionDenied {
+                if capabilities?.supportsSudo == true, !administratorEnabled, permissionDenied {
                     message += "\n\n" + String(localized: "Try enabling Administrator Permissions and retrying.")
                 }
                 operationFailure = message

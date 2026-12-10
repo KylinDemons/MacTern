@@ -28,6 +28,8 @@ final class SSHWorkspaceConnection: SSHConnectionProgress {
     private var phase = Phase.configuration
     private var includesHostDetailsPhase = false
     private(set) var details: HostDetails?
+    private(set) var capabilities: SSHHostCapabilities?
+    private(set) var detailsIssue: String?
     private(set) var collectedAt: Date?
     private(set) var uptime: TimeInterval?
     private(set) var swapUsed: UInt64?
@@ -98,11 +100,7 @@ final class SSHWorkspaceConnection: SSHConnectionProgress {
                 if refresh {
                     advance(to: .hostDetails)
                     append(String(localized: "Reading host details…"))
-                    let result = try await HostDetails.decode(workspace.ssh.run(HostDetails.remoteCommand, on: host))
-                    try Task.checkCancellation()
-                    save(result)
-                    uptime = result.uptime
-                    swapUsed = result.swapUsed
+                    try await readHost(using: workspace.ssh)
                 }
                 try Task.checkCancellation()
                 status = .succeeded
@@ -182,21 +180,52 @@ final class SSHWorkspaceConnection: SSHConnectionProgress {
         healthCheck = nil
         cancelBackgroundDetails()
         isConnected = false
+        capabilities = nil
+        detailsIssue = nil
         hasRefreshedDetails = false
         clearLiveDetails()
         display?.stop()
         display = nil
     }
 
-    private func refreshDetailsInBackground(using ssh: OpenSSH) {
+    func refreshDetailsInBackground(using ssh: OpenSSH) {
+        guard isConnected else { return }
         cancelBackgroundDetails()
-        backgroundDetails = Task { [weak self, host] in
-            let result = try? await HostDetails.decode(ssh.run(HostDetails.remoteCommand, on: host))
-            guard !Task.isCancelled, let self else { return }
+        backgroundDetails = Task { [weak self] in
+            guard let self else { return }
+            try? await readHost(using: ssh)
+            guard !Task.isCancelled else { return }
             backgroundDetails = nil
-            // Some accounts allow SFTP or a forced command without a system shell.
-            if let result, isConnected { save(result) }
         }
+    }
+
+    private func readHost(using ssh: OpenSSH) async throws {
+        let target = host
+        let endpoints = ContainerWorkspaceModel.savedEndpoints(for: target.id)
+        async let sftp = try? SFTPClient(host: target, ssh: ssh).checkAvailability()
+        let platform: SSHPlatform
+        do {
+            let result = try await SSHPlatform.readDetails(from: target, ssh: ssh)
+            try Task.checkCancellation()
+            guard isConnected else { return }
+            save(result)
+            uptime = result.uptime
+            swapUsed = result.swapUsed
+            detailsIssue = nil
+            platform = result.remotePlatform
+        } catch {
+            try Task.checkCancellation()
+            guard isConnected else { return }
+            // A forced command or an SFTP-only account may permit login without a system probe.
+            detailsIssue = error.localizedDescription
+            hasRefreshedDetails = false
+            append(error.localizedDescription)
+            platform = .unknown
+        }
+        let detected = try await SSHHostCapabilities.read(from: target, ssh: ssh, platform: platform,
+                                                        hasSFTP: sftp != nil, containerEndpoints: endpoints)
+        try Task.checkCancellation()
+        if isConnected { capabilities = detected }
     }
 
     private func cancelBackgroundDetails() {

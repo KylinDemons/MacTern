@@ -68,6 +68,7 @@ private struct CursorBlinkSettings: View {
                 Button("Restore Defaults") { timing = CursorBlinkTiming() }
                 Spacer()
                 Button("Done") { dismiss() }
+                    .appAccentTint()
                     .keyboardShortcut(.defaultAction)
             }
             .padding([.horizontal, .bottom], 16)

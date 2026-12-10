@@ -11,12 +11,22 @@ struct HostDetails: Codable {
     let logicalCores: Int?
     var remoteKernel: String? = nil
     var linux: LinuxHostDetails? = nil
+    var platformOverview: SSHPlatformOverview? = nil
     var uptime: TimeInterval? = nil
     var swapUsed: UInt64? = nil
 
+    var remotePlatform: SSHPlatform {
+        switch remoteKernel {
+        case "Linux": .linux
+        case "Darwin": .macOS
+        case "Windows": .windows
+        default: .unknown
+        }
+    }
+
     // Uptime and swap usage describe one probe and are excluded from the snapshot.
     private enum CodingKeys: String, CodingKey {
-        case name, system, architecture, processor, logicalCores, remoteKernel, linux
+        case name, system, architecture, processor, logicalCores, remoteKernel, linux, platformOverview
     }
 
     fileprivate static func readLocal() -> Self {
@@ -62,10 +72,7 @@ struct HostDetails: Codable {
         fi
         \#(LinuxHostDetails.remoteProbe)
     elif [ "$kernel" = Darwin ]; then
-        printf 'distribution=%s %s\n' "$(sw_vers -productName)" "$(sw_vers -productVersion)"
-        printf 'processor=%s\n' "$(sysctl -n machdep.cpu.brand_string 2>/dev/null)"
-        boot=$(sysctl -n kern.boottime 2>/dev/null | sed -n 's/.*sec = \([0-9][0-9]*\),.*/\1/p')
-        if [ -n "$boot" ]; then printf 'uptime=%s\n' "$(($(date +%s) - boot))"; fi
+        \#(SSHPlatformOverview.macProbe)
     fi
     cores=$(getconf _NPROCESSORS_ONLN 2>/dev/null) || cores=$(grep -c '^cpu[0-9]' /proc/stat 2>/dev/null)
     printf 'cores=%s\n' "$cores"
@@ -101,6 +108,8 @@ struct HostDetails: Codable {
             logicalCores: cores,
             remoteKernel: kernel,
             linux: kernel == "Linux" ? LinuxHostDetails(fields: fields, records: records) : nil,
+            platformOverview: kernel == "Darwin" || kernel == "Windows"
+                ? SSHPlatformOverview(fields: fields, records: records) : nil,
             uptime: fields["uptime"].flatMap(Double.init).flatMap { $0.isFinite && $0 >= 0 ? $0 : nil },
             swapUsed: fields["swapUsed"].flatMap(UInt64.init)
         )

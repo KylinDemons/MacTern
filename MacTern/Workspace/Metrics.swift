@@ -40,6 +40,8 @@ struct MetricSample: Identifiable {
     let uptime: TimeInterval?
     let linux: LinuxMetricsSample?
     let mac: MacMetricsSample?
+    let download: Double?
+    let upload: Double?
 
     var id: Date { date }
 }
@@ -49,6 +51,7 @@ struct MetricReading {
     let monotonic = ProcessInfo.processInfo.systemUptime
     var cpuTotal: UInt64?
     var cpuIdle: UInt64?
+    var cpuPercent: Double?
     var memoryUsed: UInt64?
     var memoryTotal: UInt64?
     var diskUsed: UInt64?
@@ -56,12 +59,14 @@ struct MetricReading {
     var uptime: TimeInterval?
     var linux: LinuxMetricsReading?
     var mac: MacMetricsReading?
+    var networkCounters: [String: TrafficCounterPair] = [:]
 
     @MainActor func sample(after previous: MetricReading?) -> MetricSample {
         let total = Self.delta(cpuTotal, previous?.cpuTotal)
         let idle = Self.delta(cpuIdle, previous?.cpuIdle)
         let elapsed = previous.map { monotonic - $0.monotonic } ?? 0
-        let cpu = Self.percentage(Self.delta(total, idle), of: total)
+        let cpu = cpuPercent ?? Self.percentage(Self.delta(total, idle), of: total)
+        let network = TrafficCounterPair.difference(networkCounters, from: previous?.networkCounters ?? [:])
         let remoteElapsed: TimeInterval
         if let uptime, let oldUptime = previous?.uptime {
             remoteElapsed = uptime - oldUptime
@@ -74,7 +79,9 @@ struct MetricReading {
                             diskUsed: diskUsed, diskTotal: diskTotal,
                             uptime: uptime,
                             linux: linux?.sample(after: previous?.linux, cpuTicks: total, elapsed: remoteElapsed),
-                            mac: mac.map { macSample($0, previous: previous?.mac, cpuTicks: total, elapsed: elapsed) })
+                            mac: mac.map { macSample($0, previous: previous?.mac, cpuTicks: total, elapsed: elapsed) },
+                            download: elapsed > 0 ? network.map { Double($0.input) / elapsed } : nil,
+                            upload: elapsed > 0 ? network.map { Double($0.output) / elapsed } : nil)
     }
 
     @MainActor
@@ -158,11 +165,12 @@ final class MonitorHistory {
     private var previous: MetricReading?
     @ObservationIgnored private lazy var localCollector = MacMetricsCollector()
 
-    func poll(_ host: HostProfile, using ssh: OpenSSH, interval: Duration, coreSamplingID: UUID? = nil) async {
+    func poll(_ host: HostProfile, using ssh: OpenSSH, interval: Duration,
+              coreSamplingID: UUID? = nil, platform: SSHPlatform = .linux) async {
         let clock = ContinuousClock()
         while !Task.isCancelled {
             let started = clock.now
-            let hasBaseline = await collect(host, using: ssh, coreSamplingID: coreSamplingID)
+            let hasBaseline = await collect(host, using: ssh, coreSamplingID: coreSamplingID, platform: platform)
             let delay: Duration
             let baseline: ContinuousClock.Instant
             if issue != nil {
@@ -184,16 +192,20 @@ final class MonitorHistory {
         }
     }
 
-    private func collect(_ host: HostProfile, using ssh: OpenSSH, coreSamplingID: UUID?) async -> Bool {
+    private func collect(_ host: HostProfile, using ssh: OpenSSH,
+                         coreSamplingID: UUID?, platform: SSHPlatform) async -> Bool {
         do {
             let reading: MetricReading
             if host.kind == .local {
                 reading = await localCollector.read()
-            } else {
+            } else if platform == .linux {
                 reading = try await LinuxMetricsService.read(host, using: ssh, coreSamplingID: coreSamplingID)
+            } else {
+                reading = try await SSHPlatformMetrics.read(host, using: ssh, platform: platform)
             }
             try Task.checkCancellation()
-            if let old = previous, reading.linux?.bootID != old.linux?.bootID {
+            if let old = previous, reading.linux?.bootID != old.linux?.bootID
+                || (reading.uptime ?? .infinity) < (old.uptime ?? 0) {
                 samples.removeAll()
                 previous = nil
             }

@@ -914,6 +914,16 @@
         }
       }
     },
+    "Accent Color" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "强调色"
+          }
+        }
+      }
+    },
     "Accept and Update" : {
       "localizations" : {
         "zh-Hans" : {
@@ -1360,6 +1370,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "外观"
+          }
+        }
+      }
+    },
+    "Application" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "应用程序"
           }
         }
       }
@@ -1845,6 +1865,16 @@
         }
       }
     },
+    "Blue" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "蓝色"
+          }
+        }
+      }
+    },
     "Bold" : {
       "localizations" : {
         "zh-Hans" : {
@@ -2215,6 +2245,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "已扫描 %1$lld / %2$lld 个端口"
+          }
+        }
+      }
+    },
+    "Checking available host features…" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "正在检查主机可用的功能…"
           }
         }
       }
@@ -2977,6 +3017,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "配置闪烁…"
+          }
+        }
+      }
+    },
+    "Configure Container Engine…" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "配置容器引擎…"
           }
         }
       }
@@ -4680,6 +4730,16 @@
         }
       }
     },
+    "Device Model" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "设备型号"
+          }
+        }
+      }
+    },
     "Device Name" : {
       "localizations" : {
         "zh-Hans" : {
@@ -6024,6 +6084,26 @@
         }
       }
     },
+    "Event Log" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "事件日志"
+          }
+        }
+      }
+    },
+    "Event Logs" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "事件日志"
+          }
+        }
+      }
+    },
     "Execute" : {
       "localizations" : {
         "zh-Hans" : {
@@ -6895,6 +6975,26 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "图形会话"
+          }
+        }
+      }
+    },
+    "Graphite" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "石墨色"
+          }
+        }
+      }
+    },
+    "Green" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "绿色"
           }
         }
       }
@@ -9707,6 +9807,16 @@
         }
       }
     },
+    "Network Adapters" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "网络适配器"
+          }
+        }
+      }
+    },
     "Network Address" : {
       "localizations" : {
         "zh-Hans" : {
@@ -10278,6 +10388,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "无响应"
+          }
+        }
+      }
+    },
+    "No Results" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "无结果"
           }
         }
       }
@@ -10861,6 +10981,16 @@
         }
       }
     },
+    "Orange" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "橙色"
+          }
+        }
+      }
+    },
     "Organization listed for the matching IEEE prefix." : {
       "localizations" : {
         "zh-Hans" : {
@@ -11322,6 +11452,16 @@
         }
       }
     },
+    "Pink" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "粉色"
+          }
+        }
+      }
+    },
     "Port" : {
       "localizations" : {
         "zh-Hans" : {
@@ -11735,6 +11875,16 @@
         }
       }
     },
+    "Purple" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "紫色"
+          }
+        }
+      }
+    },
     "Query" : {
       "localizations" : {
         "zh-Hans" : {
@@ -12105,6 +12255,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "只能对文件夹递归修改权限。"
+          }
+        }
+      }
+    },
+    "Red" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "红色"
           }
         }
       }
@@ -13168,6 +13328,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "回滚行数"
+          }
+        }
+      }
+    },
+    "Search" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "搜索"
           }
         }
       }
@@ -14697,6 +14867,26 @@
         }
       }
     },
+    "System Disk" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "系统磁盘"
+          }
+        }
+      }
+    },
+    "System Drive" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "系统盘"
+          }
+        }
+      }
+    },
     "System Integrity Protection" : {
       "localizations" : {
         "zh-Hans" : {
@@ -15177,6 +15367,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "未收到主机对电源操作的确认，请检查操作是否完成。"
+          }
+        }
+      }
+    },
+    "The host did not return monitoring data." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "主机未返回监控数据。"
           }
         }
       }
@@ -15842,6 +16042,16 @@
         }
       }
     },
+    "This feature is unavailable for the current SSH connection." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "当前 SSH 连接无法使用此功能。"
+          }
+        }
+      }
+    },
     "This file does not appear to be text. Open it anyway?" : {
       "localizations" : {
         "zh-Hans" : {
@@ -16028,6 +16238,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "此设置适用于已保存的 SSH 登录密码和远程管理员密码。"
+          }
+        }
+      }
+    },
+    "This SFTP server cannot safely replace the existing file." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "此 SFTP 服务器无法安全地替换现有文件。"
           }
         }
       }
@@ -16616,6 +16836,16 @@
         }
       }
     },
+    "Unified Log" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "统一日志"
+          }
+        }
+      }
+    },
     "Uninterruptible Sleep" : {
       "localizations" : {
         "zh-Hans" : {
@@ -16662,6 +16892,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "全局管理"
+          }
+        }
+      }
+    },
+    "Unix Shell" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Unix Shell"
           }
         }
       }
@@ -17758,6 +17998,16 @@
         }
       }
     },
+    "Windows Command Prompt" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Windows 命令提示符"
+          }
+        }
+      }
+    },
     "Wired" : {
       "localizations" : {
         "zh-Hans" : {
@@ -17854,6 +18104,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "YAML 缩进"
+          }
+        }
+      }
+    },
+    "Yellow" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "黄色"
           }
         }
       }

@@ -203,6 +203,7 @@ struct FileChecksumWorkspace: View {
                         .frame(minWidth: 104)
                     }
                     .buttonStyle(.borderedProminent)
+                    .appAccentTint()
                     .keyboardShortcut(.defaultAction)
                     .disabled(source == nil)
                 }
@@ -221,7 +222,7 @@ struct FileChecksumWorkspace: View {
             } icon: {
                 Image(systemName: section.icon)
                     .font(.system(size: 56))
-                    .foregroundStyle(Color.accentColor)
+                    .foregroundStyle(.appAccent)
             }
         } description: {
             Text("Calculate checksums for a file or for every file in a folder and its subfolders to verify file integrity.")

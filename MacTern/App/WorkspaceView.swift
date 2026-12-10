@@ -48,6 +48,7 @@ struct WorkspaceView: View {
     @State private var isPerformingPowerAction = false
 
     private var host: HostProfile { workspace.host }
+    private var accentTint: Color? { preferences.accentColor.tint }
     private var showsLocalOverview: Bool { host.kind == .local && workspace.section == .overview }
     private var showsUtility: Bool { WorkspaceSection.utilities.contains(workspace.section) }
     private var activeDestination: SidebarDestination {
@@ -173,12 +174,15 @@ struct WorkspaceView: View {
             }
             Section("Utilities") {
                 ForEach(WorkspaceSection.utilities) { section in
+                    let destination = SidebarDestination.utility(section)
                     Label(section.title, systemImage: section.icon)
-                        .tag(SidebarDestination.utility(section))
+                        .sidebarRowAccent(accentTint, selected: destination == activeDestination)
+                        .tag(destination)
                 }
             }
         }
         .listStyle(.sidebar)
+        .sidebarSelectionAppearance(accentTint)
         .onChange(of: activeDestination) { _, destination in
             if case .host(let hostID, _) = destination { expandedHosts.insert(hostID) }
         }
@@ -250,12 +254,21 @@ struct WorkspaceView: View {
     }
 
     private func hostSections(_ profile: HostProfile, indentation: CGFloat = 0) -> some View {
-        let destinations = WorkspaceSection.available(for: profile.kind).map { SidebarDestination.host(profile.id, $0) }
+        let destinations = workspace.sections(for: profile).map { SidebarDestination.host(profile.id, $0) }
+        let platform = profile.kind == .ssh
+            ? workspace.sshConnection(for: profile.resolvingJumpProfiles(in: workspace.store.profiles)).capabilities?.platform
+            : nil
         return ForEach(destinations, id: \.self) { destination in
-            Label(destination.section.title, systemImage: destination.section.icon)
+            Label(sectionTitle(destination.section, platform: platform), systemImage: destination.section.icon)
                 .padding(.leading, indentation)
+                .sidebarRowAccent(accentTint, selected: destination == activeDestination)
                 .tag(destination)
         }
+    }
+
+    private func sectionTitle(_ section: WorkspaceSection, platform: SSHPlatform?) -> String {
+        if case .system(let tool) = section { return tool.title(for: platform ?? .unknown) }
+        return section.title
     }
 
     private func hostLabel(_ profile: HostProfile) -> some View {
@@ -263,6 +276,7 @@ struct WorkspaceView: View {
             Text(profile.name).lineLimit(1)
         } icon: {
             Image(systemName: profile.kind.icon)
+                .foregroundStyle(accentTint ?? .accentColor)
         }
     }
 
@@ -285,9 +299,9 @@ struct WorkspaceView: View {
         HStack(spacing: 12) {
             Image(systemName: host.kind.icon)
                 .font(.system(size: 20, weight: .medium))
-                .foregroundStyle(Color.accentColor)
+                .foregroundStyle(.appAccent)
                 .frame(width: 43, height: 43)
-                .background(Color.accentColor.opacity(0.12), in: RoundedRectangle(cornerRadius: 14))
+                .background(.appAccent.opacity(0.12), in: RoundedRectangle(cornerRadius: 14))
                 .accessibilityHidden(true)
 
             hostIdentity
@@ -339,7 +353,8 @@ struct WorkspaceView: View {
         }
         .help("Power")
         .accessibilityLabel("Power")
-        .disabled(!connection.isConnected || isPerformingPowerAction)
+        .disabled(!connection.isConnected || isPerformingPowerAction
+            || !(connection.capabilities?.platform == .macOS || connection.capabilities?.platform == .linux))
     }
 
     @ViewBuilder
@@ -451,15 +466,28 @@ struct WorkspaceView: View {
     }
 
     @ViewBuilder private var activeWorkspace: some View {
-        if host.kind == .ssh, let description = disconnectedToolDescription,
-           !workspace.sshConnection(for: host).isConnected {
-            ContentUnavailableView {
-                Label(workspace.section.title, systemImage: workspace.section.icon)
-            } description: {
-                Text(description)
-            } actions: {
-                Button("Connect") { workspace.connectSSH(for: host) }
-                    .workspaceButtonStyle(prominent: true)
+        if host.kind == .ssh, workspace.section == .files || disconnectedToolDescription != nil {
+            let connection = workspace.sshConnection(for: host)
+            if !connection.isConnected, let description = disconnectedToolDescription {
+                ContentUnavailableView {
+                    Label(workspace.section.title, systemImage: workspace.section.icon)
+                } description: {
+                    Text(description)
+                } actions: {
+                    Button("Connect") { workspace.connectSSH(for: host) }
+                        .workspaceButtonStyle(prominent: true)
+                }
+            } else if connection.isConnected, let capabilities = connection.capabilities,
+                      !capabilities.supports(workspace.section, fileProtocol: host.sshFileProtocol) {
+                ContentUnavailableView {
+                    Label(sectionTitle(workspace.section, platform: capabilities.platform), systemImage: workspace.section.icon)
+                } description: {
+                    Text("This feature is unavailable for the current SSH connection.")
+                }
+            } else if connection.isConnected, connection.capabilities == nil {
+                ProgressView("Checking available host features…").frame(maxWidth: .infinity, maxHeight: .infinity)
+            } else {
+                selectedWorkspace
             }
         } else {
             selectedWorkspace
@@ -483,8 +511,10 @@ struct WorkspaceView: View {
             TerminalWorkspace(workspace: workspace, host: host, close: requestTerminalClose)
         case .files:
             if host.kind == .ssh {
-                FileWorkspace(host: host, workspace: workspace, preferences: preferences)
-                    .id(workspace.sshConnection(for: host).isConnected)
+                let connection = workspace.sshConnection(for: host)
+                FileWorkspace(host: host, workspace: workspace, preferences: preferences, capabilities: connection.capabilities)
+                    .id(connection.capabilities?.fileProtocol(preferred: host.sshFileProtocol))
+                    .id(connection.capabilities?.supportsUnixFiles)
                     .id(host)
             }
         case .monitor:
@@ -495,8 +525,9 @@ struct WorkspaceView: View {
                         await workspace.localMonitor.poll(.local, using: workspace.ssh,
                                                           interval: localMonitorRefreshInterval.duration)
                     }
-            } else {
-                MonitorWorkspace(host: host, ssh: workspace.ssh, history: workspace.history(for: host))
+            } else if let platform = workspace.sshConnection(for: host).capabilities?.platform {
+                MonitorWorkspace(host: host, ssh: workspace.ssh, history: workspace.history(for: host), platform: platform)
+                    .id(platform)
                     .id(host)
             }
         case .ports:
@@ -520,21 +551,30 @@ struct WorkspaceView: View {
         case .dockerCompose:
             DockerComposeWorkspace()
         case .system(let tool):
-            if host.kind == .ssh {
+            if host.kind == .ssh, let capabilities = workspace.sshConnection(for: host).capabilities {
                 switch tool {
                 case .containers:
-                    ContainerWorkspace(model: workspace.containerWorkspace(for: host)) { title, command in
+                    let model = workspace.containerWorkspace(for: host, capabilities: capabilities)
+                    ContainerWorkspace(model: model) { title, command in
                         workspace.openRemoteProgram(for: host, title: title, command: command)
                     }
+                    .onChange(of: capabilities.reachableContainerEngines, initial: true) { _, engines in
+                        model.updateReachableEngines(engines)
+                    }
                     .id(host)
-                case .processes:
+                case .processes where capabilities.platform != .windows:
                     RemoteProcessWorkspace(host: host, ssh: workspace.ssh)
                         .id(host)
-                case .services:
+                case .services where capabilities.platform == .linux:
                     ServiceWorkspace(manager: ServiceManager(shell: SSHRemoteShell(host: host, ssh: workspace.ssh)))
                         .id(host)
-                case .journal:
+                case .journal where capabilities.platform == .linux:
                     SystemJournalWorkspace(journal: SystemJournal(shell: SSHRemoteShell(host: host, ssh: workspace.ssh)))
+                        .id(host)
+                case .services, .journal, .processes:
+                    SSHSystemOutput(host: host, ssh: workspace.ssh, tool: tool, capabilities: capabilities)
+                        .id(tool)
+                        .id(capabilities.platform)
                         .id(host)
                 }
             }

@@ -1,6 +1,6 @@
 import Foundation
 
-enum ContainerEngine: String, CaseIterable, Identifiable {
+enum ContainerEngine: String, CaseIterable, Identifiable, Sendable {
     case docker, podman
 
     var id: Self { self }
@@ -14,11 +14,33 @@ enum ContainerEngine: String, CaseIterable, Identifiable {
         }
     }
 
-    static let detectionCommand = "/bin/sh -c " + DockerComposeShell.quote("""
+    static let macPath = #"/Applications/Docker.app/Contents/Resources/bin:/opt/homebrew/bin:/usr/local/bin:$PATH"#
+
+    static func detectionCommand(for platform: SSHPlatform) -> String {
+        if platform == .windows {
+            return SSHPlatform.powerShell(windowsEngineLookup + "\n" + #"""
+                foreach ($engine in 'docker','podman') {
+                    if (Find-ContainerEngine $engine) { $engine }
+                }
+                """#)
+        }
+        let path = platform == .macOS ? "export PATH=\"\(macPath)\"\n" : ""
+        return "/bin/sh -c " + DockerComposeShell.quote(path + """
         for engine in docker podman; do
             if command -v "$engine" >/dev/null 2>&1; then printf '%s\\n' "$engine"; fi
         done
         """)
+    }
+
+    fileprivate static let windowsEngineLookup = #"""
+        function Find-ContainerEngine($engine) {
+            $command = Get-Command "$engine.exe" -CommandType Application -ErrorAction SilentlyContinue | Select-Object -First 1
+            if ($command) { return $command.Source }
+            $relative = if ($engine -eq 'docker') { 'Docker\Docker\resources\bin\docker.exe' } else { 'RedHat\Podman\podman.exe' }
+            $candidate = Join-Path $env:ProgramFiles $relative
+            if (Test-Path -LiteralPath $candidate -PathType Leaf) { return $candidate }
+        }
+        """#
 }
 
 enum ContainerLogLines: Int, CaseIterable {
@@ -56,8 +78,10 @@ enum ContainerLogLines: Int, CaseIterable {
 struct ContainerTarget: Equatable {
     let engine: ContainerEngine
     let endpoint: String
+    var platform: SSHPlatform = .linux
 
     func command(_ arguments: [String]) -> String {
+        if platform == .windows { return windowsCommand(arguments) }
         var prefix = [engine.rawValue]
         if !endpoint.isEmpty {
             switch engine {
@@ -65,7 +89,47 @@ struct ContainerTarget: Equatable {
             case .podman: prefix += ["--url", endpoint]
             }
         }
-        return (prefix + arguments).map(DockerComposeShell.quote).joined(separator: " ")
+        let invocation = (prefix + arguments).map(DockerComposeShell.quote).joined(separator: " ")
+        return platform == .macOS ? "PATH=\"\(ContainerEngine.macPath)\" " + invocation : invocation
+    }
+
+    private func windowsCommand(_ arguments: [String]) -> String {
+        let arguments = (engine == .podman && !endpoint.isEmpty ? ["--url", endpoint] : []) + arguments
+        let native = arguments.map(Self.windowsArgument).joined(separator: " ")
+        let native64 = Data(native.utf8).base64EncodedString()
+        let endpoint64 = Data(endpoint.utf8).base64EncodedString()
+        return SSHPlatform.powerShell(ContainerEngine.windowsEngineLookup + "\n" + #"""
+            $ErrorActionPreference = 'Stop'
+            $engine = '\#(engine.rawValue)'
+            $exe = Find-ContainerEngine $engine
+            if (!$exe) { exit 127 }
+            $psi = New-Object System.Diagnostics.ProcessStartInfo
+            $psi.FileName = $exe
+            $psi.UseShellExecute = $false
+            $psi.Arguments = [Text.Encoding]::UTF8.GetString([Convert]::FromBase64String('\#(native64)'))
+            if ($engine -eq 'docker' -and '\#(endpoint64)') {
+                $psi.EnvironmentVariables.Remove('DOCKER_CONTEXT')
+                $psi.EnvironmentVariables['DOCKER_HOST'] = [Text.Encoding]::UTF8.GetString([Convert]::FromBase64String('\#(endpoint64)'))
+            }
+            $process = [Diagnostics.Process]::Start($psi)
+            $process.WaitForExit()
+            exit $process.ExitCode
+            """#)
+    }
+
+    private static func windowsArgument(_ argument: String) -> String {
+        var result = "\""
+        var slashes = 0
+        for character in argument {
+            if character == "\\" {
+                slashes += 1
+                continue
+            }
+            result += String(repeating: "\\", count: character == "\"" ? 2 * slashes + 1 : slashes)
+            result.append(character)
+            slashes = 0
+        }
+        return result + String(repeating: "\\", count: 2 * slashes) + "\""
     }
 
     var versionCommand: String {

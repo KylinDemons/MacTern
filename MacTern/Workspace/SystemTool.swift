@@ -5,12 +5,17 @@ enum SystemTool: String, CaseIterable, Identifiable {
 
     var id: Self { self }
 
-    var title: String {
+    func title(for platform: SSHPlatform) -> String {
         switch self {
         case .processes: String(localized: "Processes")
         case .services: String(localized: "Services")
         case .containers: String(localized: "Containers")
-        case .journal: String(localized: "Journal")
+        case .journal:
+            switch platform {
+            case .macOS: String(localized: "Unified Log")
+            case .windows: String(localized: "Event Logs")
+            case .linux, .unknown: String(localized: "Journal")
+            }
         }
     }
 

@@ -9,6 +9,7 @@ struct MonitorWorkspace: View {
     let host: HostProfile
     let ssh: OpenSSH
     let history: MonitorHistory
+    let platform: SSHPlatform
     @AppStorage("sshMonitorRefreshInterval") private var refreshInterval = MonitorRefreshInterval.fiveSeconds
 
     @State private var showsGPUDetails = false
@@ -16,13 +17,14 @@ struct MonitorWorkspace: View {
 
     var body: some View {
         let configuration = PollingConfiguration(interval: refreshInterval, coreSamplingID: coreSamplingID)
-        MonitorDashboard(history: history,
-                         source: .linux(coreSamplingID: $coreSamplingID, showGPUDetails: { showsGPUDetails = true },
-                                        sensors: LinuxSensorPanels(host: host, ssh: ssh, history: history, interval: refreshInterval)),
-                         refreshInterval: $refreshInterval)
+        let source: MonitorDashboard.Source = platform == .linux
+            ? .linux(coreSamplingID: $coreSamplingID, showGPUDetails: { showsGPUDetails = true },
+                     sensors: LinuxSensorPanels(host: host, ssh: ssh, history: history, interval: refreshInterval))
+            : .ssh
+        MonitorDashboard(history: history, source: source, refreshInterval: $refreshInterval)
             .task(id: configuration) {
                 await history.poll(host, using: ssh, interval: configuration.interval.duration,
-                                   coreSamplingID: configuration.coreSamplingID)
+                                   coreSamplingID: configuration.coreSamplingID, platform: platform)
             }
             .sheet(isPresented: $showsGPUDetails) {
                 LinuxGPUInspector(host: host, ssh: ssh, history: history, interval: refreshInterval)
@@ -62,6 +64,48 @@ struct LinuxMonitorHelpButton: View {
 }
 
 extension MonitorDashboard {
+    var sshDashboard: some View {
+        VStack(alignment: .leading, spacing: 14) {
+            if recent.contains(where: { $0.cpuUsage != nil }) {
+                linuxPanel("CPU", icon: "cpu", tint: .blue) {
+                    linuxReading(percent(displayed?.cpuUsage), caption: nil)
+                    linuxTrend("cpu", tint: .blue, series: [recent.map(\.cpuUsage)], axisLabels: .percent)
+                }
+            }
+            if recent.contains(where: { $0.memoryTotal != nil }) {
+                linuxPanel("Memory", icon: "memorychip", tint: .teal) {
+                    linuxReading(bytes(displayed?.memoryUsed), caption: displayed?.memoryTotal.map {
+                        String(localized: "\(MetricDisplay.bytes($0)) total")
+                    })
+                    linuxCapacityBar("In Use", percentage: displayed?.memoryUsage, tint: .teal)
+                    linuxTrend("memory", tint: .teal, series: [recent.map(\.memoryUsage)], axisLabels: .percent)
+                }
+            }
+            if recent.contains(where: { $0.diskTotal != nil }) {
+                linuxPanel("System Disk", icon: "internaldrive", tint: .orange) {
+                    linuxReading(bytes(displayed?.diskUsed), caption: displayed?.diskTotal.map {
+                        String(localized: "\(MetricDisplay.bytes($0)) total")
+                    })
+                    linuxCapacityBar("In Use", percentage: MetricReading.percentage(displayed?.diskUsed,
+                                                                                   of: displayed?.diskTotal), tint: .orange)
+                }
+            }
+            if recent.contains(where: { $0.download != nil || $0.upload != nil }) {
+                linuxPanel("Network", icon: "network", tint: .blue) {
+                    linuxFields([.init("Download", MetricDisplay.rate(displayed?.download)),
+                                 .init("Upload", MetricDisplay.rate(displayed?.upload))])
+                    linuxTrend("network", tint: .blue, series: [recent.map(\.download), recent.map(\.upload)])
+                    linuxTrendKey("Download", "Upload", tint: .blue)
+                }
+            }
+            if recent.contains(where: { $0.uptime != nil }) {
+                linuxPanel("Uptime", icon: "clock", tint: .indigo) {
+                    linuxReading(displayed?.uptime.map(MetricDisplay.uptime) ?? "—", caption: nil)
+                }
+            }
+        }
+    }
+
     func linuxDashboard(wide: Bool, coreSamplingID: Binding<UUID?>, showGPUDetails: @escaping () -> Void,
                         sensors: LinuxSensorPanels) -> some View {
         let row = wide

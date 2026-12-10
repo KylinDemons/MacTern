@@ -86,6 +86,7 @@ struct SubnetWorkspace: View {
                 Text("Calculate").frame(minWidth: 104)
             }
             .buttonStyle(.borderedProminent)
+            .appAccentTint()
             .keyboardShortcut(.defaultAction)
             .controlSize(.large)
             .disabled(address.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
@@ -108,7 +109,7 @@ struct SubnetWorkspace: View {
             } icon: {
                 Image(systemName: section.icon)
                     .font(.system(size: 56))
-                    .foregroundStyle(Color.accentColor)
+                    .foregroundStyle(.appAccent)
             }
         } description: {
             Text("Enter an IPv4 or IPv6 address with a CIDR prefix to calculate its subnet. You can also enter a dotted subnet mask for IPv4.")
@@ -127,6 +128,7 @@ struct SubnetWorkspace: View {
                 Text("Regenerate Prefix").frame(minWidth: 104)
             }
             .buttonStyle(.borderedProminent)
+            .appAccentTint()
             .controlSize(.large)
         }
         .frame(maxWidth: .infinity)

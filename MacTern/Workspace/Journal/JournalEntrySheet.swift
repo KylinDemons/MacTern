@@ -77,6 +77,7 @@ struct JournalEntrySheet: View {
             HStack {
                 Spacer()
                 Button("Done") { dismiss() }
+                    .appAccentTint()
                     .keyboardShortcut(.defaultAction)
             }
             .padding(16)

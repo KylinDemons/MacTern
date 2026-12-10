@@ -31,6 +31,7 @@ struct SSHConnectionDetails: View {
     let connection: any SSHConnectionProgress
     var dismissOnSuccess = true
     @Environment(\.dismiss) private var dismiss
+    @Environment(\.appAccentColor) private var accentColor
     @State private var response = ""
     @State private var invalidResponse = false
     @FocusState private var responseFocused: Bool
@@ -56,7 +57,7 @@ struct SSHConnectionDetails: View {
 
     private var diagnostics: some View {
         VStack(alignment: .leading, spacing: 16) {
-            sheetHeading(String(localized: "SSH Connection Details"), icon: "network", color: .accentColor)
+            sheetHeading(String(localized: "SSH Connection Details"), icon: "network", color: accentColor)
             HStack(alignment: .top, spacing: 16) {
                 VStack(alignment: .leading, spacing: 12) {
                     let phaseTitles = connection.phaseTitles
@@ -94,6 +95,7 @@ struct SSHConnectionDetails: View {
                         .keyboardShortcut(.cancelAction)
                 } else {
                     Button("Close") { dismiss() }
+                        .appAccentTint()
                         .keyboardShortcut(.defaultAction)
                         .keyboardShortcut(.cancelAction)
                 }
@@ -145,6 +147,7 @@ struct SSHConnectionDetails: View {
                 .onSubmit(submitCredential)
                 Button("Continue", action: submitCredential)
                     .buttonStyle(.borderedProminent)
+                    .appAccentTint()
             }
             if invalidResponse {
                 Text("The SSH response must be under 1,023 UTF-8 bytes with no line breaks or null characters.")
@@ -160,7 +163,7 @@ struct SSHConnectionDetails: View {
     }
 
     private func hostFingerprint(_ challenge: SSHHostKeyChallenge) -> some View {
-        let warningColor = challenge.changed ? Color.red : Color.accentColor
+        let warningColor = challenge.changed ? Color.red : accentColor
         return VStack(alignment: .leading, spacing: 16) {
             sheetHeading(challenge.changed ? String(localized: "Host Fingerprint Changed (High Risk)")
                          : String(localized: "Verify Host Fingerprint"),
@@ -243,7 +246,7 @@ struct SSHConnectionDetails: View {
         }
         if phase == connection.phaseIndex {
             switch connection.status {
-            case .running: return ("circle.dotted", .accentColor, String(localized: "In Progress"))
+            case .running: return ("circle.dotted", accentColor, String(localized: "In Progress"))
             case .failed: return ("xmark.circle.fill", .red, String(localized: "Failed"))
             case .cancelled: return ("minus.circle", .secondary, String(localized: "Cancelled"))
             default: break

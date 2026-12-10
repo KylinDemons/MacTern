@@ -371,8 +371,19 @@ struct ContainerWorkspace: View {
         }
         Button("Logs…", systemImage: "doc.text") { sheet = .logs(target, item) }
         if item.state == .running {
-            Button("Open Terminal", systemImage: "terminal") {
-                openTerminal(item.name, target.command(["exec", "-it", "--", item.id, "/bin/sh"]))
+            if target.platform == .windows {
+                Menu("Open Terminal", systemImage: "terminal") {
+                    Button("Windows Command Prompt") {
+                        openTerminal(item.name, target.command(["exec", "-it", "--", item.id, "cmd.exe"]))
+                    }
+                    Button("Unix Shell") {
+                        openTerminal(item.name, target.command(["exec", "-it", "--", item.id, "/bin/sh"]))
+                    }
+                }
+            } else {
+                Button("Open Terminal", systemImage: "terminal") {
+                    openTerminal(item.name, target.command(["exec", "-it", "--", item.id, "/bin/sh"]))
+                }
             }
         }
         Divider()
@@ -526,19 +537,21 @@ struct ContainerWorkspace: View {
                         Text("—").foregroundStyle(.secondary)
                     }
                 }
-                WorkspaceControlGroup {
-                    HStack(spacing: 8) {
-                        ForEach(ContainerCleanup.allCases) { kind in
-                            Button {
-                                sheet = .cleanup(target, kind)
-                            } label: {
-                                Label { Text(kind.title) } icon: { Image(systemName: kind.icon) }
+                if target.platform != .windows {
+                    WorkspaceControlGroup {
+                        HStack(spacing: 8) {
+                            ForEach(ContainerCleanup.allCases) { kind in
+                                Button {
+                                    sheet = .cleanup(target, kind)
+                                } label: {
+                                    Label { Text(kind.title) } icon: { Image(systemName: kind.icon) }
+                                }
+                                .workspaceButtonStyle()
                             }
-                            .workspaceButtonStyle()
                         }
                     }
+                    .disabled(!model.canOperate)
                 }
-                .disabled(!model.canOperate)
             }
         }
         .formStyle(.grouped)

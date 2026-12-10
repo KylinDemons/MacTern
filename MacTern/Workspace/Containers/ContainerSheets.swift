@@ -135,8 +135,7 @@ struct ContainerCleanupSheet: View {
                     dismiss()
                     model.cleanUp(confirmation, target: target)
                 }
-                .tint(.red)
-                .workspaceButtonStyle()
+                .workspaceButtonStyle(regularTint: .red)
                 .disabled(!model.canOperate)
             } else {
                 Button("Continue…") { confirmation = reviewedPlan }
@@ -215,8 +214,7 @@ struct ContainerRemovalSheet: View {
                 dismiss()
                 remove(force)
             }
-            .tint(.red)
-            .workspaceButtonStyle()
+            .workspaceButtonStyle(regularTint: .red)
         }
     }
 }
@@ -423,8 +421,7 @@ struct ContainerNetworkRemovalSheet: View {
                 dismiss()
                 remove()
             }
-            .tint(.red)
-            .workspaceButtonStyle()
+            .workspaceButtonStyle(regularTint: .red)
         }
     }
 }

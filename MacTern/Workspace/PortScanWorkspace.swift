@@ -57,6 +57,7 @@ struct PortScanWorkspace: View {
                         Text("Scan").frame(minWidth: 104)
                     }
                     .buttonStyle(.borderedProminent)
+                    .appAccentTint()
                     .keyboardShortcut(.defaultAction)
                 }
             }
@@ -80,7 +81,7 @@ struct PortScanWorkspace: View {
             } icon: {
                 Image(systemName: WorkspaceSection.portScanner.icon)
                     .font(.system(size: 56))
-                    .foregroundStyle(Color.accentColor)
+                    .foregroundStyle(.appAccent)
             }
         } description: {
             Text("Enter a host and port range to find open TCP ports and see their common service names.")

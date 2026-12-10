@@ -121,6 +121,7 @@ struct DockerComposeWorkspace: View {
                 Text("Convert").frame(minWidth: 104)
             }
             .buttonStyle(.borderedProminent)
+            .appAccentTint()
             .keyboardShortcut(.defaultAction)
             .controlSize(.large)
             .disabled(input.wrappedValue.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
@@ -174,7 +175,7 @@ struct DockerComposeWorkspace: View {
                         Text("Conversion Output")
                     } icon: {
                         Image(systemName: WorkspaceSection.dockerCompose.icon)
-                            .foregroundStyle(Color.accentColor)
+                            .foregroundStyle(.appAccent)
                     }
                 } description: {
                     Text("Paste input and click Convert.")
@@ -226,6 +227,7 @@ struct DockerComposeWorkspace: View {
             editor($existingCompose, label: "Compose YAML")
                 .border(.quaternary)
             Button("Done") { showsMerge = false }
+                .appAccentTint()
                 .keyboardShortcut(.defaultAction)
                 .frame(maxWidth: .infinity, alignment: .trailing)
         }
