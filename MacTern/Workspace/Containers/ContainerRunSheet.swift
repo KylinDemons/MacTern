@@ -48,6 +48,7 @@ struct ContainerRunSheet: View {
                 ForEach(Page.allCases, id: \.self) { Text($0.title).tag($0) }
             }
             .pickerStyle(.segmented)
+            .appAccentTint()
             .labelsHidden()
             .padding(.horizontal, 22)
             .padding(.vertical, 12)

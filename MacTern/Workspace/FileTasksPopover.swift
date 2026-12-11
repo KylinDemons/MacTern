@@ -75,6 +75,7 @@ struct FileTasksPopover: View {
                         ProgressView(value: 0)
                     }
                 }
+                .appAccentTint()
                 .controlSize(.small)
                 .accessibilityLabel(task.work.transfer == nil ? Text("Estimated Task Progress") : Text("Transfer Progress"))
             }

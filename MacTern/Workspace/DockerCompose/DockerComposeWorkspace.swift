@@ -94,6 +94,7 @@ struct DockerComposeWorkspace: View {
                     }
                 }
                 .pickerStyle(.segmented)
+                .appAccentTint()
                 .labelsHidden()
 
                 Button {

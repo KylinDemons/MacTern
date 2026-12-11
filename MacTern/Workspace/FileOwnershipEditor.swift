@@ -70,6 +70,7 @@ struct FileOwnershipEditor: View {
                 Text("Numeric UID / GID").tag(Mode.numeric)
             }
             .pickerStyle(.segmented)
+            .appAccentTint()
             .labelsHidden()
 
             ownershipField(.owner)

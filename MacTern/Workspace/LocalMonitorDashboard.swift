@@ -513,6 +513,7 @@ struct MonitorDashboard: View {
                 Text("Cores").tag(CPUChart.cores)
             }
             .pickerStyle(.segmented)
+            .appAccentTint()
             .controlSize(.mini)
             .labelsHidden()
             .fixedSize()
@@ -645,6 +646,7 @@ struct MonitorDashboard: View {
                 Text("Composition").tag(MemoryChart.composition)
             }
             .pickerStyle(.segmented)
+            .appAccentTint()
             .controlSize(.mini)
             .labelsHidden()
             .fixedSize()

@@ -159,6 +159,7 @@ struct ContainerWorkspace: View {
         }
         .labelsHidden()
         .pickerStyle(.segmented)
+        .appAccentTint()
         .fixedSize()
     }
 

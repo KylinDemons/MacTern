@@ -11,6 +11,21 @@ extension View {
     }
 }
 
+private extension EnvironmentValues {
+    @Entry var sidebarIconTint: Color?
+}
+
+struct SidebarIcon: View {
+    @Environment(\.sidebarIconTint) private var tint
+    @Environment(\.appAccentColor) private var accent
+    let systemName: String
+
+    var body: some View {
+        Image(systemName: systemName)
+            .foregroundStyle(tint ?? accent)
+    }
+}
+
 private struct SidebarRowAccent: ViewModifier {
     @Environment(\.self) private var environment
     let tint: Color?
@@ -19,10 +34,12 @@ private struct SidebarRowAccent: ViewModifier {
     func body(content: Content) -> some View {
         let fill = selected ? tint : nil
         let foreground = fill.map(contrastingForeground)
+        let iconTint = selected ? Color.white : tint
         content
             .foregroundColor(foreground)
+            .environment(\.sidebarIconTint, iconTint)
             .fontWeight(fill == nil ? nil : .semibold)
-            .listItemTint(foreground ?? tint)
+            .listItemTint(iconTint)
             .listRowBackground(fill.map { RoundedRectangle(cornerRadius: 8).fill($0).padding(.horizontal, 10) })
     }
 

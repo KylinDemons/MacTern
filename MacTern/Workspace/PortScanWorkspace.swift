@@ -114,6 +114,7 @@ struct PortScanWorkspace: View {
         VStack(spacing: 6) {
             if isScanning {
                 ProgressView(value: Double(checked), total: Double(total))
+                    .appAccentTint()
                     .accessibilityLabel("Scan Progress")
             }
             HStack {

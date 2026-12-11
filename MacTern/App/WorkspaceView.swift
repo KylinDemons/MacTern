@@ -175,9 +175,13 @@ struct WorkspaceView: View {
             Section("Utilities") {
                 ForEach(WorkspaceSection.utilities) { section in
                     let destination = SidebarDestination.utility(section)
-                    Label(section.title, systemImage: section.icon)
-                        .sidebarRowAccent(accentTint, selected: destination == activeDestination)
-                        .tag(destination)
+                    Label {
+                        Text(section.title)
+                    } icon: {
+                        SidebarIcon(systemName: section.icon)
+                    }
+                    .sidebarRowAccent(accentTint, selected: destination == activeDestination)
+                    .tag(destination)
                 }
             }
         }
@@ -259,10 +263,14 @@ struct WorkspaceView: View {
             ? workspace.sshConnection(for: profile.resolvingJumpProfiles(in: workspace.store.profiles)).capabilities?.platform
             : nil
         return ForEach(destinations, id: \.self) { destination in
-            Label(sectionTitle(destination.section, platform: platform), systemImage: destination.section.icon)
-                .padding(.leading, indentation)
-                .sidebarRowAccent(accentTint, selected: destination == activeDestination)
-                .tag(destination)
+            Label {
+                Text(sectionTitle(destination.section, platform: platform))
+            } icon: {
+                SidebarIcon(systemName: destination.section.icon)
+            }
+            .padding(.leading, indentation)
+            .sidebarRowAccent(accentTint, selected: destination == activeDestination)
+            .tag(destination)
         }
     }
 
@@ -275,8 +283,7 @@ struct WorkspaceView: View {
         Label {
             Text(profile.name).lineLimit(1)
         } icon: {
-            Image(systemName: profile.kind.icon)
-                .foregroundStyle(accentTint ?? .accentColor)
+            SidebarIcon(systemName: profile.kind.icon)
         }
     }
 

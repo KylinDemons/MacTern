@@ -455,6 +455,7 @@ struct ContainerInspectionSheet: View {
                         Text("Raw JSON").tag(Presentation.json)
                     }
                     .pickerStyle(.segmented)
+                    .appAccentTint()
                     .labelsHidden()
                     .fixedSize()
                 }

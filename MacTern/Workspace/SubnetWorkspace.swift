@@ -39,6 +39,7 @@ struct SubnetWorkspace: View {
                 Text("ULA Generator").tag(Mode.ula)
             }
             .pickerStyle(.segmented)
+            .appAccentTint()
             .labelsHidden()
             .fixedSize()
             .padding(.horizontal, 20)

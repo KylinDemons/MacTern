@@ -141,6 +141,7 @@ struct Iperf3Workspace: View {
             ForEach(Iperf3.Transport.allCases, id: \.self) { Text(verbatim: $0.rawValue).tag($0) }
         }
         .pickerStyle(.segmented)
+        .appAccentTint()
         .labelsHidden()
         .fixedSize()
     }
@@ -152,6 +153,7 @@ struct Iperf3Workspace: View {
                 ForEach(Iperf3.Direction.allCases, id: \.self) { Text($0.title).tag($0) }
             }
             .pickerStyle(.segmented)
+            .appAccentTint()
             .labelsHidden()
             .fixedSize()
         }

@@ -964,6 +964,26 @@
         }
       }
     },
+    "Access Available" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "可访问"
+          }
+        }
+      }
+    },
+    "Access Blocked" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "访问受阻"
+          }
+        }
+      }
+    },
     "Actions" : {
       "localizations" : {
         "zh-Hans" : {
@@ -2269,6 +2289,26 @@
         }
       }
     },
+    "Check Again" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "重新检查"
+          }
+        }
+      }
+    },
+    "Check and Request Access" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "检查并请求授权"
+          }
+        }
+      }
+    },
     "Check that the software packages containing the commands above are installed correctly on the target host." : {
       "localizations" : {
         "zh-Hans" : {
@@ -2771,6 +2811,16 @@
         }
       }
     },
+    "Click Allow if macOS shows a prompt, or turn on access for MacTern in System Settings." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "如果 macOS 弹出授权提示，请点按「允许」，也可以在系统设置中打开 MacTern 的访问权限。"
+          }
+        }
+      }
+    },
     "Client" : {
       "localizations" : {
         "zh-Hans" : {
@@ -3247,6 +3297,16 @@
         }
       }
     },
+    "Connect to local devices over SSH or Telnet, transfer files, and discover devices on your network." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "用于通过 SSH 或 Telnet 连接局域网设备、传输文件和发现设备。"
+          }
+        }
+      }
+    },
     "Connect to server" : {
       "localizations" : {
         "zh-Hans" : {
@@ -3274,6 +3334,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "连接主机后即可使用其 SSH 工具。"
+          }
+        }
+      }
+    },
+    "Connect to Wi-Fi or Ethernet and check again." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "请连接 Wi-Fi 或以太网后重新检查。"
           }
         }
       }
@@ -4087,6 +4157,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "未能更新 IEEE 登记库，当前数据仍可使用。"
+          }
+        }
+      }
+    },
+    "Could Not Verify" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "无法确认"
           }
         }
       }
@@ -8854,6 +8934,16 @@
         }
       }
     },
+    "Local Network" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "本地网络"
+          }
+        }
+      }
+    },
     "Local shell" : {
       "localizations" : {
         "zh-Hans" : {
@@ -9286,6 +9376,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "管理主机文件。"
+          }
+        }
+      }
+    },
+    "Manage this permission in System Settings → Privacy & Security → Local Network." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "可在「系统设置 → 隐私与安全 → 本地网络」中管理此权限。"
           }
         }
       }
@@ -10854,6 +10954,16 @@
         }
       }
     },
+    "Not Checked" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "未检查"
+          }
+        }
+      }
+    },
     "Not connected" : {
       "extractionState" : "stale",
       "localizations" : {
@@ -10872,6 +10982,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "未检测到"
+          }
+        }
+      }
+    },
+    "Not Required" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "无需授权"
           }
         }
       }
@@ -11123,6 +11243,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "开放"
+          }
+        }
+      }
+    },
+    "Open System Settings" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "打开系统设置"
           }
         }
       }
@@ -15256,6 +15386,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "系统内置"
+          }
+        }
+      }
+    },
+    "System Permissions" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "系统权限"
           }
         }
       }

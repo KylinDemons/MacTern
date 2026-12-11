@@ -264,6 +264,7 @@ struct ServiceWorkspace: View {
             }
         }
         .pickerStyle(.segmented)
+        .appAccentTint()
         .labelsHidden()
         .fixedSize()
         .accessibilityIdentifier("serviceScope")

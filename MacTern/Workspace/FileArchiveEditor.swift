@@ -135,6 +135,7 @@ struct FileArchiveEditor: View {
                 }
                 .labelsHidden()
                 .pickerStyle(.segmented)
+                .appAccentTint()
                 .fixedSize()
             }
             if format == .zip {

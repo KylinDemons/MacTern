@@ -41,6 +41,7 @@ final class SSHWorkspaceConnection: SSHConnectionProgress {
     @ObservationIgnored private var pausesAutomaticDetails = false
     @ObservationIgnored private var display: X11Display?
     private(set) var issue: String?
+    private(set) var localNetworkBlocked = false
     private(set) var logs: [String] = []
     private(set) var logRevision = 0
     private(set) var challenge: SSHHostKeyChallenge?
@@ -70,6 +71,7 @@ final class SSHWorkspaceConnection: SSHConnectionProgress {
         status = .running
         phase = .configuration
         issue = nil
+        localNetworkBlocked = false
         logs.removeAll()
         logRevision = 0
         append(String(localized: "Preparing SSH connection to \(endpoint)…"))
@@ -347,8 +349,15 @@ final class SSHWorkspaceConnection: SSHConnectionProgress {
                 continue retry
             }
             if output.status != 0 {
-                let tail = String(decoding: output.stderr, as: UTF8.self)
-                    .split(whereSeparator: \.isNewline).last { !$0.hasPrefix("debug") }
+                let log = String(decoding: output.stderr, as: UTF8.self)
+                if #available(macOS 15, *), phase == .network,
+                   await SSHDiagnosticAttempt.localNetworkBlocked(in: log) {
+                    try Task.checkCancellation()
+                    localNetworkBlocked = true
+                    throw MacTernError(message: String(localized: "Allow MacTern to access the local network in System Settings."))
+                }
+                try Task.checkCancellation()
+                let tail = log.split(whereSeparator: \.isNewline).last { !$0.hasPrefix("debug") }
                 throw MacTernError(message: tail.map { Self.displayLine(String($0)) }
                                    ?? String(localized: "SSH exited with status \(output.status)."))
             }

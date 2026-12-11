@@ -17,6 +17,7 @@ protocol SSHConnectionProgress: Observable {
     var phaseTitles: [String] { get }
     var phaseIndex: Int { get }
     var issue: String? { get }
+    var localNetworkBlocked: Bool { get }
     var logs: [String] { get }
     var logRevision: Int { get }
     var challenge: SSHHostKeyChallenge? { get }
@@ -88,6 +89,9 @@ struct SSHConnectionDetails: View {
             HStack {
                 Button("Copy Log", systemImage: "document.on.document") {
                     copy(connection.logs.joined(separator: "\n"))
+                }
+                if connection.localNetworkBlocked {
+                    Button("Open System Settings", action: LocalNetworkPermission.openSystemSettings)
                 }
                 Spacer()
                 if connection.status == .running {

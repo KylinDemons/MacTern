@@ -127,6 +127,7 @@ struct SystemJournalWorkspace: View {
                         Text("Kernel Log (dmesg)").tag(true)
                     }
                     .pickerStyle(.segmented)
+                    .appAccentTint()
                     .labelsHidden()
                     .fixedSize()
                     .accessibilityIdentifier("journalBackend")

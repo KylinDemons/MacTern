@@ -1,6 +1,7 @@
 import CryptoKit
 import Darwin
 import Foundation
+import Network
 import os
 
 struct SSHHostKey: Codable, Equatable, Sendable {
@@ -132,6 +133,34 @@ final class SSHDiagnosticAttempt: @unchecked Sendable {
     func credential(_ request: SSHCredentialRequest) { events.yield(.credential(request)) }
 
     func log(_ message: String) { events.yield(.log(message)) }
+
+    @available(macOS 15, *)
+    static func localNetworkBlocked(in log: String) async -> Bool {
+        let prefix = "debug1: connect to address "
+        let endpoints = Set(log.split(whereSeparator: \.isNewline).compactMap { line -> NWEndpoint? in
+            guard line.hasPrefix(prefix) else { return nil }
+            let fields = line.dropFirst(prefix.count).split(separator: " ", maxSplits: 3)
+            guard fields.count == 4, fields[1] == "port", fields[2].hasSuffix(":"),
+                  let port = UInt16(fields[2].dropLast()), port != 0 else { return nil }
+            let host = NWEndpoint.Host(String(fields[0]))
+            switch host {
+            case .ipv4, .ipv6:
+                return .hostPort(host: host, port: NWEndpoint.Port(integerLiteral: port))
+            default:
+                return nil
+            }
+        })
+        return await withTaskGroup(of: Bool.self) { group in
+            for endpoint in endpoints {
+                group.addTask { await LocalNetworkPermission.isBlocked(endpoint) }
+            }
+            for await blocked in group where blocked {
+                group.cancelAll()
+                return true
+            }
+            return false
+        }
+    }
 
     func connectionArguments(in parent: URL, client: SSHClientMode) throws -> [String] {
         guard let executable = Bundle.main.executablePath else {

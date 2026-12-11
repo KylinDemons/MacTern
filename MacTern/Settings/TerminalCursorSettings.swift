@@ -12,6 +12,7 @@ struct TerminalCursorSettings: View {
                 }
             }
             .pickerStyle(.segmented)
+            .appAccentTint()
 
             Toggle("Cursor Shadow", isOn: $preferences.terminalCursor.effects.castsShadow)
                 .disabled(preferences.terminalCursor.shape == .block)

@@ -36,6 +36,7 @@ struct MACAddressSettings: View {
                     Spacer()
                     ProgressView(value: Double(registryStore.downloadedTables),
                                  total: Double(MACVendorRegistry.Block.allCases.count))
+                        .appAccentTint()
                         .controlSize(.small)
                         .frame(width: 72)
                         .accessibilityLabel("Updating IEEE Registry")
