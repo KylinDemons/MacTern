@@ -71,7 +71,8 @@ extension RemoteFileShell {
 
     func discardPackedFileTransfer(_ job: FileTransferRequest, id: UUID, manifest: URL) async throws {
         guard let packing = job.packing else { return }
-        let stagingShell = RemoteFileShell(host: host, ssh: ssh, administratorPasswordID: job.administratorID)
+        let stagingMode = job.administrator == nil ? nil : (administrator ?? job.administrator)
+        let stagingShell = RemoteFileShell(host: host, ssh: ssh, administrator: stagingMode)
         let stage = packedRemoteDirectory(job, id: id)
         let archive = packedLocalArchive(manifest, packing: packing)
         let wire = packedWireJob(job, local: job.direction == .download && job.keepsArchive == true ? job.local : archive,
@@ -103,7 +104,7 @@ extension RemoteFileShell {
 
     private func packedWireJob(_ job: FileTransferRequest, local: URL, remote: String) -> FileTransferRequest {
         .init(direction: job.direction, local: local, remote: remote, isDirectory: false, usesSFTP: job.usesSFTP,
-              administratorID: job.administratorID)
+              administrator: job.administrator)
     }
 
     private func transferPackedBytes(_ job: FileTransferRequest, id: UUID, manifest: URL,

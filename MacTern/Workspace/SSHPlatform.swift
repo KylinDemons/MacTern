@@ -3,6 +3,15 @@ import Foundation
 enum SSHPlatform: Hashable, Sendable {
     case linux, macOS, windows, unknown
 
+    init(kernel: String?) {
+        switch kernel {
+        case "Linux": self = .linux
+        case "Darwin": self = .macOS
+        case "Windows": self = .windows
+        default: self = .unknown
+        }
+    }
+
     static func powerShell(_ script: String) -> String {
         // A single argument containing only base64 works through both cmd.exe and PowerShell.
         let setup = "[Console]::OutputEncoding = [System.Text.UTF8Encoding]::new($false)\n$ProgressPreference = 'SilentlyContinue'\n"
@@ -24,27 +33,33 @@ enum SSHPlatform: Hashable, Sendable {
         '@ -ErrorAction Stop
         """#
 
-    static func readDetails(from host: HostProfile, ssh: OpenSSH) async throws -> HostDetails {
+    static func detectKernel(from host: HostProfile, ssh: OpenSSH) async throws -> String {
         let response = try? await ssh.run("uname -s", on: host, timeout: 5)
         let lines = response?.split(whereSeparator: \.isNewline)
         let kernel = lines?.last(where: { $0 == "Linux" || $0 == "Darwin" }) ?? lines?.last
         try Task.checkCancellation()
-        if kernel != "Linux", kernel != "Darwin" {
-            let windows = try? await HostDetails.decode(ssh.run(powerShell(SSHPlatformOverview.windowsProbe), on: host, timeout: 20))
-            try Task.checkCancellation()
-            if let windows, windows.remotePlatform == .windows { return windows }
-        }
+        if let kernel, kernel == "Linux" || kernel == "Darwin" { return String(kernel) }
+
+        let windows = try? await ssh.run(
+            powerShell("if ([Environment]::OSVersion.Platform -eq 'Win32NT') { 'Windows' }"), on: host, timeout: 10
+        )
+        try Task.checkCancellation()
+        if windows?.split(whereSeparator: \.isNewline).contains("Windows") == true { return "Windows" }
         guard let kernel, !kernel.isEmpty, kernel.utf8.allSatisfy({
             (65...90).contains($0) || (97...122).contains($0) || (48...57).contains($0) || $0 == 45 || $0 == 95
         }) else {
             throw MacTernError(message: String(localized: "The host did not return system information."))
         }
-        do {
-            return try await HostDetails.decode(ssh.run(HostDetails.remoteCommand, on: host, timeout: 30))
-        } catch {
-            try Task.checkCancellation()
-            return try HostDetails.decode("kernel=\(kernel)")
+        return String(kernel)
+    }
+
+    static func readDetails(from host: HostProfile, ssh: OpenSSH, kernel: String) async throws -> HostDetails {
+        let output = if kernel == "Windows" {
+            try await ssh.run(powerShell(SSHPlatformOverview.windowsProbe), on: host, timeout: 20)
+        } else {
+            try await ssh.runShellScript(HostDetails.remoteScript, on: host, timeout: 30)
         }
+        return try HostDetails.decode(output)
     }
 }
 

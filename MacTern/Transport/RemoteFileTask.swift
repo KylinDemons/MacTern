@@ -109,7 +109,7 @@ extension RemoteFileShell {
             }
             _ = try result.checkedText()
         }
-        if administratorPasswordID != nil {
+        if administrator != nil {
             try await withUploadStaging(.data(program)) { try await submit(staged: $0) }
         } else {
             try await submit(input: .data(program))

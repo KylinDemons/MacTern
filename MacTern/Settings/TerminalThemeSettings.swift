@@ -30,33 +30,36 @@ struct TerminalThemeSettings: View {
         let isActive = !preferences.terminalThemes.followsAppAppearance
             && preferences.terminalThemes.activeAppearance(for: appAppearance) == appearance
 
-        return LabeledContent(title) {
-            HStack(spacing: 6) {
-                Color.clear
-                    .frame(width: 13, height: 14)
-                    .overlay {
-                        if isActive {
-                            Image(systemName: "checkmark")
-                                .imageScale(.small)
-                                .foregroundStyle(.secondary)
-                                .help("Active")
-                                .accessibilityLabel("Active")
-                        }
-                    }
+        return HStack(spacing: 0) {
+            Text(title)
+                .lineLimit(1)
+                .layoutPriority(1)
+                .accessibilityHidden(true)
 
-                TerminalThemePicker(
-                    title: title,
-                    themes: TerminalTheme.catalog.filter { $0.appearance == appearance },
-                    selected: preferences.terminalThemes.theme(for: appearance),
-                    onSelect: { preferences.terminalThemes.select($0) }
-                )
-                .frame(width: 240)
+            Spacer(minLength: 12)
+
+            if isActive {
+                Image(systemName: "checkmark")
+                    .imageScale(.small)
+                    .foregroundStyle(.secondary)
+                    .padding(.trailing, 2)
+                    .help("Active")
+                    .accessibilityLabel("Active")
             }
+
+            TerminalThemePicker(
+                title: title,
+                themes: TerminalTheme.catalog.filter { $0.appearance == appearance },
+                selected: preferences.terminalThemes.theme(for: appearance),
+                onSelect: { preferences.terminalThemes.select($0) }
+            )
         }
     }
 }
 
 private struct TerminalThemePicker: NSViewRepresentable {
+    private static let swatchSize = NSSize(width: 22, height: 18)
+
     let title: String
     let themes: [TerminalTheme]
     let selected: TerminalTheme
@@ -65,6 +68,8 @@ private struct TerminalThemePicker: NSViewRepresentable {
     func makeNSView(context: Context) -> NSPopUpButton {
         let button = NSPopUpButton(frame: .zero, pullsDown: false)
         button.bezelStyle = .rounded
+        button.lineBreakMode = .byTruncatingTail
+        button.setContentCompressionResistancePriority(.defaultLow, for: .horizontal)
         button.setAccessibilityLabel(title)
         button.target = context.coordinator
         button.action = #selector(Coordinator.choose(_:))
@@ -74,16 +79,23 @@ private struct TerminalThemePicker: NSViewRepresentable {
             button.lastItem?.image = swatch(for: theme)
             button.lastItem?.representedObject = theme
         }
+        let index = themes.firstIndex { $0.id == selected.id } ?? 0
+        button.selectItem(at: index)
         return button
     }
 
     func sizeThatFits(_ proposal: ProposedViewSize, nsView button: NSPopUpButton, context: Context) -> CGSize? {
-        let intrinsicSize = button.intrinsicContentSize
-        return CGSize(width: proposal.width ?? intrinsicSize.width, height: intrinsicSize.height)
+        let idealWidth = context.coordinator.idealWidth(for: selected.name, matching: button)
+        let height = button.intrinsicContentSize.height
+        guard let proposedWidth = proposal.width else {
+            return CGSize(width: idealWidth, height: height)
+        }
+        return CGSize(width: min(idealWidth, max(0, proposedWidth)), height: height)
     }
 
     func updateNSView(_ button: NSPopUpButton, context: Context) {
         context.coordinator.onSelect = onSelect
+        button.setAccessibilityLabel(title)
         let index = themes.firstIndex { $0.id == selected.id } ?? 0
         if index != button.indexOfSelectedItem { button.selectItem(at: index) }
     }
@@ -92,9 +104,46 @@ private struct TerminalThemePicker: NSViewRepresentable {
 
     final class Coordinator: NSObject {
         var onSelect: (TerminalTheme) -> Void
+        private var measuringButton: NSPopUpButton?
+        private let swatchPlaceholder = NSImage(size: TerminalThemePicker.swatchSize)
+        private var cachedTitle: String?
+        private var cachedBezelStyle: NSButton.BezelStyle?
+        private var cachedControlSize: NSControl.ControlSize?
+        private var cachedFont: NSFont?
+        private var cachedWidth: CGFloat = 0
 
         init(onSelect: @escaping (TerminalTheme) -> Void) {
             self.onSelect = onSelect
+        }
+
+        @MainActor
+        func idealWidth(for title: String, matching button: NSPopUpButton) -> CGFloat {
+            if cachedTitle == title,
+               cachedBezelStyle == button.bezelStyle,
+               cachedControlSize == button.controlSize,
+               cachedFont == button.font {
+                return cachedWidth
+            }
+
+            let probe = measuringButton ?? {
+                let b = NSPopUpButton(frame: .zero, pullsDown: false)
+                measuringButton = b
+                return b
+            }()
+            probe.bezelStyle = button.bezelStyle
+            probe.controlSize = button.controlSize
+            probe.font = button.font
+            probe.removeAllItems()
+            probe.addItem(withTitle: title)
+            probe.lastItem?.image = swatchPlaceholder
+
+            let width = ceil(probe.intrinsicContentSize.width)
+            cachedTitle = title
+            cachedBezelStyle = button.bezelStyle
+            cachedControlSize = button.controlSize
+            cachedFont = button.font
+            cachedWidth = width
+            return width
         }
 
         @objc func choose(_ sender: NSPopUpButton) {
@@ -104,7 +153,7 @@ private struct TerminalThemePicker: NSViewRepresentable {
     }
 
     private func swatch(for theme: TerminalTheme) -> NSImage {
-        NSImage(size: NSSize(width: 22, height: 18), flipped: false) { rect in
+        NSImage(size: Self.swatchSize, flipped: false) { rect in
             let outline = NSBezierPath(roundedRect: rect.insetBy(dx: 0.5, dy: 0.5), xRadius: 4, yRadius: 4)
             theme.background.nativeColor.setFill()
             outline.fill()

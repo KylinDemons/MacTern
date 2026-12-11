@@ -82,7 +82,7 @@ struct LinuxSensorDevice: Identifiable {
 
 enum LinuxSensorService {
     static func read(_ host: HostProfile, using ssh: OpenSSH) async throws -> [LinuxSensorDevice] {
-        let output = try await ssh.run("sh -c " + RemoteFileShell.quote(script), on: host, timeout: 4)
+        let output = try await ssh.runShellScript(script, on: host, timeout: 4)
         return decode(output)
     }
 

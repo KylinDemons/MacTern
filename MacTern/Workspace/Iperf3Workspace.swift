@@ -56,6 +56,7 @@ struct Iperf3Workspace: View {
                 ForEach(Mode.allCases, id: \.self) { Text($0.title).tag($0) }
             }
             .pickerStyle(.segmented)
+            .appAccentTint()
             .labelsHidden()
             .fixedSize()
             .disabled(isRunning)

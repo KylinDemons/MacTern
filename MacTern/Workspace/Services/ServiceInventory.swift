@@ -236,7 +236,7 @@ struct ServiceManager: Sendable {
         try Task.checkCancellation()
         if let passwordID = shell.host.sudoPasswordID {
             var administrator = shell
-            administrator.administratorPasswordID = passwordID
+            administrator.administrator = .password(passwordID)
             _ = try await administrator.run(Self.actionScript, arguments, timeout: 90).checkedText()
         } else {
             let noninteractive = #"exec sudo -n -- systemctl --system --no-pager --no-ask-password "$2" -- "$3""#

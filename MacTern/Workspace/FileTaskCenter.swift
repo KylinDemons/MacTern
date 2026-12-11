@@ -190,7 +190,7 @@ final class FileTaskCenter {
         guard transfers[id] == nil, let record = tasks(for: shell.host).first(where: { $0.id == id }),
               record.phase == .preparing || record.phase == .paused,
               let job = record.work.transfer else { return }
-        guard job.administratorID == shell.administratorPasswordID else {
+        guard job.canResume(using: shell.administrator) else {
             update(id) { $0.detail = FileTransferFailure.changedPermissions.localizedDescription }
             return
         }
@@ -241,7 +241,9 @@ final class FileTaskCenter {
                         $0.waitingForSSH = $0.waitingForSSH || disconnected
                         $0.requiresRestart = $0.requiresRestart || ((!job.isDirectory || job.packing != nil)
                             && (error as? FileTransferFailure) == .sourceChanged)
-                        if !Task.isCancelled { $0.detail = Self.transferError(error, administrator: job.administratorID != nil) }
+                        if !Task.isCancelled {
+                            $0.detail = Self.transferError(error, administrator: shell.isRoot || job.administrator != nil)
+                        }
                     }
                     completions[id] = nil
                 }

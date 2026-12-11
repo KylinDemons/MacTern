@@ -5,7 +5,7 @@ extension RemoteFileShell {
                          progress: @escaping @Sendable (FileTransferProgress) -> Void) async throws {
         guard !job.isDirectory else { throw FileTransferFailure.unsupportedItem }
         let login = RemoteFileShell(host: host, ssh: ssh)
-        let remoteStage = job.administratorID == nil ? job.remoteStage(id) : "/tmp/.mactern-transfer-data-\(id.uuidString.lowercased())"
+        let remoteStage = job.uploadDataStage(id)
         switch job.direction {
         case .upload:
             guard let version = try FileTransferDisk.metadata(job.local)?.version else {
@@ -55,7 +55,7 @@ extension RemoteFileShell {
                 throw FileTransferFailure.sourceChanged
             }
             try Task.checkCancellation()
-            try await publishFileTransfer(item: item, to: job.remote, size: version.size, administrator: job.administratorID != nil)
+            try await publishFileTransfer(item: item, to: job.remote, size: version.size, administrator: job.administrator != nil)
             try? await login.removeFileTransferStage(remoteStage)
             progress(.init(bytes: version.size, total: version.size))
         case .download:
@@ -112,8 +112,7 @@ extension RemoteFileShell {
     func discardFileTransfer(_ job: FileTransferRequest, id: UUID) async throws {
         let login = RemoteFileShell(host: host, ssh: ssh)
         if job.direction == .upload {
-            let stage = job.administratorID == nil ? job.remoteStage(id) : "/tmp/.mactern-transfer-data-\(id.uuidString.lowercased())"
-            try await login.removeFileTransferStage(stage)
+            try await login.removeFileTransferStage(job.uploadDataStage(id))
         } else if try FileTransferDisk.metadata(job.localStage(id)) != nil {
             try FileManager.default.removeItem(at: job.localStage(id))
         }

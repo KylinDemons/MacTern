@@ -874,6 +874,16 @@
         }
       }
     },
+    "A native macOS terminal, remote host manager, and network toolkit." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "适用于 macOS 的原生终端、远程主机管理与网络工具箱。"
+          }
+        }
+      }
+    },
     "A saved connection credential is missing. Re-enter it or remove its saved reference before migrating." : {
       "localizations" : {
         "zh-Hans" : {
@@ -890,6 +900,26 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "「文件任务」中已有传输到此位置的任务。"
+          }
+        }
+      }
+    },
+    "About" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "关于"
+          }
+        }
+      }
+    },
+    "About MacTern" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "关于 MacTern"
           }
         }
       }
@@ -1314,6 +1344,16 @@
         }
       }
     },
+    "An SSH connection dropped during host inspection. Use Refresh to try again." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "SSH 在采集主机信息时断开。点击“刷新”可重试采集。"
+          }
+        }
+      }
+    },
     "And %lld more failed items." : {
       "localizations" : {
         "zh-Hans" : {
@@ -1604,6 +1644,16 @@
         }
       }
     },
+    "Automatically refresh the kernel log every 5 seconds" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "每 5 秒自动刷新内核日志"
+          }
+        }
+      }
+    },
     "Automatically refresh the latest page every 5 seconds" : {
       "localizations" : {
         "zh-Hans" : {
@@ -1825,6 +1875,16 @@
         }
       }
     },
+    "BLAKE2s and BLAKE2sp hashing for File Checksum" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "文件校验的 BLAKE2s 与 BLAKE2sp 哈希实现"
+          }
+        }
+      }
+    },
     "Blink Cursor" : {
       "localizations" : {
         "zh-Hans" : {
@@ -1895,6 +1955,26 @@
         }
       }
     },
+    "Boot" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "启动记录"
+          }
+        }
+      }
+    },
+    "Boot History Unavailable" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "无法读取启动历史"
+          }
+        }
+      }
+    },
     "Broadcast" : {
       "localizations" : {
         "zh-Hans" : {
@@ -1921,6 +2001,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "内置快照"
+          }
+        }
+      }
+    },
+    "Built-in terminal color themes (iTerm2-Color-Schemes)" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "内置终端配色主题（iTerm2-Color-Schemes）"
           }
         }
       }
@@ -1962,6 +2052,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "最忙核心"
+          }
+        }
+      }
+    },
+    "C++ library for Protocol Buffers and Mosh" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Protocol Buffers 与 Mosh 的 C++ 基础库"
           }
         }
       }
@@ -2246,6 +2346,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "已扫描 %1$lld / %2$lld 个端口"
+          }
+        }
+      }
+    },
+    "Checking administrator permissions…" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "正在检查管理员权限…"
           }
         }
       }
@@ -3681,6 +3791,16 @@
         }
       }
     },
+    "Copyright Notices" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "版权声明"
+          }
+        }
+      }
+    },
     "Core %lld · %@" : {
       "localizations" : {
         "zh-Hans" : {
@@ -4301,6 +4421,16 @@
         }
       }
     },
+    "Cryptography for bundled OpenSSH" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "内置 OpenSSH 的加密功能"
+          }
+        }
+      }
+    },
     "Current Boot" : {
       "localizations" : {
         "zh-Hans" : {
@@ -4711,6 +4841,16 @@
         }
       }
     },
+    "Developer" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "开发者"
+          }
+        }
+      }
+    },
     "Device" : {
       "localizations" : {
         "zh-Hans" : {
@@ -4987,6 +5127,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Docker Compose 转换"
+          }
+        }
+      }
+    },
+    "dmesg is unavailable on this host." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "此主机上的 dmesg 命令不可用。"
           }
         }
       }
@@ -6316,6 +6466,16 @@
         }
       }
     },
+    "File browser icons and icon fonts" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "文件浏览器图标与图标字体"
+          }
+        }
+      }
+    },
     "File Checksum" : {
       "localizations" : {
         "zh-Hans" : {
@@ -6602,6 +6762,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "字体"
+          }
+        }
+      }
+    },
+    "Font rendering library for bundled X11" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "内置 X11 的字体渲染库"
           }
         }
       }
@@ -8060,6 +8230,16 @@
         }
       }
     },
+    "Kernel Log (dmesg)" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "内核日志（dmesg）"
+          }
+        }
+      }
+    },
     "Kernel Thread" : {
       "localizations" : {
         "zh-Hans" : {
@@ -8307,6 +8487,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "旧设备兼容算法"
+          }
+        }
+      }
+    },
+    "License text is unavailable in this build." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "此构建中未找到许可证文本。"
           }
         }
       }
@@ -8594,6 +8784,16 @@
         }
       }
     },
+    "Loading Boot History…" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "正在读取启动历史…"
+          }
+        }
+      }
+    },
     "Loading Logs…" : {
       "localizations" : {
         "zh-Hans" : {
@@ -8786,6 +8986,16 @@
         }
       }
     },
+    "Log Type" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "日志类型"
+          }
+        }
+      }
+    },
     "Logs Unavailable" : {
       "localizations" : {
         "zh-Hans" : {
@@ -8926,6 +9136,26 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "MacTern加密保险库"
+          }
+        }
+      }
+    },
+    "MacTern includes the following open-source software. Select an item to read its license." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "MacTern 包含以下开源软件。选取一项以阅读其许可证。"
+          }
+        }
+      }
+    },
+    "MacTern is developed and maintained by KylinDemons. It includes open-source software for terminal emulation, remote connections, X11 forwarding, network testing, file tools, and themes; see “Copyright Notices” for their licenses." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "MacTern 由 KylinDemons 开发和维护。为实现终端模拟、远程连接、X11 转发、网络测速、文件工具和配色主题等功能，它包含开源软件，其许可证见“版权声明”。"
           }
         }
       }
@@ -9378,6 +9608,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "不匹配"
+          }
+        }
+      }
+    },
+    "Mobile shell client" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mosh 移动终端客户端"
           }
         }
       }
@@ -9838,6 +10078,16 @@
         }
       }
     },
+    "Network bandwidth testing tool" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "网络带宽测速工具"
+          }
+        }
+      }
+    },
     "Network Details" : {
       "localizations" : {
         "zh-Hans" : {
@@ -10103,6 +10353,7 @@
       }
     },
     "No administrator password is set. Edit the connection and enter an administrator password." : {
+      "extractionState" : "stale",
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
@@ -10273,6 +10524,16 @@
         }
       }
     },
+    "No kernel logs were retained for this boot." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "远端未保留这次启动的内核日志。"
+          }
+        }
+      }
+    },
     "No Logs" : {
       "localizations" : {
         "zh-Hans" : {
@@ -10399,6 +10660,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "无响应"
+          }
+        }
+      }
+    },
+    "No previous boots are available." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "远端没有可读取的历史启动记录。"
           }
         }
       }
@@ -11676,6 +11947,16 @@
         }
       }
     },
+    "Previous Boots (journalctl)" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "历史启动记录（journalctl）"
+          }
+        }
+      }
+    },
     "Priority" : {
       "localizations" : {
         "zh-Hans" : {
@@ -11998,11 +12279,22 @@
       }
     },
     "Read host information" : {
+      "extractionState" : "stale",
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "读取主机信息"
+          }
+        }
+      }
+    },
+    "Read logs as an administrator." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "以管理员身份读取日志。"
           }
         }
       }
@@ -13654,6 +13946,16 @@
         }
       }
     },
+    "Serialization library for Mosh" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mosh 的协议序列化库"
+          }
+        }
+      }
+    },
     "Series" : {
       "localizations" : {
         "zh-Hans" : {
@@ -13879,12 +14181,32 @@
         }
       }
     },
+    "SHA-3 hashing for File Checksum" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "文件校验的 SHA-3 哈希实现"
+          }
+        }
+      }
+    },
     "Shell" : {
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "命令行"
+          }
+        }
+      }
+    },
+    "Show" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "显示"
           }
         }
       }
@@ -14290,6 +14612,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "SSH 验证响应"
+          }
+        }
+      }
+    },
+    "SSH, SCP, SFTP, and key generation tools" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "SSH、SCP、SFTP 与密钥生成工具"
           }
         }
       }
@@ -15041,6 +15373,16 @@
         }
       }
     },
+    "Terminal emulation engine" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "终端模拟引擎"
+          }
+        }
+      }
+    },
     "Terminal Font" : {
       "localizations" : {
         "zh-Hans" : {
@@ -15462,6 +15804,16 @@
         }
       }
     },
+    "The kernel log is empty." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "内核日志为空。"
+          }
+        }
+      }
+    },
     "The journal response is too large to display." : {
       "localizations" : {
         "zh-Hans" : {
@@ -15552,6 +15904,16 @@
         }
       }
     },
+    "The kernel log is too large to display." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "内核日志过大，无法显示。"
+          }
+        }
+      }
+    },
     "The remote folder cannot be read." : {
       "localizations" : {
         "zh-Hans" : {
@@ -15568,6 +15930,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "远端主机未能确认此任务。"
+          }
+        }
+      }
+    },
+    "The remote host denied access to the kernel log." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "远程主机拒绝访问内核日志。"
           }
         }
       }
@@ -15653,12 +16025,32 @@
         }
       }
     },
-    "The remote sudo policy did not request a password, so the saved password could not be verified." : {
+    "The remote sudo policy requires a password for this operation." : {
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "远程 sudo 策略未要求输入密码，无法验证所保存的密码。"
+            "value" : "远程 sudo 策略要求为此操作输入密码。"
+          }
+        }
+      }
+    },
+    "The remote sudo policy requires an interactive terminal." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "远程 sudo 策略要求在交互式终端中运行。"
+          }
+        }
+      }
+    },
+    "The remote sudoers policy denies this account administrator permissions. Check the account’s sudoers rules and its sudo or wheel group membership." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "远程 sudoers 策略未授予此账号管理员权限。请检查该账号的 sudoers 规则及其 sudo 或 wheel 组成员资格。"
           }
         }
       }
@@ -16259,6 +16651,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "此 SFTP 服务器无法安全地替换现有文件。"
+          }
+        }
+      }
+    },
+    "This SSH session is already running as root." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "当前 SSH 会话已具有 root 权限。"
           }
         }
       }
@@ -17633,11 +18035,32 @@
       }
     },
     "Verifying sudo password…" : {
+      "extractionState" : "stale",
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "正在验证 sudo 密码…"
+          }
+        }
+      }
+    },
+    "Version %@" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "版本 %@"
+          }
+        }
+      }
+    },
+    "Version %@ (%@)" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "版本 %1$@ (%2$@)"
           }
         }
       }
@@ -18079,6 +18502,16 @@
         }
       }
     },
+    "X11 forwarding display server, tools, libraries, and bitmap fonts" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "X11 转发显示服务器、工具、组件库与点阵字体"
+          }
+        }
+      }
+    },
     "X11 Window Rendering Mode" : {
       "localizations" : {
         "zh-Hans" : {
@@ -18115,6 +18548,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "YAML 缩进"
+          }
+        }
+      }
+    },
+    "YAML parser for Docker Compose tools (includes libyaml)" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Docker Compose 工具的 YAML 解析库（含 libyaml）"
           }
         }
       }

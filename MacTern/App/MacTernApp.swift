@@ -21,6 +21,7 @@ struct MacTernApp: App {
     @State private var preferences: AppPreferences
     @State private var sidebarVisibility = NavigationSplitViewVisibility.automatic
     @State private var settingsWindow = SettingsWindowReference()
+    @State private var aboutWindow = AboutWindowController()
 
     init() {
         let preferences = AppPreferences()
@@ -41,6 +42,9 @@ struct MacTernApp: App {
         }
         .defaultSize(width: 1120, height: 720)
         .commands {
+            CommandGroup(replacing: .appInfo) {
+                Button("About MacTern") { aboutWindow.show() }
+            }
             CommandGroup(replacing: .newItem) {
                 Button("New Connection…") { workspace.addConnection() }
                     .keyboardShortcut("n", modifiers: .command)
@@ -60,7 +64,7 @@ struct MacTernApp: App {
             SettingsView(preferences: preferences, workspace: workspace, windowReference: settingsWindow)
                 .appAccentColor(preferences.accentColor)
         }
-        .defaultSize(width: 560, height: 460)
+        .defaultSize(width: 620, height: 460)
         .windowResizability(.contentMinSize)
     }
 
@@ -69,6 +73,7 @@ struct MacTernApp: App {
     }
 
     private func mainWindowDidClose() {
+        aboutWindow.close()
         settingsWindow.close()
         workspace.closeAllTerminals()
     }

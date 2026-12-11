@@ -30,7 +30,7 @@ struct SettingsView: View {
     @State private var storageConfirmation: CredentialStorageMode?
 
     private enum Pane: CaseIterable, Identifiable {
-        case general, appearance, terminal, files, utilities, security
+        case general, appearance, terminal, files, utilities, security, about
 
         var id: Self { self }
 
@@ -42,6 +42,7 @@ struct SettingsView: View {
             case .files: String(localized: "Files")
             case .utilities: String(localized: "Utilities")
             case .security: String(localized: "Security")
+            case .about: String(localized: "About")
             }
         }
 
@@ -53,6 +54,7 @@ struct SettingsView: View {
             case .files: "folder"
             case .utilities: "wrench.and.screwdriver"
             case .security: "lock.shield"
+            case .about: "info.circle"
             }
         }
     }
@@ -111,6 +113,8 @@ struct SettingsView: View {
                     MACAddressSettings()
                 case .security:
                     securitySettings
+                case .about:
+                    AboutSettings()
                 }
             }
             .formStyle(.grouped)

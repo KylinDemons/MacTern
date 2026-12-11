@@ -6,10 +6,11 @@ struct SystemJournalWorkspace: View {
         var before: JournalCursor?
     }
 
-    private struct Request: Hashable {
+    private struct Request: Equatable {
         let location: Location
         let revision: Int
         let autoRefresh: Bool
+        let administrator: SSHAdministratorMode?
     }
 
     private struct Response {
@@ -18,8 +19,14 @@ struct SystemJournalWorkspace: View {
         var issue: String?
     }
 
-    let journal: SystemJournal
+    let shell: SSHRemoteShell
+    let capabilities: SSHHostCapabilities
 
+    @State private var prefersKernelLog = false
+    @State private var kernelBootID: String?
+    @State private var administrator: SSHAdministratorMode?
+    @State private var isCheckingAdministrator = false
+    @State private var administratorIssue: String?
     @State private var location = Location()
     @State private var response: Response?
     @State private var previousCursors: [JournalCursor?] = []
@@ -31,34 +38,48 @@ struct SystemJournalWorkspace: View {
     @State private var knownSources: [String] = []
     @State private var selectedEntry: JournalEntry?
 
+    private var showsKernelLog: Bool { capabilities.hasKernelLog && (!capabilities.hasJournal || prefersKernelLog) }
+    private var showsHistoricalKernelLog: Bool { showsKernelLog && kernelBootID != nil }
+    private var canRequestAdministrator: Bool { capabilities.supportsSudo && !capabilities.isRoot && administrator == nil }
+    private var logShell: SSHRemoteShell {
+        var access = shell
+        access.administrator = administrator
+        return access
+    }
     private var current: Response? { response?.location == location ? response : nil }
 
     var body: some View {
-        let request = Request(location: location, revision: revision, autoRefresh: autoRefresh)
+        let access = logShell
+        let request = showsKernelLog ? nil : Request(location: location, revision: revision, autoRefresh: autoRefresh,
+                                                     administrator: access.administrator)
         let searchInput = search
 
         VStack(spacing: 12) {
             heading
-            filters
-            if let page = current?.page, !page.notice.isEmpty {
-                notice(page.notice, icon: "info.circle")
+            accessControls
+            if let administratorIssue {
+                notice(administratorIssue, icon: "exclamationmark.triangle")
             }
-            if let issue = current?.issue, current?.page != nil {
-                notice(issue, icon: "exclamationmark.triangle")
+            if showsKernelLog {
+                KernelLogWorkspace(shell: access, hasJournal: capabilities.hasJournal,
+                                   revision: revision, autoRefresh: autoRefresh,
+                                   retry: { revision += 1 },
+                                   requestAdministrator: canRequestAdministrator ? requestAdministrator : nil,
+                                   bootID: $kernelBootID)
+                    .id(access.administrator != nil)
+            } else {
+                journalContent
             }
-            content
-                .frame(maxWidth: .infinity, maxHeight: .infinity)
-                .background(Color(nsColor: .controlBackgroundColor), in: RoundedRectangle(cornerRadius: 12))
-                .clipShape(RoundedRectangle(cornerRadius: 12))
-                .overlay {
-                    RoundedRectangle(cornerRadius: 12).strokeBorder(.quaternary).allowsHitTesting(false)
-                }
-            footer
         }
         .padding(.horizontal, 20)
         .padding(.top, 10)
         .padding(.bottom, 12)
-        .task(id: request) { await load(request) }
+        .task(id: request) {
+            if let request { await load(request, using: SystemJournal(shell: access)) }
+        }
+        .task(id: isCheckingAdministrator) {
+            if isCheckingAdministrator { await verifyAdministrator() }
+        }
         .task(id: searchInput) {
             guard searchInput != location.query.message else { return }
             do {
@@ -68,28 +89,121 @@ struct SystemJournalWorkspace: View {
             } catch { return }
         }
         .sheet(item: $selectedEntry) { entry in
-            JournalEntrySheet(journal: journal, summary: entry)
+            JournalEntrySheet(journal: SystemJournal(shell: access), summary: entry)
         }
     }
 
     private var heading: some View {
         WorkspaceControlGroup {
             HStack(spacing: 8) {
-                Label("Journal", systemImage: "doc.text")
+                Label(capabilities.hasJournal ? "Journal" : "Kernel Log (dmesg)", systemImage: "doc.text")
                     .font(.title3.weight(.semibold))
                     .accessibilityAddTraits(.isHeader)
                 Spacer()
                 Button("Refresh", systemImage: "arrow.clockwise") { revision += 1 }
                     .workspaceButtonStyle()
                     .accessibilityIdentifier("journalRefresh")
-                Toggle("Auto-Refresh", systemImage: "clock.arrow.circlepath", isOn: $autoRefresh)
+                Toggle("Auto-Refresh", systemImage: "clock.arrow.circlepath",
+                       isOn: showsHistoricalKernelLog ? .constant(false) : $autoRefresh)
                     .toggleStyle(.button)
                     .labelStyle(.iconOnly)
-                    .help("Automatically refresh the latest page every 5 seconds")
+                    .help(showsKernelLog ? "Automatically refresh the kernel log every 5 seconds"
+                                         : "Automatically refresh the latest page every 5 seconds")
                     .accessibilityIdentifier("journalAutoRefresh")
-                    .disabled(location.before != nil)
+                    .disabled(showsKernelLog ? showsHistoricalKernelLog : location.before != nil)
             }
         }
+    }
+
+    @ViewBuilder
+    private var accessControls: some View {
+        let canSwitchLogs = capabilities.hasJournal && capabilities.hasKernelLog
+        let showsAdministrator = capabilities.isRoot || capabilities.supportsSudo
+        if canSwitchLogs || showsAdministrator {
+            HStack(spacing: 8) {
+                if canSwitchLogs {
+                    Picker("Log Type", selection: $prefersKernelLog) {
+                        Text(verbatim: "journalctl").tag(false)
+                        Text("Kernel Log (dmesg)").tag(true)
+                    }
+                    .pickerStyle(.segmented)
+                    .labelsHidden()
+                    .fixedSize()
+                    .accessibilityIdentifier("journalBackend")
+                }
+                Spacer(minLength: 0)
+                if isCheckingAdministrator {
+                    ProgressView().controlSize(.small)
+                }
+                if showsAdministrator { administratorToggle }
+            }
+        }
+    }
+
+    private var administratorToggle: some View {
+        Toggle("Administrator Permissions", isOn: Binding(
+            get: { capabilities.isRoot || administrator != nil || isCheckingAdministrator },
+            set: { enabled in
+                if enabled { requestAdministrator() }
+                else { setAdministrator(nil) }
+            }
+        ))
+        .toggleStyle(.switch)
+        .controlSize(.small)
+        .padding(.horizontal, 10)
+        .padding(.vertical, 4)
+        .workspaceControlSurface(interactive: !capabilities.isRoot)
+        .disabled(capabilities.isRoot || isCheckingAdministrator)
+        .help(capabilities.isRoot ? "This SSH session is already running as root." : "Read logs as an administrator.")
+        .accessibilityIdentifier("journalAdministrator")
+    }
+
+    private func requestAdministrator() {
+        guard canRequestAdministrator, !isCheckingAdministrator else { return }
+        administratorIssue = nil
+        isCheckingAdministrator = true
+    }
+
+    private func verifyAdministrator() async {
+        do {
+            let mode = try await shell.verifyAdministrator()
+            try Task.checkCancellation()
+            setAdministrator(mode)
+        } catch {
+            guard !Task.isCancelled else { return }
+            administratorIssue = error.localizedDescription
+        }
+        isCheckingAdministrator = false
+    }
+
+    private func setAdministrator(_ mode: SSHAdministratorMode?) {
+        administrator = mode
+        administratorIssue = nil
+        if mode == nil { kernelBootID = nil }
+        location.before = nil
+        previousCursors.removeAll()
+        knownSources.removeAll()
+        selectedEntry = nil
+        response = nil
+    }
+
+    @ViewBuilder
+    private var journalContent: some View {
+        filters
+        if let page = current?.page, !page.notice.isEmpty {
+            notice(page.notice, icon: "info.circle")
+        }
+        if let issue = current?.issue, current?.page != nil {
+            notice(issue, icon: "exclamationmark.triangle")
+        }
+        content
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
+            .background(Color(nsColor: .controlBackgroundColor), in: RoundedRectangle(cornerRadius: 12))
+            .clipShape(RoundedRectangle(cornerRadius: 12))
+            .overlay {
+                RoundedRectangle(cornerRadius: 12).strokeBorder(.quaternary).allowsHitTesting(false)
+            }
+        footer
     }
 
     private var filters: some View {
@@ -372,18 +486,19 @@ struct SystemJournalWorkspace: View {
         apply(JournalQuery())
     }
 
-    private func load(_ request: Request) async {
+    private func load(_ request: Request, using journal: SystemJournal) async {
         repeat {
             do {
                 let page = try await journal.page(matching: request.location.query, before: request.location.before)
                 try Task.checkCancellation()
+                guard request.administrator == administrator else { return }
                 response = Response(location: request.location, page: page)
                 let sources = Set(page.entries.flatMap(\.sources))
                 let recent = sources.sorted { $0.localizedStandardCompare($1) == .orderedAscending }
                 knownSources = Array((recent + knownSources.filter { !sources.contains($0) }).prefix(500))
                     .sorted { $0.localizedStandardCompare($1) == .orderedAscending }
             } catch {
-                guard !Task.isCancelled else { return }
+                guard !Task.isCancelled, request.administrator == administrator else { return }
                 response = Response(location: request.location, page: current?.page, issue: error.localizedDescription)
             }
             guard request.autoRefresh, request.location.before == nil else { return }

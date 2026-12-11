@@ -15,14 +15,7 @@ struct HostDetails: Codable {
     var uptime: TimeInterval? = nil
     var swapUsed: UInt64? = nil
 
-    var remotePlatform: SSHPlatform {
-        switch remoteKernel {
-        case "Linux": .linux
-        case "Darwin": .macOS
-        case "Windows": .windows
-        default: .unknown
-        }
-    }
+    var remotePlatform: SSHPlatform { SSHPlatform(kernel: remoteKernel) }
 
     // Uptime and swap usage describe one probe and are excluded from the snapshot.
     private enum CodingKeys: String, CodingKey {
@@ -46,9 +39,7 @@ struct HostDetails: Codable {
         )
     }
 
-    static let remoteCommand = "sh -c '" + remoteScript.replacingOccurrences(of: "'", with: "'\\''") + "'"
-
-    private static let remoteScript = #"""
+    static let remoteScript = #"""
     export LC_ALL=C
     kernel=$(uname -s) || exit 1
     release_version=$(uname -r)
@@ -56,12 +47,11 @@ struct HostDetails: Codable {
     printf 'kernel=%s\nname=%s\narchitecture=%s\n' "$kernel" "$(uname -n)" "$architecture"
     printf 'system=%s %s\n' "$kernel" "$release_version"
     if [ "$kernel" = Linux ]; then
-        for release in /etc/os-release /usr/lib/os-release; do
-            if [ -r "$release" ]; then
-                sed -n 's/^PRETTY_NAME=/distribution=/p' "$release" | head -n 1
-                break
-            fi
-        done
+        distribution=$(sed -n 's/^PRETTY_NAME=//p' /etc/os-release /usr/lib/os-release 2>/dev/null | head -n 1)
+        if [ -z "$distribution" ] && [ -r /etc/openwrt_release ]; then
+            distribution=$(sed -n 's/^DISTRIB_DESCRIPTION=//p' /etc/openwrt_release | head -n 1)
+        fi
+        printf 'distribution=%s\n' "$distribution"
         if [ -r /proc/cpuinfo ]; then
             awk -F: '/^(model name|cpu model)[[:space:]]*:/ {
                 sub(/^[[:space:]]+/, "", $2); if (length($2)) { print "processor=" $2; exit }

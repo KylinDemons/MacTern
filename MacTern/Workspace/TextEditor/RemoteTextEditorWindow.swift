@@ -194,25 +194,28 @@ final class RemoteTextEditorWindow: NSObject, NSWindowDelegate {
 
     private func writeRemote(_ local: URL, asAdministrator: Bool) async throws {
         guard let workspace else { throw Disconnected() }
-        let write: (URL) async throws -> Void
-        if asAdministrator {
-            guard let profile = currentProfile, let passwordID = profile.sudoPasswordID else {
-                throw SSHAdministratorFailure.sudoPasswordMissing
-            }
-            let shell = RemoteFileShell(host: profile, ssh: workspace.ssh, administratorPasswordID: passwordID)
-            write = { try await shell.replaceContents(of: self.file, from: $0) }
-        } else {
-            write = replace
-        }
         if !(await workspace.ssh.isConnected(to: host)) {
             guard await restoreConnection(using: workspace) else { throw Disconnected() }
         }
-        try await write(local)
+        if asAdministrator {
+            guard let profile = currentProfile else { throw Disconnected() }
+            let capabilities = workspace.sshConnection(for: profile).capabilities
+            if capabilities?.isRoot != true {
+                if capabilities?.supportsSudo == false { throw SSHAdministratorFailure.sudoMissing }
+                let mode = try await SSHRemoteShell(host: profile, ssh: workspace.ssh).verifyAdministrator()
+                let shell = RemoteFileShell(host: profile, ssh: workspace.ssh, administrator: mode)
+                try await shell.replaceContents(of: file, from: local)
+                return
+            }
+        }
+        try await replace(local)
     }
 
     private func remoteSaveFailure(_ error: Error) async -> NSApplication.ModalResponse {
         let connected = await workspace?.ssh.isConnected(to: host) ?? false
-        let canRetryAsAdministrator = currentProfile?.sudoPasswordID != nil
+        let profile = currentProfile
+        let capabilities = profile.flatMap { workspace?.sshConnection(for: $0).capabilities }
+        let canRetryAsAdministrator = profile != nil && capabilities?.isRoot != true && capabilities?.supportsSudo != false
         var detail: String
         if error is Disconnected {
             detail = String(localized: "The SSH connection could not be restored. Try again or save to your Mac.")
@@ -221,8 +224,9 @@ final class RemoteTextEditorWindow: NSObject, NSWindowDelegate {
         } else {
             detail = error.localizedDescription + "\n\n" + String(localized: "Try again or save to your Mac.")
         }
-        if !canRetryAsAdministrator {
-            detail += "\n\n" + String(localized: "Set an administrator password in the connection editor.")
+        if connected, capabilities?.isRoot != true, capabilities?.supportsSudo == false,
+           RemoteFileFailure.isPermissionDenied(error) {
+            detail += "\n\n" + SSHAdministratorFailure.sudoMissing.localizedDescription
         }
         return await Self.alert(on: window, title: String(localized: "Could not save to the remote host"), detail: detail,
                                 buttons: [String(localized: "OK"), String(localized: "Retry"),
@@ -247,7 +251,7 @@ final class RemoteTextEditorWindow: NSObject, NSWindowDelegate {
             await connection.waitForCurrentAttempt()
             return connection.isConnected
         }
-        connection.connect(using: workspace, refresh: false)
+        connection.connect(using: workspace)
         let progress = NSHostingController(rootView:
             SSHConnectionDetails(connection: connection, dismissOnSuccess: false)
                 .appAccentColor(workspace.appAccentColor)

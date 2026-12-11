@@ -79,10 +79,12 @@ struct LinuxMetricsReading {
 
 enum LinuxMetricsService {
     static func read(_ host: HostProfile, using ssh: OpenSSH, coreSamplingID: UUID?) async throws -> MetricReading {
-        let command = "sh -c " + RemoteFileShell.quote(script) + " mactern-metrics " + (coreSamplingID == nil ? "0" : "1")
-        return try decode(await ssh.run(command, on: host,
-                                        unavailableMessage: String(localized: "Live monitoring requires a Linux host with procfs.")),
-                          coreSamplingID: coreSamplingID)
+        let includeCores = coreSamplingID == nil ? "0" : "1"
+        let output = try await ssh.runShellScript(
+            script, on: host, arguments: [includeCores],
+            unavailableMessage: String(localized: "Live monitoring requires a Linux host with procfs.")
+        )
+        return try decode(output, coreSamplingID: coreSamplingID)
     }
 
     static let script = #"""

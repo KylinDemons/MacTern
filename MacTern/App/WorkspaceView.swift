@@ -563,13 +563,14 @@ struct WorkspaceView: View {
                     }
                     .id(host)
                 case .processes where capabilities.platform != .windows:
-                    RemoteProcessWorkspace(host: host, ssh: workspace.ssh)
+                    RemoteProcessWorkspace(host: host, ssh: workspace.ssh, capabilities: capabilities)
                         .id(host)
                 case .services where capabilities.platform == .linux:
                     ServiceWorkspace(manager: ServiceManager(shell: SSHRemoteShell(host: host, ssh: workspace.ssh)))
                         .id(host)
                 case .journal where capabilities.platform == .linux:
-                    SystemJournalWorkspace(journal: SystemJournal(shell: SSHRemoteShell(host: host, ssh: workspace.ssh)))
+                    SystemJournalWorkspace(shell: SSHRemoteShell(host: host, ssh: workspace.ssh),
+                                           capabilities: capabilities)
                         .id(host)
                 case .services, .journal, .processes:
                     SSHSystemOutput(host: host, ssh: workspace.ssh, tool: tool, capabilities: capabilities)

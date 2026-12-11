@@ -76,20 +76,28 @@ final class OpenSSH: Sendable {
     }
 
     func run(_ command: String, on host: HostProfile, timeout: TimeInterval = 20,
-             unavailableMessage: String? = nil) async throws -> String {
-        let output = try await runOutput(command, on: host, timeout: timeout)
+             unavailableMessage: String? = nil, input: CommandRunner.Input? = nil) async throws -> String {
+        let output = try await runOutput(command, on: host, timeout: timeout, input: input)
         if output.status == 64, let unavailableMessage {
             throw MacTernError(message: unavailableMessage)
         }
         return try output.checkedText()
     }
 
+    func runShellScript(_ script: String, on host: HostProfile, arguments: [String] = [], timeout: TimeInterval = 20,
+                        unavailableMessage: String? = nil) async throws -> String {
+        // Embedded SSH servers such as Dropbear can close the connection on a long exec command.
+        let operands = arguments.isEmpty ? "" : " -- " + arguments.map(SSHRemoteShell.quote).joined(separator: " ")
+        return try await run("sh -s" + operands, on: host, timeout: timeout, unavailableMessage: unavailableMessage,
+                             input: .data(Data((script + "\n").utf8)))
+    }
+
     func runOutput(_ command: String, on host: HostProfile, timeout: TimeInterval,
-                   stdoutTailLimit: Int? = nil) async throws -> CommandOutput {
+                   stdoutTailLimit: Int? = nil, input: CommandRunner.Input? = nil) async throws -> CommandOutput {
         if let message = host.validationMessage { throw MacTernError(message: message) }
         let invocation = try commandInvocation(on: host, command: command)
         return try await CommandRunner.run(invocation.executable, arguments: invocation.arguments, timeout: timeout,
-                                           sshInvocation: invocation, stdoutTailLimit: stdoutTailLimit)
+                                           sshInvocation: invocation, input: input, stdoutTailLimit: stdoutTailLimit)
     }
 
     func isConnected(to host: HostProfile) async -> Bool {

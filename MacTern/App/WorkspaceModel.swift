@@ -458,7 +458,7 @@ final class WorkspaceModel {
         try store.credentials.requireTouchIDVaultUnlocked()
     }
 
-    func connectSSH(for host: HostProfile, refresh: Bool = false, onConnected: (() -> Void)? = nil) {
+    func connectSSH(for host: HostProfile, onConnected: (() -> Void)? = nil) {
         let connection = sshConnection(for: host)
         guard connection.status != .running, !connection.isDisconnecting else { return }
         if store.storageMode == .encryptedVault, !store.vaultUnlocked,
@@ -466,12 +466,12 @@ final class WorkspaceModel {
             requestCredentialUnlock { [weak self] in
                 guard let self, store.profiles.first(where: { $0.id == host.id })?
                     .resolvingJumpProfiles(in: store.profiles) == host else { return }
-                connectSSH(for: host, refresh: refresh, onConnected: onConnected)
+                connectSSH(for: host, onConnected: onConnected)
             }
             return
         }
         sshDiagnostics = SSHDiagnosticsPresentation(connection: connection, dismissOnSuccess: true)
-        connection.connect(using: self, refresh: refresh, onConnected: onConnected)
+        connection.connect(using: self, onConnected: onConnected)
     }
 
     func canDisconnect(_ profile: HostProfile) -> Bool {

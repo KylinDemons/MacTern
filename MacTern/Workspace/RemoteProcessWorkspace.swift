@@ -4,11 +4,12 @@ struct RemoteProcessWorkspace: View {
     private struct PollRequest: Equatable {
         let interval: ProcessRefreshInterval
         let revision: UUID
-        let administratorPasswordID: UUID?
+        let administrator: SSHAdministratorMode?
     }
 
     let host: HostProfile
     let ssh: OpenSSH
+    let capabilities: SSHHostCapabilities
 
     @Environment(\.usesWorkspaceLiquidGlass) private var usesLiquidGlass
     @AppStorage("sshProcessRefreshInterval") private var refreshInterval = ProcessRefreshInterval.twoSeconds
@@ -20,7 +21,7 @@ struct RemoteProcessWorkspace: View {
     @State private var sortOrder = [KeyPathComparator(\RemoteProcess.cpuSort, order: .reverse)]
     @State private var selection: RemoteProcess.ID?
     @State private var inspectedProcess: RemoteProcess?
-    @State private var administratorEnabled = false
+    @State private var sudoMode: SSHAdministratorMode?
     @State private var showsKernelThreads = false
     @State private var confirmsAdministrator = false
     @State private var pendingForceEnd: RemoteProcess?
@@ -28,10 +29,11 @@ struct RemoteProcessWorkspace: View {
     @State private var operationFailure: String?
     @State private var isVerifyingAdministrator = false
 
-    private var administratorPasswordID: UUID? { administratorEnabled ? host.sudoPasswordID : nil }
+    private var administrator: SSHAdministratorMode? { capabilities.isRoot ? nil : sudoMode }
+    private var administratorEnabled: Bool { capabilities.isRoot || administrator != nil }
 
     private var shell: SSHRemoteShell {
-        SSHRemoteShell(host: host, ssh: ssh, administratorPasswordID: administratorPasswordID)
+        SSHRemoteShell(host: host, ssh: ssh, administrator: administrator)
     }
 
     private func displayedProcesses(from visibleProcesses: [RemoteProcess]) -> [RemoteProcess] {
@@ -50,7 +52,7 @@ struct RemoteProcessWorkspace: View {
         let visibleProcesses = showsKernelThreads ? availableProcesses : availableProcesses.filter { !$0.isKernelThread }
         let processes = displayedProcesses(from: visibleProcesses)
         let request = PollRequest(interval: refreshInterval, revision: refreshRevision,
-                                  administratorPasswordID: administratorPasswordID)
+                                  administrator: administrator)
         VStack(spacing: 0) {
             ProcessWorkspaceControls(query: $query, interval: $refreshInterval,
                                      searchHelp: "Search by process name, PID, parent PID, or user.",
@@ -88,7 +90,7 @@ struct RemoteProcessWorkspace: View {
             status(count: processes.count)
         }
         .task(id: request) {
-            let access = SSHRemoteShell(host: host, ssh: ssh, administratorPasswordID: request.administratorPasswordID)
+            let access = SSHRemoteShell(host: host, ssh: ssh, administrator: request.administrator)
             await poll(every: request.interval.duration, using: access)
         }
         .onDisappear { operation?.cancel() }
@@ -222,7 +224,7 @@ struct RemoteProcessWorkspace: View {
                 .workspaceControlSurface(interactive: true)
             if isVerifyingAdministrator {
                 ProgressView().controlSize(.small)
-                Text("Verifying sudo password…")
+                Text("Checking administrator permissions…")
             }
             Spacer()
             if snapshot != nil {
@@ -240,19 +242,26 @@ struct RemoteProcessWorkspace: View {
             Toggle("Administrator Permissions", isOn: Binding(
                 get: { administratorEnabled },
                 set: { enabled in
-                    if enabled { confirmsAdministrator = true } else { setAdministratorEnabled(false) }
+                    guard !capabilities.isRoot else { return }
+                    if enabled, !capabilities.supportsSudo {
+                        operationFailure = SSHAdministratorFailure.sudoMissing.localizedDescription
+                    } else if enabled {
+                        confirmsAdministrator = true
+                    } else {
+                        setAdministrator(nil)
+                    }
                 }
             ))
             .toggleStyle(.switch)
             .controlSize(.small)
-            .tint(.red)
-            .disabled(host.sudoPasswordID == nil || operation != nil)
+            .tint(capabilities.isRoot ? .gray : .red)
+            .disabled(capabilities.isRoot || operation != nil)
         }
         .padding(.horizontal, 10)
         .padding(.vertical, 3)
-        .workspaceControlSurface(interactive: host.sudoPasswordID != nil)
-        .help(host.sudoPasswordID == nil
-              ? Text("No administrator password is set. Edit the connection and enter an administrator password.")
+        .workspaceControlSurface(interactive: !capabilities.isRoot)
+        .help(capabilities.isRoot
+              ? Text("This SSH session is already running as root.")
               : Text("Read and end remote processes as an administrator."))
     }
 
@@ -269,14 +278,14 @@ struct RemoteProcessWorkspace: View {
         do {
             let processes = try await RemoteProcessInventory.read(using: access)
             try Task.checkCancellation()
-            guard access.administratorPasswordID == administratorPasswordID else { return }
+            guard access.administrator == administrator else { return }
             snapshot = processes
             if let selection, !processes.contains(where: { $0.id == selection }) { self.selection = nil }
             issue = nil
         } catch {
-            guard !Task.isCancelled, access.administratorPasswordID == administratorPasswordID else { return }
-            if administratorEnabled, error is SSHAdministratorFailure {
-                setAdministratorEnabled(false)
+            guard !Task.isCancelled, access.administrator == administrator else { return }
+            if administrator != nil, error is SSHAdministratorFailure {
+                setAdministrator(nil)
                 operationFailure = error.localizedDescription
             } else {
                 issue = failureMessage(error, using: access)
@@ -285,18 +294,18 @@ struct RemoteProcessWorkspace: View {
     }
 
     private func enableAdministrator() {
-        guard let id = host.sudoPasswordID, operation == nil else { return }
-        let access = SSHRemoteShell(host: host, ssh: ssh, administratorPasswordID: id)
+        guard !capabilities.isRoot, operation == nil else { return }
+        let access = shell
         isVerifyingAdministrator = true
         runOperation(using: access) {
-            try await access.verifyAdministrator()
+            let mode = try await access.verifyAdministrator()
             try Task.checkCancellation()
-            setAdministratorEnabled(true)
+            setAdministrator(mode)
         }
     }
 
-    private func setAdministratorEnabled(_ enabled: Bool) {
-        administratorEnabled = enabled
+    private func setAdministrator(_ mode: SSHAdministratorMode?) {
+        sudoMode = mode
         snapshot = nil
         issue = nil
         selection = nil
@@ -324,7 +333,7 @@ struct RemoteProcessWorkspace: View {
                 try await action()
             } catch {
                 guard !Task.isCancelled else { return }
-                if administratorEnabled, error is SSHAdministratorFailure { setAdministratorEnabled(false) }
+                if administrator != nil, error is SSHAdministratorFailure { setAdministrator(nil) }
                 operationFailure = failureMessage(error, using: access)
             }
         }
@@ -332,8 +341,8 @@ struct RemoteProcessWorkspace: View {
 
     private func failureMessage(_ error: Error, using access: SSHRemoteShell) -> String {
         let message = error.localizedDescription
-        if access.administratorPasswordID == nil, RemoteFileFailure.isPermissionDenied(error) {
-            return message + "\n\n" + String(localized: "Try enabling Administrator Permissions and retrying.")
+        if !capabilities.isRoot, access.administrator == nil, RemoteFileFailure.isPermissionDenied(error) {
+            return message + "\n\n" + capabilities.administratorPermissionHint
         }
         return message
     }

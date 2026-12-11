@@ -3,14 +3,11 @@ import Foundation
 struct RemoteFileShell: RemoteFileClient {
     let host: HostProfile
     let ssh: OpenSSH
-    var administratorPasswordID: UUID? = nil
+    var administrator: SSHAdministratorMode? = nil
+    var isRoot = false
 
     private var shell: SSHRemoteShell {
-        SSHRemoteShell(host: host, ssh: ssh, administratorPasswordID: administratorPasswordID)
-    }
-
-    func verifyAdministrator() async throws {
-        try await shell.verifyAdministrator()
+        SSHRemoteShell(host: host, ssh: ssh, administrator: administrator)
     }
 
     func rename(_ file: RemoteFile, to name: String, in directory: String) async throws {
@@ -177,7 +174,6 @@ struct RemoteFileShell: RemoteFileClient {
             }
             (owner, group, mode) = (names.owner, names.group, "names")
         case .numeric(let uid, let gid):
-            guard administratorPasswordID != nil else { throw RemoteFileFailure.numericOwnershipRequiresAdministrator }
             guard uid != .max, gid != .max else { throw RemoteFileFailure.invalidOwnershipID }
             (owner, group, mode) = (uid.map(String.init) ?? "", gid.map(String.init) ?? "", "numeric")
         }
@@ -201,6 +197,8 @@ struct RemoteFileShell: RemoteFileClient {
                     gid=$(account_id group "$gid")
                     [ -n "$gid" ] || exit 72
                 fi
+            elif [ "$(id -u 2>/dev/null)" != 0 ]; then
+                exit 73
             fi
             set -- -h
             if [ "$(uname -s)" = Darwin ]; then
@@ -223,6 +221,7 @@ struct RemoteFileShell: RemoteFileClient {
         if result.status == 69 { throw RemoteFileFailure.recursiveOwnershipRequiresDirectory }
         if result.status == 71 { throw RemoteFileFailure.userNotFound }
         if result.status == 72 { throw RemoteFileFailure.groupNotFound }
+        if result.status == 73 { throw RemoteFileFailure.numericOwnershipRequiresAdministrator }
         try RemoteFileFailure.check(result)
     }
 
@@ -374,7 +373,7 @@ struct RemoteFileShell: RemoteFileClient {
             try RemoteFileFailure.check(result)
         }
 
-        if administratorPasswordID == nil {
+        if administrator == nil {
             try await replace(using: "", input: .file(local))
         } else {
             try await withUploadStaging(.file(local)) { try await replace(using: $0, input: nil) }

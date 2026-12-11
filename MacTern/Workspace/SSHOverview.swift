@@ -7,7 +7,7 @@ struct SSHOverview: View {
 
     private var details: HostDetails? { connection.details }
     private var linux: LinuxHostDetails? { details?.linux }
-    private var platform: SSHPlatform { details?.remotePlatform ?? .unknown }
+    private var platform: SSHPlatform { details?.remotePlatform ?? connection.capabilities?.platform ?? .unknown }
     private var showsLinuxDetails: Bool { platform == .linux }
     private var platformOverview: SSHPlatformOverview? { details?.platformOverview }
 
@@ -70,8 +70,6 @@ struct SSHOverview: View {
                 if connection.isConnected, let issue = connection.detailsIssue {
                     Label(issue, systemImage: "info.circle")
                         .foregroundStyle(.secondary)
-                } else if connection.isConnected, connection.capabilities == nil {
-                    ProgressView("Checking available host features…").controlSize(.small)
                 }
                 if let capabilities = connection.capabilities,
                    capabilities.reachableContainerEngines.isEmpty, !capabilities.containerEngines.isEmpty {
@@ -91,17 +89,33 @@ struct SSHOverview: View {
                         .foregroundStyle(.secondary)
                         .help(collectedTime)
                     Button {
-                        workspace.connectSSH(for: connection.host, refresh: true)
+                        if connection.isConnected {
+                            connection.refreshDetailsInBackground(using: workspace.ssh)
+                        } else {
+                            workspace.connectSSH(for: connection.host)
+                        }
                     } label: {
                         if connection.isConnected {
-                            Label("Refresh", systemImage: "arrow.clockwise")
+                            Label {
+                                Text("Refresh")
+                            } icon: {
+                                Group {
+                                    if connection.isRefreshingDetails {
+                                        ProgressView().controlSize(.mini)
+                                    } else {
+                                        Image(systemName: "arrow.clockwise")
+                                    }
+                                }
+                                .frame(width: 12, height: 12)
+                            }
+                            .accessibilityLabel(connection.isRefreshingDetails ? Text("Checking available host features…") : Text("Refresh"))
                         } else {
                             Label("Connect to Host to Refresh", systemImage: "link")
                         }
                     }
                     .workspaceButtonStyle(prominent: !connection.hasRefreshedDetails)
                     .controlSize(.small)
-                    .disabled(connection.status == .running)
+                    .disabled(connection.status == .running || connection.isRefreshingDetails)
                     if connection.status != .idle {
                         Button("Connection Details") { workspace.showSSHDiagnostics(for: connection.host) }
                             .workspaceButtonStyle()

@@ -9,9 +9,39 @@ struct FileTransferRequest: Codable, Equatable, Sendable {
     let remote: String
     let isDirectory: Bool
     let usesSFTP: Bool
-    let administratorID: UUID?
+    private let administratorID: UUID?
+    private let passwordlessSudo: Bool?
     var packing: Packing? = nil
     var keepsArchive = false
+
+    init(direction: Direction, local: URL, remote: String, isDirectory: Bool, usesSFTP: Bool,
+         administrator: SSHAdministratorMode?, packing: Packing? = nil, keepsArchive: Bool = false) {
+        self.direction = direction
+        self.local = local
+        self.remote = remote
+        self.isDirectory = isDirectory
+        self.usesSFTP = usesSFTP
+        if case .password(let id) = administrator {
+            administratorID = id
+        } else {
+            administratorID = nil
+        }
+        passwordlessSudo = administrator == .passwordless ? true : nil
+        self.packing = packing
+        self.keepsArchive = keepsArchive
+    }
+
+    var administrator: SSHAdministratorMode? {
+        if passwordlessSudo == true { return .passwordless }
+        return administratorID.map(SSHAdministratorMode.password)
+    }
+
+    func canResume(using mode: SSHAdministratorMode?) -> Bool {
+        switch (administrator, mode) {
+        case (.password(let saved), .password(let current)): return saved == current
+        default: return (administrator == nil) == (mode == nil)
+        }
+    }
 
     enum Packing: String, Codable, Sendable {
         case tar, gzip
@@ -32,6 +62,10 @@ struct FileTransferRequest: Codable, Equatable, Sendable {
 
     func remoteStage(_ id: UUID) -> String {
         RemoteDirectory.itemPath(Self.stageName(id), in: (remote as NSString).deletingLastPathComponent)
+    }
+
+    func uploadDataStage(_ id: UUID) -> String {
+        administrator == nil ? remoteStage(id) : "/tmp/.mactern-transfer-data-\(id.uuidString.lowercased())"
     }
 
     private static func stageName(_ id: UUID) -> String {

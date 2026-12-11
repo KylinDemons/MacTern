@@ -55,7 +55,7 @@ struct FileWorkspace: View {
     @State private var operation: Task<Void, Never>?
     @State private var activity: String?
     @State private var isReadingDirectory = false
-    @State private var administratorEnabled = false
+    @State private var sudoMode: SSHAdministratorMode?
     @State private var confirmsAdministrator = false
     @State private var visible = false
     @State private var operationFailure: String?
@@ -93,16 +93,18 @@ struct FileWorkspace: View {
 
     private var supportsUnixFiles: Bool { capabilities?.supportsUnixFiles == true }
     private var supportsArchives: Bool { capabilities?.supportsArchives == true }
+    private var isRoot: Bool { capabilities?.isRoot == true }
+    private var usesSudo: Bool { !isRoot && sudoMode != nil }
+    private var administratorEnabled: Bool { isRoot || usesSudo }
 
     private func acceptsName(_ name: String) -> Bool {
         RemoteDirectory.acceptsName(name, in: directory?.path ?? "", windows: capabilities?.platform == .windows)
     }
 
     private var access: Access {
-        let shell = RemoteFileShell(host: host, ssh: ssh,
-                                    administratorPasswordID: administratorEnabled ? host.sudoPasswordID : nil)
-        return Access(client: administratorEnabled ? shell : client, shell: shell,
-                      readsSFTP: !administratorEnabled && fileProtocol == .sftp)
+        let shell = RemoteFileShell(host: host, ssh: ssh, administrator: isRoot ? nil : sudoMode, isRoot: isRoot)
+        return Access(client: usesSudo ? shell : client, shell: shell,
+                      readsSFTP: !usesSudo && fileProtocol == .sftp)
     }
 
     private var singleSelection: RemoteFile? {
@@ -148,7 +150,7 @@ struct FileWorkspace: View {
         }
         .onDisappear {
             visible = false
-            administratorEnabled = false
+            sudoMode = nil
             operation?.cancel()
         }
         .task {
@@ -194,7 +196,7 @@ struct FileWorkspace: View {
                 Spacer()
                 creationButtons
                 hiddenFilesToggle
-                if capabilities?.supportsSudo == true { administratorToggle }
+                if isRoot || supportsUnixFiles || capabilities?.supportsSudo == true { administratorToggle }
             }
             .font(.caption)
             .foregroundStyle(.secondary)
@@ -431,19 +433,26 @@ struct FileWorkspace: View {
             Toggle("Administrator Permissions", isOn: Binding(
                 get: { administratorEnabled },
                 set: { enabled in
-                    if enabled { confirmsAdministrator = true } else { disableAdministrator() }
+                    guard !isRoot else { return }
+                    if enabled, capabilities?.supportsSudo == false {
+                        operationFailure = SSHAdministratorFailure.sudoMissing.localizedDescription
+                    } else if enabled {
+                        confirmsAdministrator = true
+                    } else {
+                        disableAdministrator()
+                    }
                 }
             ))
             .toggleStyle(.switch)
             .controlSize(.small)
-            .tint(.red)
-            .disabled(host.sudoPasswordID == nil || (operation != nil && !administratorEnabled))
+            .tint(isRoot ? .gray : .red)
+            .disabled(isRoot || (operation != nil && !usesSudo))
         }
         .padding(.horizontal, 10)
         .padding(.vertical, 3)
-        .workspaceControlSurface(interactive: host.sudoPasswordID != nil)
-        .help(host.sudoPasswordID == nil
-              ? Text("No administrator password is set. Edit the connection and enter an administrator password.")
+        .workspaceControlSurface(interactive: !isRoot)
+        .help(isRoot
+              ? Text("This SSH session is already running as root.")
               : Text("Operate on remote files as an administrator."))
     }
 
@@ -482,11 +491,11 @@ struct FileWorkspace: View {
                 .padding(.horizontal, 10)
                 .frame(height: 29)
                 .background {
-                    if administratorEnabled {
+                    if usesSudo {
                         Capsule().fill(Color.red.opacity(0.25))
                     }
                 }
-                .workspaceControlSurface(tint: administratorEnabled ? .red : nil)
+                .workspaceControlSurface(tint: usesSudo ? .red : nil)
 
                 Group {
                     if supportsArchives {
@@ -831,13 +840,13 @@ struct FileWorkspace: View {
     }
 
     private func enableAdministrator() {
-        guard let id = host.sudoPasswordID else { return }
-        let shell = RemoteFileShell(host: host, ssh: ssh, administratorPasswordID: id)
+        guard !isRoot else { return }
+        let shell = SSHRemoteShell(host: host, ssh: ssh)
         let path = directory?.path ?? address
-        run(String(localized: "Verifying sudo password…")) { _ in
-            try await shell.verifyAdministrator()
+        run(String(localized: "Checking administrator permissions…")) { _ in
+            let mode = try await shell.verifyAdministrator()
             try Task.checkCancellation()
-            administratorEnabled = true
+            sudoMode = mode
             sftpReadIssue = nil
             directory = nil
             try await readDirectory(path, using: access)
@@ -846,14 +855,14 @@ struct FileWorkspace: View {
 
     private func disableAdministrator() {
         let path = directory?.path ?? address
-        administratorEnabled = false
+        sudoMode = nil
         directory = nil
         selectedPaths.removeAll()
         if let operation {
             operation.cancel()
             Task {
                 await operation.value
-                if visible, !administratorEnabled { browse(path) }
+                if visible, !usesSudo { browse(path) }
             }
         } else {
             browse(path)
@@ -972,7 +981,7 @@ struct FileWorkspace: View {
             enqueueTransfer(.init(direction: .upload, local: file,
                                   remote: RemoteDirectory.itemPath(file.lastPathComponent, in: directory.path),
                                   isDirectory: entry.kind == .directory, usesSFTP: access.readsSFTP,
-                                  administratorID: access.shell.administratorPasswordID,
+                                  administrator: access.shell.administrator,
                                   packing: packing ?? (entry.kind == .directory && !access.readsSFTP ? .gzip : nil)))
         } catch {
             operationFailure = error.localizedDescription
@@ -995,7 +1004,7 @@ struct FileWorkspace: View {
         guard panel.runModal() == .OK, let url = panel.url else { return }
         enqueueTransfer(.init(direction: .download, local: url, remote: entry.path,
                               isDirectory: entry.kind == .directory, usesSFTP: access.readsSFTP,
-                              administratorID: access.shell.administratorPasswordID,
+                              administrator: access.shell.administrator,
                               packing: packing ?? (entry.kind == .directory && !access.readsSFTP ? .gzip : nil),
                               keepsArchive: keepsArchive))
     }
@@ -1098,8 +1107,8 @@ struct FileWorkspace: View {
             do { try await action(access) }
             catch is CancellationError {}
             catch where !Task.isCancelled && isConnected {
-                if error is SSHAdministratorFailure, administratorEnabled {
-                    administratorEnabled = false
+                if error is SSHAdministratorFailure, usesSudo {
+                    sudoMode = nil
                     directory = nil
                     selectedPaths.removeAll()
                 }
@@ -1107,8 +1116,8 @@ struct FileWorkspace: View {
                 let permissionDenied = (error as? BatchFailure)?.failures.contains {
                     RemoteFileFailure.isPermissionDenied($0.error)
                 } ?? RemoteFileFailure.isPermissionDenied(error)
-                if capabilities?.supportsSudo == true, !administratorEnabled, permissionDenied {
-                    message += "\n\n" + String(localized: "Try enabling Administrator Permissions and retrying.")
+                if let capabilities, !administratorEnabled, permissionDenied, supportsUnixFiles {
+                    message += "\n\n" + capabilities.administratorPermissionHint
                 }
                 operationFailure = message
             }

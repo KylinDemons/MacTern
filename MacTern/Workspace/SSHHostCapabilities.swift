@@ -9,7 +9,16 @@ struct SSHHostCapabilities: Sendable {
 
     var supportsUnixFiles: Bool { features.contains("unix-files") }
     var supportsArchives: Bool { features.contains("archives") }
+    var isRoot: Bool { features.contains("root") }
     var supportsSudo: Bool { features.contains("sudo") }
+    var hasJournal: Bool { features.contains(SystemTool.journal.rawValue) }
+    var hasKernelLog: Bool { features.contains("dmesg") }
+
+    var administratorPermissionHint: String {
+        supportsSudo
+            ? String(localized: "Try enabling Administrator Permissions and retrying.")
+            : SSHAdministratorFailure.sudoMissing.localizedDescription
+    }
 
     func fileProtocol(preferred: SSHFileProtocol) -> SSHFileProtocol? {
         if preferred == .scp, features.contains("scp") { return .scp }
@@ -23,6 +32,7 @@ struct SSHHostCapabilities: Sendable {
         case .files: fileProtocol(preferred: preferred) != nil
         case .monitor: features.contains("monitor")
         case .system(.containers): !reachableContainerEngines.isEmpty
+        case .system(.journal): hasJournal || hasKernelLog
         case .system(let tool): features.contains(tool.rawValue)
         default: false
         }
@@ -43,8 +53,7 @@ struct SSHHostCapabilities: Sendable {
         if platform == .windows {
             output = try? await ssh.run(SSHPlatform.powerShell(windowsProbe), on: host, timeout: 10)
         } else {
-            let result = try? await SSHRemoteShell(host: host, ssh: ssh).run(unixProbe, [], timeout: 10)
-            output = try? result?.checkedText()
+            output = try? await ssh.runShellScript(unixProbe, on: host, timeout: 10)
         }
         return Set((output ?? "").split(whereSeparator: \.isNewline).compactMap { line in
             line.hasPrefix("mactern:") ? String(line.dropFirst("mactern:".count)) : nil
@@ -77,10 +86,12 @@ struct SSHHostCapabilities: Sendable {
     }
 
     private static let unixProbe = #"""
+        export LC_ALL=C
+        if [ "$(id -u 2>/dev/null)" = 0 ]; then printf 'mactern:root\n'; fi
+        if command -v sudo >/dev/null; then printf 'mactern:sudo\n'; fi
         if command -v mv >/dev/null && command -v rm >/dev/null && command -v stat >/dev/null; then
             printf 'mactern:unix-files\n'
             if command -v tar >/dev/null; then printf 'mactern:archives\n'; fi
-            if command -v sudo >/dev/null; then printf 'mactern:sudo\n'; fi
             if command -v scp >/dev/null; then printf 'mactern:scp\n'; fi
         fi
         if ps -A -o pid= >/dev/null 2>&1 || ps >/dev/null 2>&1; then printf 'mactern:processes\n'; fi
@@ -92,9 +103,8 @@ struct SSHHostCapabilities: Sendable {
                 if systemctl --no-pager --plain list-units --type=service --all >/dev/null 2>&1; then
                     printf 'mactern:services\n'
                 fi
-                if journalctl --no-pager -n 1 --output=json >/dev/null 2>&1; then
-                    printf 'mactern:journal\n'
-                fi
+                if command -v journalctl >/dev/null 2>&1; then printf 'mactern:journal\n'; fi
+                if command -v dmesg >/dev/null 2>&1; then printf 'mactern:dmesg\n'; fi
                 ;;
             Darwin)
                 if /usr/bin/vm_stat >/dev/null 2>&1; then printf 'mactern:monitor\n'; fi

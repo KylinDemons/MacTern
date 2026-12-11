@@ -4,7 +4,7 @@ import Observation
 @MainActor @Observable
 final class SSHWorkspaceConnection: SSHConnectionProgress {
     private enum Phase: Int, CaseIterable {
-        case configuration, network, handshake, authentication, hostDetails
+        case configuration, network, handshake, authentication
 
         var title: String {
             switch self {
@@ -12,7 +12,6 @@ final class SSHWorkspaceConnection: SSHConnectionProgress {
             case .network: String(localized: "Connect to server")
             case .handshake: String(localized: "SSH handshake")
             case .authentication: String(localized: "Authenticate")
-            case .hostDetails: String(localized: "Read host information")
             }
         }
     }
@@ -26,7 +25,6 @@ final class SSHWorkspaceConnection: SSHConnectionProgress {
     private(set) var host: HostProfile
     private(set) var status = SSHConnectionStatus.idle
     private var phase = Phase.configuration
-    private var includesHostDetailsPhase = false
     private(set) var details: HostDetails?
     private(set) var capabilities: SSHHostCapabilities?
     private(set) var detailsIssue: String?
@@ -39,7 +37,8 @@ final class SSHWorkspaceConnection: SSHConnectionProgress {
     private let defaults: UserDefaults
     private let preferences: AppPreferences
     @ObservationIgnored private var healthCheck: Task<Void, Never>?
-    @ObservationIgnored private var backgroundDetails: Task<Void, Never>?
+    private var backgroundDetails: Task<Void, Never>?
+    @ObservationIgnored private var pausesAutomaticDetails = false
     @ObservationIgnored private var display: X11Display?
     private(set) var issue: String?
     private(set) var logs: [String] = []
@@ -50,9 +49,8 @@ final class SSHWorkspaceConnection: SSHConnectionProgress {
     @ObservationIgnored private var decision: CheckedContinuation<SSHHostTrustDecision, Never>?
 
     var endpoint: String { host.endpoint }
-    var phaseTitles: [String] {
-        Phase.allCases.filter { includesHostDetailsPhase || $0 != .hostDetails }.map(\.title)
-    }
+    var isRefreshingDetails: Bool { backgroundDetails != nil }
+    var phaseTitles: [String] { Phase.allCases.map(\.title) }
     var phaseIndex: Int { phase.rawValue }
 
     init(host: HostProfile, preferences: AppPreferences, defaults: UserDefaults = .standard) {
@@ -67,12 +65,10 @@ final class SSHWorkspaceConnection: SSHConnectionProgress {
         }
     }
 
-    func connect(using workspace: WorkspaceModel, refresh: Bool, onConnected: (() -> Void)? = nil) {
+    func connect(using workspace: WorkspaceModel, onConnected: (() -> Void)? = nil) {
         guard status != .running, !isDisconnecting else { return }
-        if refresh { cancelBackgroundDetails() }
         status = .running
         phase = .configuration
-        includesHostDetailsPhase = refresh
         issue = nil
         logs.removeAll()
         logRevision = 0
@@ -97,15 +93,16 @@ final class SSHWorkspaceConnection: SSHConnectionProgress {
                     isConnected = true
                 }
                 watchConnection(using: workspace)
-                if refresh {
-                    advance(to: .hostDetails)
-                    append(String(localized: "Reading host details…"))
-                    try await readHost(using: workspace.ssh)
-                }
                 try Task.checkCancellation()
                 status = .succeeded
                 onConnected?()
-                if !refresh { refreshDetailsInBackground(using: workspace.ssh) }
+                if pausesAutomaticDetails {
+                    reportDetailsIssue(String(localized: "An SSH connection dropped during host inspection. Use Refresh to try again."))
+                    capabilities = SSHHostCapabilities(platform: details?.remotePlatform ?? .unknown, hasSFTP: false,
+                                                       features: [], containerEngines: [], reachableContainerEngines: [])
+                } else {
+                    refreshDetailsInBackground(using: workspace.ssh)
+                }
             } catch {
                 if !isConnected { resetConnection() }
                 if Task.isCancelled || error is CancellationError {
@@ -189,12 +186,17 @@ final class SSHWorkspaceConnection: SSHConnectionProgress {
     }
 
     func refreshDetailsInBackground(using ssh: OpenSSH) {
-        guard isConnected else { return }
+        guard isConnected, !isDisconnecting else { return }
         cancelBackgroundDetails()
+        detailsIssue = nil
+        append(String(localized: "Reading host details…"))
         backgroundDetails = Task { [weak self] in
             guard let self else { return }
             try? await readHost(using: ssh)
             guard !Task.isCancelled else { return }
+            let connected = await ssh.isConnected(to: host)
+            guard !Task.isCancelled else { return }
+            pausesAutomaticDetails = !connected
             backgroundDetails = nil
         }
     }
@@ -202,30 +204,35 @@ final class SSHWorkspaceConnection: SSHConnectionProgress {
     private func readHost(using ssh: OpenSSH) async throws {
         let target = host
         let endpoints = ContainerWorkspaceModel.savedEndpoints(for: target.id)
-        async let sftp = try? SFTPClient(host: target, ssh: ssh).checkAvailability()
-        let platform: SSHPlatform
+        var platform = SSHPlatform.unknown
         do {
-            let result = try await SSHPlatform.readDetails(from: target, ssh: ssh)
+            let kernel = try await SSHPlatform.detectKernel(from: target, ssh: ssh)
+            platform = SSHPlatform(kernel: kernel)
+            let result = try await SSHPlatform.readDetails(from: target, ssh: ssh, kernel: kernel)
             try Task.checkCancellation()
             guard isConnected else { return }
             save(result)
             uptime = result.uptime
             swapUsed = result.swapUsed
-            detailsIssue = nil
             platform = result.remotePlatform
         } catch {
             try Task.checkCancellation()
             guard isConnected else { return }
             // A forced command or an SFTP-only account may permit login without a system probe.
-            detailsIssue = error.localizedDescription
-            hasRefreshedDetails = false
-            append(error.localizedDescription)
-            platform = .unknown
+            reportDetailsIssue(error.localizedDescription)
         }
+        let hasSFTP = (try? await SFTPClient(host: target, ssh: ssh).checkAvailability()) != nil
+        try Task.checkCancellation()
         let detected = try await SSHHostCapabilities.read(from: target, ssh: ssh, platform: platform,
-                                                        hasSFTP: sftp != nil, containerEndpoints: endpoints)
+                                                        hasSFTP: hasSFTP, containerEndpoints: endpoints)
         try Task.checkCancellation()
         if isConnected { capabilities = detected }
+    }
+
+    private func reportDetailsIssue(_ message: String) {
+        detailsIssue = message
+        hasRefreshedDetails = false
+        append(message)
     }
 
     private func cancelBackgroundDetails() {
@@ -250,6 +257,7 @@ final class SSHWorkspaceConnection: SSHConnectionProgress {
 
     private func connectionLost(using workspace: WorkspaceModel, reconnecting: Bool) {
         guard isConnected else { return }
+        if isRefreshingDetails { pausesAutomaticDetails = true }
         resetConnection()
         if !reconnecting {
             let message = String(localized: "“\(host.name)” disconnected.")
