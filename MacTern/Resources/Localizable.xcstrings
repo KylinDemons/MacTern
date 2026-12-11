@@ -2220,6 +2220,7 @@
       }
     },
     "Check whether openssh-sftp-server or a similar package is installed, or switch to SCP." : {
+      "extractionState" : "stale",
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
@@ -3746,6 +3747,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "无法确定 Mosh 服务器的 UDP 地址。请在编辑连接中填写 Mosh UDP 主机。"
+          }
+        }
+      }
+    },
+    "Could not initialize the terminal." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "无法初始化终端。"
           }
         }
       }

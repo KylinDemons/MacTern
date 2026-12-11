@@ -60,7 +60,7 @@ struct MacTernApp: App {
             SettingsView(preferences: preferences, workspace: workspace, windowReference: settingsWindow)
                 .appAccentColor(preferences.accentColor)
         }
-        .defaultSize(width: 620, height: 580)
+        .defaultSize(width: 560, height: 460)
         .windowResizability(.contentMinSize)
     }
 

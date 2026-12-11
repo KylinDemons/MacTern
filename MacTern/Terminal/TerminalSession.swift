@@ -1,7 +1,6 @@
 import AppKit
 import Darwin
 import Observation
-import SwiftTerm
 import SwiftUI
 
 @MainActor @Observable
@@ -36,10 +35,10 @@ final class TerminalSession: Identifiable {
     }
     private(set) var title: String
     private(set) var message: String?
-    private(set) var view: any TerminalRenderingView
+    private(set) var view: GhosttyTerminalView?
     var usesMosh: Bool { host.kind == .ssh && host.sshTerminalTransport == .mosh && remoteProgram == nil }
 
-    @ObservationIgnored private var callbacks: TerminalCallbacks?
+    @ObservationIgnored private var pty: TerminalPTY?
     @ObservationIgnored private var serial: SerialPort?
     @ObservationIgnored private var telnet: TelnetConnection?
     @ObservationIgnored private var moshStartup: Task<Void, Never>?
@@ -49,7 +48,7 @@ final class TerminalSession: Identifiable {
     @ObservationIgnored private let onActivityChange: () -> Void
     @ObservationIgnored private var encoding: TerminalEncoding
     @ObservationIgnored private var terminalType: TerminalType
-    @ObservationIgnored private var consoleDecoder: TerminalTranscoder?
+    @ObservationIgnored private var outputDecoder: TerminalTranscoder?
 
     init(host: HostProfile, ssh: OpenSSH, theme: TerminalTheme, font: TerminalFontPreferences,
          cursor: TerminalCursorPreferences, encoding: TerminalEncoding, terminalType: TerminalType,
@@ -62,57 +61,52 @@ final class TerminalSession: Identifiable {
         self.encoding = encoding
         self.terminalType = terminalType
         title = remoteProgram?.title ?? (host.kind == .local ? String(localized: "Shell") : host.name)
-        view = Self.makeView(for: host, theme: theme, font: font, cursor: cursor,
+        view = Self.makeView(theme: theme, font: font, cursor: cursor,
                              backspaceSendsControlH: backspaceSendsControlH, renderingMode: renderingMode)
     }
 
     func start() {
         guard state == .ready else { return }
         message = nil
+        guard let view else {
+            finish(String(localized: "Could not initialize the terminal."))
+            return
+        }
         if let issue = host.validationMessage {
             finish(issue)
             return
         }
         let token = generation
-        let callbacks = TerminalCallbacks(
-            renamed: { [weak self] title in
+        view.callbacks = TerminalViewCallbacks(
+            send: { [weak self] bytes in
+                guard let self, self.generation == token else { return }
+                self.pty?.send(bytes)
+                self.serial?.write(Data(bytes))
+                self.telnet?.write(bytes)
+            },
+            resize: { [weak self] size in
+                guard let self, self.generation == token else { return }
+                self.pty?.resize(size)
+                self.telnet?.resize(cols: size.columns, rows: size.rows)
+            },
+            title: { [weak self] title in
                 guard let self, self.generation == token, self.host.kind == .local else { return }
                 let name = title.trimmingCharacters(in: .whitespacesAndNewlines)
                 if !name.isEmpty { self.title = String(name.prefix(72)) }
             },
-            ended: { [weak self] detail in
-                guard let self, self.generation == token else { return }
-                self.finish(detail)
-            },
-            input: { [weak self] bytes in
-                guard let self, self.generation == token else { return }
-                self.serial?.write(Data(bytes))
-                self.telnet?.write(bytes)
-            },
-            resized: { [weak self] cols, rows in
-                guard let self, self.generation == token else { return }
-                self.telnet?.resize(cols: cols, rows: rows)
-            }
+            redrawAfterClear: { [weak self] in self?.pty?.running == true }
         )
-        self.callbacks = callbacks
-        view.terminalDelegate = callbacks
         let sessionEncoding = usesMosh ? .utf8 : encoding
-        let outputDecoder = TerminalTranscoder(encoding: sessionEncoding, direction: .output)
+        outputDecoder = TerminalTranscoder(encoding: sessionEncoding, direction: .output)
         if let encoder = TerminalTranscoder(encoding: sessionEncoding, direction: .input) {
             view.inputTextEncoder = { text in Array(encoder.convert(Array(text.utf8)[...])) }
         }
 
-        if let terminal = view as? ProcessTerminalView {
-            terminal.outputDecoder = outputDecoder
-        } else {
-            consoleDecoder = outputDecoder
-        }
-
         if host.kind == .telnet {
             state = .connecting
-            let size = view.getTerminal().getDims()
+            let size = view.gridSize
             telnet = TelnetConnection(
-                address: host.address, port: UInt16(host.telnetPort), cols: size.cols, rows: size.rows,
+                address: host.address, port: UInt16(host.telnetPort), cols: size.columns, rows: size.rows,
                 terminalType: terminalType,
                 connected: { [weak self] in
                     guard let self, self.generation == token else { return }
@@ -122,28 +116,38 @@ final class TerminalSession: Identifiable {
                     guard let self, self.generation == token else { return }
                     self.feed(bytes[...])
                 },
-                disconnected: callbacks.ended
+                disconnected: { [weak self] detail in
+                    guard let self, self.generation == token else { return }
+                    self.finish(detail)
+                }
             )
             return
         }
 
-        if let terminal = view as? ProcessTerminalView {
-            terminal.processDelegate = callbacks
+        if host.kind == .local || host.kind == .ssh {
+            let transport = TerminalPTY(size: view.gridSize, receive: { [weak self] bytes in
+                guard let self, self.generation == token else { return }
+                self.feed(bytes)
+            }, exited: { [weak self] code in
+                DispatchQueue.main.async {
+                    guard let self, self.generation == token, self.state.isOpen else { return }
+                    let detail = code.flatMap {
+                        $0 == 0 ? nil : String(localized: "The process exited with status \($0).")
+                    }
+                    self.finish(detail)
+                }
+            })
+            pty = transport
             if host.kind == .local {
                 let accountShell = getpwuid(getuid()).flatMap { $0.pointee.pw_shell }.map { String(cString: $0) }
                 let shell = ProcessInfo.processInfo.environment["SHELL"] ?? accountShell ?? "/bin/zsh"
                 let path = FileManager.default.isExecutableFile(atPath: shell) ? shell : "/bin/zsh"
-                terminal.startProcess(executable: path, args: ["-l"], environment: childEnvironment.environmentEntries,
-                                      currentDirectory: FileManager.default.homeDirectoryForCurrentUser.path)
-                if terminal.process.running {
-                    state = .running
-                } else {
-                    finish(String(localized: "Could not start the terminal process."))
-                }
+                startProcess(transport, executable: path, arguments: ["-l"], environment: childEnvironment,
+                             directory: FileManager.default.homeDirectoryForCurrentUser.path)
             } else if usesMosh {
-                startMosh(terminal, token: token)
+                startMosh(transport, token: token)
             } else {
-                startSSH(terminal)
+                startSSH(transport)
             }
             return
         }
@@ -171,40 +175,40 @@ final class TerminalSession: Identifiable {
     }
 
     private func feed(_ bytes: ArraySlice<UInt8>) {
-        let decoded = consoleDecoder?.convert(bytes) ?? bytes
-        if !decoded.isEmpty { view.feed(byteArray: decoded) }
+        let decoded = outputDecoder?.convert(bytes) ?? bytes
+        if !decoded.isEmpty { view?.receive(decoded) }
     }
 
-    private func startSSH(_ terminal: LocalProcessTerminalView) {
+    private func startProcess(_ transport: TerminalPTY, executable: String, arguments: [String],
+                              environment: [String: String], directory: String? = nil) {
+        transport.start(executable: executable, arguments: arguments, environment: environment.environmentEntries,
+                        directory: directory)
+        if transport.running {
+            state = .running
+        } else {
+            finish(String(localized: "Could not start the terminal process."))
+        }
+    }
+
+    private func startSSH(_ transport: TerminalPTY) {
         do {
             let invocation = try ssh.terminalInvocation(for: host, command: remoteProgram?.command)
-            let environment = invocation.environment(childEnvironment)
-            terminal.startProcess(executable: invocation.executable, args: invocation.arguments,
-                                  environment: environment.environmentEntries)
-            if terminal.process.running {
-                state = .running
-            } else {
-                finish(String(localized: "Could not start the terminal process."))
-            }
+            startProcess(transport, executable: invocation.executable, arguments: invocation.arguments,
+                         environment: invocation.environment(childEnvironment))
         } catch {
             finish(error.localizedDescription)
         }
     }
 
-    private func startMosh(_ terminal: LocalProcessTerminalView, token: UUID) {
+    private func startMosh(_ transport: TerminalPTY, token: UUID) {
         state = .connecting
-        moshStartup = Task { [weak self, weak terminal, host, ssh] in
+        moshStartup = Task { [weak self, weak transport, host, ssh] in
             do {
                 let invocation = try await MoshInvocation.prepare(for: host, via: ssh)
-                guard let self, let terminal, generation == token, !Task.isCancelled else { return }
+                guard let self, let transport, generation == token, !Task.isCancelled else { return }
                 moshStartup = nil
-                terminal.startProcess(executable: invocation.executable, args: invocation.arguments,
-                                      environment: invocation.environment(childEnvironment).environmentEntries)
-                if terminal.process.running {
-                    state = .running
-                } else {
-                    finish(String(localized: "Could not start the terminal process."))
-                }
+                startProcess(transport, executable: invocation.executable, arguments: invocation.arguments,
+                             environment: invocation.environment(childEnvironment))
             } catch {
                 guard let self, generation == token, !Task.isCancelled else { return }
                 moshStartup = nil
@@ -221,7 +225,7 @@ final class TerminalSession: Identifiable {
         self.encoding = encoding
         self.terminalType = terminalType
         title = remoteProgram?.title ?? (host.kind == .local ? String(localized: "Shell") : host.name)
-        view = Self.makeView(for: host, theme: theme, font: font, cursor: cursor,
+        view = Self.makeView(theme: theme, font: font, cursor: cursor,
                              backspaceSendsControlH: backspaceSendsControlH, renderingMode: renderingMode)
         message = nil
         state = .ready
@@ -232,18 +236,20 @@ final class TerminalSession: Identifiable {
         generation = UUID()
         moshStartup?.cancel()
         moshStartup = nil
-        if let terminal = view as? LocalProcessTerminalView { terminal.terminate() }
+        pty?.stop()
+        pty = nil
         serial?.close()
         serial = nil
         telnet?.close()
         telnet = nil
-        callbacks = nil
-        consoleDecoder = nil
+        view?.callbacks = nil
+        outputDecoder = nil
         state = .ended
     }
 
     private func finish(_ detail: String?) {
-        if let tail = consoleDecoder?.finish(), !tail.isEmpty { view.feed(byteArray: tail) }
+        if let tail = outputDecoder?.finish(), !tail.isEmpty { view?.receive(tail) }
+        outputDecoder = nil
         serial?.close()
         serial = nil
         telnet?.close()
@@ -265,20 +271,14 @@ final class TerminalSession: Identifiable {
         return variables
     }
 
-    private static func makeView(for host: HostProfile, theme: TerminalTheme, font: TerminalFontPreferences,
-                                 cursor: TerminalCursorPreferences, backspaceSendsControlH: Bool,
-                                 renderingMode: RenderingMode) -> any TerminalRenderingView {
+    private static func makeView(theme: TerminalTheme, font: TerminalFontPreferences, cursor: TerminalCursorPreferences,
+                                 backspaceSendsControlH: Bool, renderingMode: RenderingMode) -> GhosttyTerminalView? {
         let frame = NSRect(x: 0, y: 0, width: 800, height: 500)
-        let view: any TerminalRenderingView
-        switch host.kind {
-        case .local, .ssh: view = ProcessTerminalView(frame: frame)
-        case .serial, .telnet: view = ConsoleTerminalView(frame: frame)
-        }
-        view.scrollerStyle = .legacy
+        guard let view = GhosttyTerminalView(terminalFrame: frame) else { return nil }
         view.backspaceSendsControlH = backspaceSendsControlH
-        font.apply(to: view)
-        theme.apply(to: view)
-        cursor.apply(to: view)
+        view.applyFont(font)
+        view.applyTheme(theme)
+        view.applyCursor(cursor)
         view.renderingMode = renderingMode
         return view
     }
@@ -288,68 +288,12 @@ private extension Dictionary where Key == String, Value == String {
     var environmentEntries: [String] { map { "\($0.key)=\($0.value)" } }
 }
 
-private final class TerminalCallbacks: LocalProcessTerminalViewDelegate, TerminalViewDelegate {
-    let renamed: @MainActor (String) -> Void
-    let ended: @MainActor (String?) -> Void
-    let input: @MainActor (ArraySlice<UInt8>) -> Void
-    let resized: @MainActor (Int, Int) -> Void
-
-    init(renamed: @escaping @MainActor (String) -> Void, ended: @escaping @MainActor (String?) -> Void,
-         input: @escaping @MainActor (ArraySlice<UInt8>) -> Void, resized: @escaping @MainActor (Int, Int) -> Void) {
-        self.renamed = renamed
-        self.ended = ended
-        self.input = input
-        self.resized = resized
-    }
-
-    func sizeChanged(source: LocalProcessTerminalView, newCols: Int, newRows: Int) {}
-    func sizeChanged(source: TerminalView, newCols: Int, newRows: Int) {
-        if let terminal = source as? LocalProcessTerminalView {
-            terminal.sizeChanged(source: source, newCols: newCols, newRows: newRows)
-        } else {
-            DispatchQueue.main.async { self.resized(newCols, newRows) }
-        }
-    }
-    func hostCurrentDirectoryUpdate(source: TerminalView, directory: String?) {}
-
-    func setTerminalTitle(source: LocalProcessTerminalView, title: String) { setTerminalTitle(source: source as TerminalView, title: title) }
-
-    func setTerminalTitle(source: TerminalView, title: String) {
-        DispatchQueue.main.async { self.renamed(title) }
-    }
-
-    func processTerminated(source: TerminalView, exitCode: Int32?) {
-        let detail = exitCode.flatMap { $0 == 0 ? nil : String(localized: "The process exited with status \($0).") }
-        DispatchQueue.main.async { self.ended(detail) }
-    }
-
-    func send(source: TerminalView, data: ArraySlice<UInt8>) {
-        if let terminal = source as? LocalProcessTerminalView {
-            terminal.send(source: source, data: data)
-            return
-        }
-        DispatchQueue.main.async { self.input(data) }
-    }
-
-    func scrolled(source: TerminalView, position: Double) {}
-    func rangeChanged(source: TerminalView, startY: Int, endY: Int) {}
-
-    func requestOpenLink(source: TerminalView, link: String, params: [String: String]) {
-        guard let url = URL(string: link), ["https", "http"].contains(url.scheme?.lowercased() ?? "") else { return }
-        NSWorkspace.shared.open(url)
-    }
-
-    // Escape sequences from a connected host must not read or replace the local pasteboard.
-    func clipboardCopy(source: TerminalView, content: Data) {}
-    func clipboardRead(source: TerminalView) -> Data? { nil }
-}
-
 struct TerminalSurface: NSViewRepresentable {
-    let terminal: TerminalView
+    let terminal: GhosttyTerminalView
     let backgroundOpacity: CGFloat
     let cornerRadius: CGFloat
 
-    func makeNSView(context: Context) -> TerminalView {
+    func makeNSView(context: Context) -> NSView {
         // Keep the native drawing layers and the SwiftUI margin on the same curve.
         terminal.layer?.cornerRadius = cornerRadius
         terminal.layer?.cornerCurve = .circular
@@ -357,9 +301,9 @@ struct TerminalSurface: NSViewRepresentable {
         return terminal
     }
 
-    func updateNSView(_ nsView: TerminalView, context: Context) {
-        if abs(nsView.backgroundOpacity - backgroundOpacity) > 0.001 {
-            nsView.backgroundOpacity = backgroundOpacity
+    func updateNSView(_ nsView: NSView, context: Context) {
+        if abs(terminal.backgroundOpacity - backgroundOpacity) > 0.001 {
+            terminal.backgroundOpacity = backgroundOpacity
         }
     }
 }

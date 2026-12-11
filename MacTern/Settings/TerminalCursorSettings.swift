@@ -1,4 +1,3 @@
-import SwiftTerm
 import SwiftUI
 
 struct TerminalCursorSettings: View {

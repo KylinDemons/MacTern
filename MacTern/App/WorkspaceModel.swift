@@ -1,6 +1,5 @@
 import Foundation
 import Observation
-import SwiftTerm
 
 enum WorkspaceSection: Hashable, Identifiable {
     case overview, terminal, files, monitor, ports, processes, lanScanner, portScanner, natTypeDetector, iperf3, subnetCalculator, macAddressAnalyzer, fileChecksum, dockerCompose
@@ -223,27 +222,27 @@ final class WorkspaceModel {
     func applyTerminalTheme(_ theme: TerminalTheme) {
         guard terminalTheme != theme else { return }
         terminalTheme = theme
-        for session in sessions { theme.apply(to: session.view) }
+        for session in sessions { session.view?.applyTheme(theme) }
     }
 
     func applyTerminalFont(_ font: TerminalFontPreferences) {
         guard terminalFont != font else { return }
         terminalFont = font
-        for session in sessions { font.apply(to: session.view) }
+        for session in sessions { session.view?.applyFont(font) }
     }
 
     func applyTerminalCursor(_ cursor: TerminalCursorPreferences) {
         guard terminalCursor != cursor else { return }
         terminalCursor = cursor
-        for session in sessions { cursor.apply(to: session.view) }
+        for session in sessions { session.view?.applyCursor(cursor) }
     }
 
     func applyTerminalRenderingMode(_ mode: RenderingMode) {
-        for session in sessions { session.view.renderingMode = mode }
+        for session in sessions { session.view?.renderingMode = mode }
     }
 
     func applyTerminalBackspaceBehavior(sendsControlH: Bool) {
-        for session in sessions { session.view.backspaceSendsControlH = sendsControlH }
+        for session in sessions { session.view?.backspaceSendsControlH = sendsControlH }
     }
 
     func updateTerminalScrollback() {
@@ -262,31 +261,15 @@ final class WorkspaceModel {
     private func applyTerminalScrollback(force: Bool) {
         guard !sessions.isEmpty else { return }
         if let monitor = scrollbackMemoryMonitor {
-            let terminals = sessions.map { session in
-                let terminal = session.view.getTerminal()
-                return (view: session.view, terminal: terminal,
-                        bytesPerLine: TerminalScrollbackBudget.bytesPerLine(columns: terminal.cols))
-            }
-            let retained = terminals.reduce(UInt64(0)) { memory, entry in
-                memory + UInt64(entry.terminal.scrollbackLineCount) * entry.bytesPerLine
-            }
+            let retained = sessions.reduce(UInt64(0)) { $0 + ($1.view?.retainedHistoryBytes ?? 0) }
             let budget = TerminalScrollbackBudget.bytes(physical: ProcessInfo.processInfo.physicalMemory,
                                                         available: MacMetricsCollector.availableMemoryBytes(),
                                                         retainedHistory: retained, pressure: monitor.pressure)
-            let perSession = budget / UInt64(terminals.count)
-            for entry in terminals {
-                let limit = Int(min(perSession / entry.bytesPerLine, UInt64(Int32.max) / 2))
-                let previous = entry.terminal.options.scrollback
-                // Avoid reallocating the backing ring on small fluctuations in available memory.
-                if limit != previous, force || abs(limit - previous) >= max(1, previous / 8) {
-                    entry.view.changeScrollback(limit)
-                }
-            }
+            let perSession = budget / UInt64(sessions.count)
+            for session in sessions { session.view?.limitScrollback(toBytes: perSession, force: force) }
         } else {
             let limit = preferences.terminalScrollback.lines
-            for session in sessions where session.view.getTerminal().options.scrollback != limit {
-                session.view.changeScrollback(limit)
-            }
+            for session in sessions { session.view?.limitScrollback(toLines: limit) }
         }
     }
 

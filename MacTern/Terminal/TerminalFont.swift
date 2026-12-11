@@ -1,5 +1,4 @@
 import AppKit
-import SwiftTerm
 
 struct TerminalFontPreferences: Codable, Equatable {
     static let sizeRange = 8...72
@@ -22,13 +21,6 @@ struct TerminalFontPreferences: Codable, Equatable {
     mutating func select(_ face: TerminalFontFace, in family: TerminalFontFamily) {
         self.family = family.id
         self.face = face.id
-    }
-
-    @MainActor func apply(to view: TerminalView) {
-        let font = nativeFont
-        if view.font != font { view.font = font }
-        view.useLigatures = usesLigatures
-        view.antialiasText = antialiasesText
     }
 
     @MainActor var nativeFont: NSFont {

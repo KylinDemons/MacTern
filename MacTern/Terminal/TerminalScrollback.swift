@@ -1,9 +1,8 @@
 import Dispatch
 import Foundation
-import SwiftTerm
 
 struct TerminalScrollbackPreferences: Equatable {
-    static let defaultLines = TerminalOptions.default.scrollback
+    static let defaultLines = 500
     static let defaultUsesAvailableMemory = true
     static let maximumManualLines = 1_000_000
 
@@ -23,11 +22,6 @@ struct TerminalScrollbackPreferences: Equatable {
 }
 
 enum TerminalScrollbackBudget {
-    static func bytesPerLine(columns: Int) -> UInt64 {
-        // Cell storage, the line object, and its slot and allocator overhead.
-        UInt64(max(80, columns)) * UInt64(MemoryLayout<CharData>.stride) + 192
-    }
-
     static func bytes(physical: UInt64, available: UInt64?, retainedHistory: UInt64,
                       pressure: DispatchSource.MemoryPressureEvent) -> UInt64 {
         if pressure.contains(.critical) { return 0 }

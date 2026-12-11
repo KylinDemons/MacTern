@@ -7,10 +7,10 @@
 	objects = {
 
 /* Begin PBXBuildFile section */
-		A1000000000000000000000E /* SwiftTerm in Frameworks */ = {isa = PBXBuildFile; productRef = A1000000000000000000000D /* SwiftTerm */; };
 		A10000000000000000000016 /* libiconv.tbd in Frameworks */ = {isa = PBXBuildFile; fileRef = A10000000000000000000017 /* libiconv.tbd */; };
 		A10000000000000000000018 /* Yams in Frameworks */ = {isa = PBXBuildFile; productRef = A10000000000000000000019 /* Yams */; };
 		A1000000000000000000001D /* iperf3 in Embed iperf3 */ = {isa = PBXBuildFile; fileRef = A1000000000000000000001C /* iperf3 */; settings = {ATTRIBUTES = (CodeSignOnCopy, ); }; };
+		A10000000000000000000020 /* GhosttyVt in Frameworks */ = {isa = PBXBuildFile; productRef = A10000000000000000000021 /* GhosttyVt */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXCopyFilesBuildPhase section */
@@ -46,7 +46,7 @@
 			isa = PBXFrameworksBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
-				A1000000000000000000000E /* SwiftTerm in Frameworks */,
+				A10000000000000000000020 /* GhosttyVt in Frameworks */,
 				A10000000000000000000016 /* libiconv.tbd in Frameworks */,
 				A10000000000000000000018 /* Yams in Frameworks */,
 			);
@@ -96,7 +96,7 @@
 			);
 			name = MacTern;
 			packageProductDependencies = (
-				A1000000000000000000000D /* SwiftTerm */,
+				A10000000000000000000021 /* GhosttyVt */,
 				A10000000000000000000019 /* Yams */,
 			);
 			productName = MacTern;
@@ -124,7 +124,7 @@
 			mainGroup = A10000000000000000000002;
 			minimizedProjectReferenceProxies = 1;
 			packageReferences = (
-				A1000000000000000000000C /* XCLocalSwiftPackageReference "Vendor/SwiftTerm" */,
+				A10000000000000000000022 /* XCLocalSwiftPackageReference "Vendor/GhosttyVT" */,
 				A1000000000000000000001A /* XCRemoteSwiftPackageReference "Yams" */,
 			);
 			preferredProjectObjectVersion = 77;
@@ -363,9 +363,9 @@
 /* End XCConfigurationList section */
 
 /* Begin XCLocalSwiftPackageReference section */
-		A1000000000000000000000C /* XCLocalSwiftPackageReference "Vendor/SwiftTerm" */ = {
+		A10000000000000000000022 /* XCLocalSwiftPackageReference "Vendor/GhosttyVT" */ = {
 			isa = XCLocalSwiftPackageReference;
-			relativePath = Vendor/SwiftTerm;
+			relativePath = Vendor/GhosttyVT;
 		};
 /* End XCLocalSwiftPackageReference section */
 
@@ -381,15 +381,15 @@
 /* End XCRemoteSwiftPackageReference section */
 
 /* Begin XCSwiftPackageProductDependency section */
-		A1000000000000000000000D /* SwiftTerm */ = {
-			isa = XCSwiftPackageProductDependency;
-			package = A1000000000000000000000C /* XCLocalSwiftPackageReference "Vendor/SwiftTerm" */;
-			productName = SwiftTerm;
-		};
 		A10000000000000000000019 /* Yams */ = {
 			isa = XCSwiftPackageProductDependency;
 			package = A1000000000000000000001A /* XCRemoteSwiftPackageReference "Yams" */;
 			productName = Yams;
+		};
+		A10000000000000000000021 /* GhosttyVt */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = A10000000000000000000022 /* XCLocalSwiftPackageReference "Vendor/GhosttyVT" */;
+			productName = GhosttyVt;
 		};
 /* End XCSwiftPackageProductDependency section */
 	};

@@ -50,7 +50,7 @@ struct TerminalThemeSettings: View {
                     selected: preferences.terminalThemes.theme(for: appearance),
                     onSelect: { preferences.terminalThemes.select($0) }
                 )
-                .frame(width: 188)
+                .frame(width: 240)
             }
         }
     }

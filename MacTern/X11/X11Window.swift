@@ -161,6 +161,12 @@ protocol X11FramePresenting: NSView {
     func present(_ frame: X11Packet)
 }
 
+extension MetalFrameView: X11FramePresenting {
+    func present(_ frame: X11Packet) {
+        present(frame.data, width: frame.width, height: frame.height)
+    }
+}
+
 extension OpenGLFrameView: X11FramePresenting {
     func present(_ frame: X11Packet) {
         present(frame.data, width: frame.width, height: frame.height)
@@ -217,7 +223,7 @@ private final class X11Surface: NSView {
         while let backend = remaining.popFirst() {
             let candidate: (any X11FramePresenting)?
             switch backend {
-            case .metal: candidate = X11MetalView.make()
+            case .metal: candidate = MetalFrameView.make()
             case .openGL: candidate = OpenGLFrameView(opaque: true)
             }
             guard let view = candidate else { continue }

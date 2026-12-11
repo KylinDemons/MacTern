@@ -1,5 +1,4 @@
 import AppKit
-import SwiftTerm
 
 struct TerminalTheme: Decodable, Equatable, Identifiable {
     enum Appearance: String, Codable {
@@ -31,7 +30,8 @@ struct TerminalTheme: Decodable, Equatable, Identifiable {
         background: .init(0x111419), foreground: .init(0xE0E8F0),
         cursor: .init(0xE0E8F0), cursorText: .init(0x111419),
         selection: .init(0x00A6B2), selectionText: .init(0x000000),
-        ansi: SwiftTerm.Color.terminalAppColors.map(TerminalColor.init)
+        ansi: [0x000000, 0xC23621, 0x25BC24, 0xADAD27, 0x492EE1, 0xD338D3, 0x33BBC8, 0xCBCCCD,
+               0x818383, 0xFC391F, 0x31E722, 0xEAEC23, 0x5833FF, 0xF935F8, 0x14F0F0, 0xE9EBEB].map(TerminalColor.init)
     )
 
     static let catalog: [Self] = {
@@ -48,17 +48,6 @@ struct TerminalTheme: Decodable, Equatable, Identifiable {
         catalog.first { $0.id == id && $0.appearance == appearance }
             ?? (appearance == .light ? defaultLight : defaultDark)
     }
-
-    func apply(to view: TerminalView) {
-        view.appearance = NSAppearance(named: appearance == .dark ? .darkAqua : .aqua)
-        view.nativeBackgroundColor = background.nativeColor.withAlphaComponent(view.backgroundOpacity)
-        view.nativeForegroundColor = foreground.nativeColor
-        view.caretColor = cursor.nativeColor
-        view.caretTextColor = cursorText.nativeColor
-        view.selectedTextBackgroundColor = selection.nativeColor
-        view.selectedTextForegroundColor = selectionText.nativeColor
-        view.installColors(ansi.map(\.terminalColor))
-    }
 }
 
 struct TerminalColor: Decodable, Equatable {
@@ -66,10 +55,6 @@ struct TerminalColor: Decodable, Equatable {
 
     init(_ rgb: UInt32) {
         self.rgb = rgb
-    }
-
-    init(_ color: SwiftTerm.Color) {
-        rgb = UInt32(color.red >> 8) << 16 | UInt32(color.green >> 8) << 8 | UInt32(color.blue >> 8)
     }
 
     init(from decoder: any Decoder) throws {
@@ -83,15 +68,11 @@ struct TerminalColor: Decodable, Equatable {
         self.rgb = rgb
     }
 
-    private var red: UInt8 { UInt8(truncatingIfNeeded: rgb >> 16) }
-    private var green: UInt8 { UInt8(truncatingIfNeeded: rgb >> 8) }
-    private var blue: UInt8 { UInt8(truncatingIfNeeded: rgb) }
+    var red: UInt8 { UInt8(truncatingIfNeeded: rgb >> 16) }
+    var green: UInt8 { UInt8(truncatingIfNeeded: rgb >> 8) }
+    var blue: UInt8 { UInt8(truncatingIfNeeded: rgb) }
 
     var nativeColor: NSColor {
         NSColor(srgbRed: CGFloat(red) / 255, green: CGFloat(green) / 255, blue: CGFloat(blue) / 255, alpha: 1)
-    }
-
-    var terminalColor: SwiftTerm.Color {
-        SwiftTerm.Color(red8: UInt16(red), green8: UInt16(green), blue8: UInt16(blue))
     }
 }

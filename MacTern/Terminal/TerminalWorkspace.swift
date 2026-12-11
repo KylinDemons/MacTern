@@ -149,9 +149,15 @@ private struct TerminalPane: View {
 
     var body: some View {
         VStack(spacing: 0) {
-            TerminalSurface(terminal: session.view, backgroundOpacity: backgroundOpacity,
-                            cornerRadius: terminalCornerRadius)
-                .id(ObjectIdentifier(session.view))
+            Group {
+                if let view = session.view {
+                    TerminalSurface(terminal: view, backgroundOpacity: backgroundOpacity,
+                                    cornerRadius: terminalCornerRadius)
+                        .id(ObjectIdentifier(view))
+                } else {
+                    Color.clear
+                }
+            }
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
                 .padding(inset)
                 .background { panelBackground }
@@ -192,7 +198,7 @@ private struct TerminalPane: View {
         if blendsWithWorkspace {
             Rectangle().fill(.regularMaterial)
                 .overlay {
-                    // SwiftTerm tints the grid. Match its opacity in the surrounding padding.
+                    // Match the terminal tint in the surrounding padding.
                     TerminalMargin(inset: inset, cornerRadius: terminalCornerRadius)
                         .fill(tint.opacity(backgroundOpacity), style: FillStyle(eoFill: true))
                 }
