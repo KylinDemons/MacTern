@@ -4,11 +4,13 @@ import SwiftUI
 struct WorkspaceView: View {
     private enum SidebarDestination: Hashable {
         case host(HostProfile.ID, WorkspaceSection)
+        case workbench
         case utility(WorkspaceSection)
 
         var section: WorkspaceSection {
             switch self {
             case .host(_, let section), .utility(let section): section
+            case .workbench: .terminalWorkbench
             }
         }
     }
@@ -37,7 +39,7 @@ struct WorkspaceView: View {
     let preferences: AppPreferences
     @Binding var sidebarVisibility: NavigationSplitViewVisibility
     let onClose: () -> Void
-    @Environment(\.colorScheme) private var colorScheme
+    @Environment(\.openWindow) private var openWindow
     @AppStorage("localMonitorRefreshInterval") private var localMonitorRefreshInterval = MonitorRefreshInterval.fiveSeconds
     @State private var confirmsClearingConnectionData = false
     @State private var pendingDeletion: HostProfile?
@@ -52,13 +54,9 @@ struct WorkspaceView: View {
     private var showsLocalOverview: Bool { host.kind == .local && workspace.section == .overview }
     private var showsUtility: Bool { WorkspaceSection.utilities.contains(workspace.section) }
     private var activeDestination: SidebarDestination {
+        if workspace.section == .terminalWorkbench { return .workbench }
         if showsUtility { return .utility(workspace.section) }
         return .host(host.id, workspace.section)
-    }
-
-    private var terminalTheme: TerminalTheme {
-        let appearance = preferences.terminalThemes.activeAppearance(for: colorScheme == .dark ? .dark : .light)
-        return preferences.terminalThemes.theme(for: appearance)
     }
 
     var body: some View {
@@ -68,7 +66,7 @@ struct WorkspaceView: View {
                 .navigationSplitViewColumnWidth(min: 178, ideal: 228, max: 310)
         } detail: {
             VStack(spacing: 0) {
-                if !showsUtility { header }
+                if case .host = activeDestination { header }
                 activeWorkspace
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
             }
@@ -77,7 +75,7 @@ struct WorkspaceView: View {
                     .ignoresSafeArea()
                     .accessibilityHidden(true)
             }
-            .navigationTitle(showsUtility ? workspace.section.title : host.name)
+            .navigationTitle(activeDestination == .host(host.id, workspace.section) ? host.name : workspace.section.title)
             .alert(Text(powerPrompt?.title ?? "Power"), isPresented: Binding(
                 get: { powerPrompt != nil }, set: { if !$0 { powerPrompt = nil } }
             ), presenting: powerPrompt, actions: powerPromptActions, message: powerPromptMessage)
@@ -88,20 +86,16 @@ struct WorkspaceView: View {
                                    acknowledgeSSHDisconnection: workspace.acknowledgeSSHDisconnection)
         }
         .onAppear { workspace.start() }
-        .onChange(of: terminalTheme, initial: true) { _, theme in workspace.applyTerminalTheme(theme) }
-        .onChange(of: preferences.terminalFont, initial: true) { _, font in workspace.applyTerminalFont(font) }
-        .onChange(of: preferences.terminalCursor, initial: true) { _, cursor in workspace.applyTerminalCursor(cursor) }
-        .onChange(of: preferences.terminalRenderingMode) { _, mode in workspace.applyTerminalRenderingMode(mode) }
-        .onChange(of: preferences.terminalBackspaceSendsControlH) { _, sendsControlH in
-            workspace.applyTerminalBackspaceBehavior(sendsControlH: sendsControlH)
-        }
-        .onChange(of: preferences.terminalScrollback) { _, _ in workspace.updateTerminalScrollback() }
+        .modifier(TerminalPreferencesObserver(workspace: workspace))
         .task { await workspace.localTraffic.poll() }
         .sheet(item: $workspace.editor, onDismiss: workspace.finishConnectionEditor) { draft in
             ConnectionEditor(draft: draft, store: workspace.store, save: workspace.save)
         }
-        .sheet(item: $workspace.sshDiagnostics) { presentation in
+        .sheet(item: $workspace.sshDiagnostics, onDismiss: {
+            DispatchQueue.main.async { workspace.openQueuedWorkbenchTerminals() }
+        }) { presentation in
             SSHConnectionDetails(connection: presentation.connection, dismissOnSuccess: presentation.dismissOnSuccess)
+                .id(presentation.id)
         }
         .sheet(isPresented: $workspace.showsCredentialUnlock, onDismiss: workspace.finishCredentialUnlock) {
             CredentialPasswordSheet(purpose: .unlock, notice: workspace.credentialUnlockNotice,
@@ -126,6 +120,9 @@ struct WorkspaceView: View {
             Button("OK", role: .cancel) {}
         } message: {
             Text(workspace.problem ?? "")
+        }
+        .onChange(of: workspace.problem) { _, problem in
+            if problem == nil { workspace.openQueuedWorkbenchTerminals() }
         }
         .alert("Terminal processes are still running. Are you sure you want to close?", isPresented: Binding(
             get: { pendingClose != nil },
@@ -156,10 +153,18 @@ struct WorkspaceView: View {
                 guard let destination, destination != activeDestination else { return }
                 switch destination {
                 case .host(let hostID, let section): workspace.showHost(hostID, section: section)
+                case .workbench: workspace.showTerminalWorkbench()
                 case .utility(let section): workspace.showUtility(section)
                 }
             }
         )) {
+            Label {
+                Text(WorkspaceSection.terminalWorkbench.title)
+            } icon: {
+                SidebarIcon(systemName: WorkspaceSection.terminalWorkbench.icon)
+            }
+            .sidebarRowAccent(accentTint, selected: activeDestination == .workbench)
+            .tag(SidebarDestination.workbench)
             Section("On This Mac") {
                 hostGroup(.local)
             }
@@ -515,7 +520,13 @@ struct WorkspaceView: View {
                     .id(host)
             }
         case .terminal:
-            TerminalWorkspace(workspace: workspace, host: host, close: requestTerminalClose)
+            TerminalWorkspace(workspace: workspace, host: host, close: requestTerminalClose) { session in
+                detach(session, from: .host)
+            }
+        case .terminalWorkbench:
+            TerminalWorkbench(workspace: workspace, close: requestTerminalClose) { session in
+                detach(session, from: .workbench)
+            }
         case .files:
             if host.kind == .ssh {
                 let connection = workspace.sshConnection(for: host)
@@ -591,7 +602,7 @@ struct WorkspaceView: View {
 
     private func shouldCloseWindow(_ window: NSWindow) -> Bool {
         guard pendingClose == nil, window.attachedSheet == nil else { return false }
-        guard workspace.sessions.contains(where: { $0.state.isOpen }) else { return true }
+        guard workspace.attachedSessions.contains(where: { $0.state.isOpen }) else { return true }
         pendingClose = { [weak window] in window?.close() }
         return false
     }
@@ -603,6 +614,11 @@ struct WorkspaceView: View {
         } else {
             workspace.close(session)
         }
+    }
+
+    private func detach(_ session: TerminalSession, from origin: DetachedTerminalWindow.Origin) {
+        let openWindow = openWindow
+        workspace.detach(session, from: origin) { openWindow(id: "main") }
     }
 }
 

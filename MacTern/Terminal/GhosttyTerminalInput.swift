@@ -1,6 +1,13 @@
 import AppKit
 import GhosttyVt
 
+enum TerminalUserInput {
+    case key(NSEvent, action: GhosttyKeyAction, text: String?, composing: Bool)
+    case text(String)
+    case paste(String)
+    case backspace
+}
+
 extension GhosttyTerminalView: NSTextInputClient {
     func handleKeyDown(_ event: NSEvent) {
         if handleTerminalShortcut(event) { return }
@@ -18,7 +25,7 @@ extension GhosttyTerminalView: NSTextInputClient {
             }
         }
         if event.keyCode == 51, backspaceSendsControlH, flags.isDisjoint(with: [.control, .option]) {
-            sendInput([0x08][...])
+            dispatchInput(.backspace)
             return
         }
 
@@ -35,7 +42,7 @@ extension GhosttyTerminalView: NSTextInputClient {
         keyInputEvent = event
         defer { keyInputEvent = nil }
         if inputContext?.handleEvent(event) != true, !hasMarkedText() {
-            _ = encodeKey(event, action: action, text: event.characters)
+            _ = encodeKey(event, action: action, text: event.characters, forwardsUnhandled: true)
         }
     }
 
@@ -63,7 +70,38 @@ extension GhosttyTerminalView: NSTextInputClient {
     }
 
     @discardableResult
-    func encodeKey(_ event: NSEvent, action: GhosttyKeyAction, text: String? = nil) -> Bool {
+    func encodeKey(_ event: NSEvent, action: GhosttyKeyAction, text: String? = nil,
+                   forwardsUnhandled: Bool = false) -> Bool {
+        let input = TerminalUserInput.key(event, action: action, text: text, composing: hasMarkedText())
+        let handled = receiveUserInput(input)
+        if (handled || forwardsUnhandled), !event.modifierFlags.contains(.command),
+           Self.modifierKeyFlags[event.keyCode] != .command {
+            broadcastInput?(input)
+        }
+        return handled
+    }
+
+    private func dispatchInput(_ input: TerminalUserInput) {
+        receiveUserInput(input)
+        broadcastInput?(input)
+    }
+
+    @discardableResult
+    func receiveUserInput(_ input: TerminalUserInput) -> Bool {
+        switch input {
+        case let .key(event, action, text, composing):
+            return writeKey(event, action: action, text: text, composing: composing)
+        case .text(let text):
+            sendInput((inputTextEncoder?(text) ?? Array(text.utf8))[...])
+        case .paste(let text):
+            return writePaste(text)
+        case .backspace:
+            sendInput([0x08][...])
+        }
+        return true
+    }
+
+    private func writeKey(_ event: NSEvent, action: GhosttyKeyAction, text: String?, composing: Bool) -> Bool {
         ghostty_key_encoder_set_from_terminal(core.keyEncoder, core.handle)
         var alt = optionAsMeta ? GHOSTTY_OPTION_AS_ALT_TRUE : GHOSTTY_OPTION_AS_ALT_FALSE
         ghostty_key_encoder_set(core.keyEncoder, GHOSTTY_KEY_ENCODER_OPT_MACOS_OPTION_AS_ALT, &alt)
@@ -76,7 +114,7 @@ extension GhosttyTerminalView: NSTextInputClient {
         ghostty_key_event_set_mods(core.keyEvent, Self.mods(event.modifierFlags))
         let consumed = text == nil ? [] : event.modifierFlags.intersection(optionAsMeta ? [.shift] : [.option, .shift])
         ghostty_key_event_set_consumed_mods(core.keyEvent, Self.mods(consumed))
-        ghostty_key_event_set_composing(core.keyEvent, hasMarkedText())
+        ghostty_key_event_set_composing(core.keyEvent, composing)
         let unshifted = event.characters(byApplyingModifiers: [])?.unicodeScalars.first?.value ?? 0
         ghostty_key_event_set_unshifted_codepoint(core.keyEvent, unshifted)
         let bytes = Array((text ?? "").utf8)
@@ -107,7 +145,7 @@ extension GhosttyTerminalView: NSTextInputClient {
         guard !text.isEmpty else { return }
         if !wasComposing, let event = keyInputEvent,
            encodeKey(event, action: event.isARepeat ? GHOSTTY_KEY_ACTION_REPEAT : GHOSTTY_KEY_ACTION_PRESS, text: text) { return }
-        sendInput((inputTextEncoder?(text) ?? Array(text.utf8))[...])
+        dispatchInput(.text(text))
     }
 
     func setMarkedText(_ value: Any, selectedRange: NSRange, replacementRange: NSRange) {
@@ -144,7 +182,8 @@ extension GhosttyTerminalView: NSTextInputClient {
 
     func forwardTextCommand() {
         guard let event = keyInputEvent else { return }
-        _ = encodeKey(event, action: event.isARepeat ? GHOSTTY_KEY_ACTION_REPEAT : GHOSTTY_KEY_ACTION_PRESS)
+        _ = encodeKey(event, action: event.isARepeat ? GHOSTTY_KEY_ACTION_REPEAT : GHOSTTY_KEY_ACTION_PRESS,
+                      forwardsUnhandled: true)
     }
 
     @objc func copy(_ sender: Any?) {
@@ -155,6 +194,10 @@ extension GhosttyTerminalView: NSTextInputClient {
 
     @objc func paste(_ sender: Any?) {
         guard let text = NSPasteboard.general.string(forType: .string), !text.isEmpty else { return }
+        dispatchInput(.paste(text))
+    }
+
+    private func writePaste(_ text: String) -> Bool {
         var input = text.utf8CString
         let inputCount = input.count - 1
         var output = [UInt8](repeating: 0, count: inputCount + 32)
@@ -164,13 +207,19 @@ extension GhosttyTerminalView: NSTextInputClient {
         let encoded = input.withUnsafeMutableBufferPointer {
             ghostty_paste_encode($0.baseAddress, inputCount, bracketed, &output, capacity, &count)
         }
-        guard encoded == GHOSTTY_SUCCESS else { return }
+        guard encoded == GHOSTTY_SUCCESS, count > 0 else { return false }
         let bytes = output.prefix(count)
         if let inputTextEncoder {
             sendInput(inputTextEncoder(String(decoding: bytes, as: UTF8.self))[...])
         } else {
             sendInput(bytes)
         }
+        return true
+    }
+
+    func submitCommand(_ command: String) {
+        guard writePaste(command) else { return }
+        sendInput([0x0d][...])
     }
 
     func selectAllCells() {
@@ -182,11 +231,14 @@ extension GhosttyTerminalView: NSTextInputClient {
     }
 
     @objc func clearTerminal(_ sender: Any?) {
+        clearDisplay(redrawPrompt: callbacks?.redrawAfterClear() == true && !core.alternateScreen)
+    }
+
+    func clearDisplay(redrawPrompt: Bool = false) {
         core.select(nil)
         core.scroll(GHOSTTY_TERMINAL_SCROLL_VIEWPORT_BOTTOM)
-        let redraw = callbacks?.redrawAfterClear() == true && !core.alternateScreen
-        core.write(Array((redraw ? "\u{1b}[3J" : "\u{1b}[H\u{1b}[2J\u{1b}[3J").utf8)[...])
-        if redraw { callbacks?.send([0x0c][...]) }
+        core.write(Array((redrawPrompt ? "\u{1b}[3J" : "\u{1b}[H\u{1b}[2J\u{1b}[3J").utf8)[...])
+        if redrawPrompt { callbacks?.send([0x0c][...]) }
         requestFrame()
     }
 

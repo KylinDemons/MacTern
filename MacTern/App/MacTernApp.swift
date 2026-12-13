@@ -35,9 +35,9 @@ struct MacTernApp: App {
                           onClose: mainWindowDidClose)
                 .appAccentColor(preferences.accentColor)
                 .frame(minWidth: 760, minHeight: 510)
-                .onAppear(perform: preferences.applyAppearance)
-                .onReceive(NotificationCenter.default.publisher(for: NSApplication.willTerminateNotification)) { _ in
-                    workspace.shutdown()
+                .onAppear {
+                    applicationDelegate.workspace = workspace
+                    preferences.applyAppearance()
                 }
         }
         .defaultSize(width: 1120, height: 720)
@@ -52,7 +52,7 @@ struct MacTernApp: App {
                     .keyboardShortcut("t", modifiers: .command)
                 Button("Toggle Split", action: workspace.toggleCurrentSplit)
                 .keyboardShortcut("d", modifiers: .command)
-                .disabled(workspace.host.kind == .serial)
+                .disabled(workspace.host.kind == .serial || workspace.section == .terminalWorkbench)
             }
             CommandGroup(replacing: .sidebar) {
                 Button("Toggle Sidebar", action: toggleSidebar)
@@ -75,12 +75,18 @@ struct MacTernApp: App {
     private func mainWindowDidClose() {
         aboutWindow.close()
         settingsWindow.close()
-        workspace.closeAllTerminals()
+        workspace.closeMainWindow()
     }
 }
 
 @MainActor
 private final class MacTernApplicationDelegate: NSObject, NSApplicationDelegate {
+    weak var workspace: WorkspaceModel?
+
+    func applicationWillTerminate(_ notification: Notification) {
+        workspace?.shutdown()
+    }
+
     func applicationShouldTerminate(_ sender: NSApplication) -> NSApplication.TerminateReply {
         let editors = RemoteTextEditorWindows.shared
         guard editors.needsQuitConfirmation else { return .terminateNow }

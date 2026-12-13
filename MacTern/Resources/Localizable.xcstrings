@@ -924,6 +924,16 @@
         }
       }
     },
+    "Above" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "上方"
+          }
+        }
+      }
+    },
     "Absolute Path on Host" : {
       "localizations" : {
         "zh-Hans" : {
@@ -1084,12 +1094,52 @@
         }
       }
     },
+    "Add open sessions or start new terminals to arrange them side by side." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "添加已打开的会话，或新建终端并排列窗格。"
+          }
+        }
+      }
+    },
     "Add Port Mapping" : {
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "添加端口映射"
+          }
+        }
+      }
+    },
+    "Add Selected Terminals" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "添加所选终端"
+          }
+        }
+      }
+    },
+    "Add Terminal" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "添加终端"
+          }
+        }
+      }
+    },
+    "Add to Terminal Workbench" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "添加到终端工作台"
           }
         }
       }
@@ -1835,6 +1885,26 @@
         }
       }
     },
+    "Batch Command" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "批量命令输入"
+          }
+        }
+      }
+    },
+    "Batch Commands" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "批量命令"
+          }
+        }
+      }
+    },
     "Batch starts at %@" : {
       "localizations" : {
         "zh-Hans" : {
@@ -1861,6 +1931,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "波特率"
+          }
+        }
+      }
+    },
+    "Below" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "下方"
           }
         }
       }
@@ -2011,6 +2091,26 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "广播地址"
+          }
+        }
+      }
+    },
+    "Broadcast Keys" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "输入广播"
+          }
+        }
+      }
+    },
+    "Broadcast On" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "广播已开启"
           }
         }
       }
@@ -2410,6 +2510,16 @@
         }
       }
     },
+    "Checking remote folders…" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "正在检查远程目录…"
+          }
+        }
+      }
+    },
     "Checking…" : {
       "localizations" : {
         "zh-Hans" : {
@@ -2486,6 +2596,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "已校验 %lld 个文件"
+          }
+        }
+      }
+    },
+    "Choose" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "选择"
           }
         }
       }
@@ -2791,12 +2911,32 @@
         }
       }
     },
+    "Clear Selected Terminals" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "清空选中的终端"
+          }
+        }
+      }
+    },
     "Clear Status Filter" : {
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "清除状态筛选"
+          }
+        }
+      }
+    },
+    "Clear Selection" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "清空选择"
           }
         }
       }
@@ -2857,6 +2997,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "关闭详情"
+          }
+        }
+      }
+    },
+    "Close Terminal" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "关闭终端"
           }
         }
       }
@@ -4861,6 +5011,16 @@
         }
       }
     },
+    "Deselect All Terminals" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "取消全选"
+          }
+        }
+      }
+    },
     "Desktop Environment" : {
       "localizations" : {
         "zh-Hans" : {
@@ -4917,6 +5077,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "检测协议"
+          }
+        }
+      }
+    },
+    "Detach to New Window" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "分离到独立窗口"
           }
         }
       }
@@ -5328,6 +5498,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "正在下载 %@…"
+          }
+        }
+      }
+    },
+    "Drag to an edge to split or to the center to swap." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "拖到窗格边缘以分割，拖到中央以交换位置。"
           }
         }
       }
@@ -6696,6 +6876,16 @@
         }
       }
     },
+    "Files: %lld · SSH destinations: %lld" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "文件：%lld 个 · SSH 目标：%lld 台"
+          }
+        }
+      }
+    },
     "Filesystem Type" : {
       "localizations" : {
         "zh-Hans" : {
@@ -7340,6 +7530,16 @@
         }
       }
     },
+    "Hide Batch Commands" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "隐藏批量命令"
+          }
+        }
+      }
+    },
     "Hide Cursor When Unfocused" : {
       "localizations" : {
         "zh-Hans" : {
@@ -7754,6 +7954,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "包括具名卷"
+          }
+        }
+      }
+    },
+    "Include this terminal in batch actions" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "将此终端加入批量操作"
           }
         }
       }
@@ -8547,6 +8757,26 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "IPv4 地址已包含 CIDR 前缀时，请将第二个输入框留空。"
+          }
+        }
+      }
+    },
+    "Left Terminal" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "左侧终端"
+          }
+        }
+      }
+    },
+    "Left" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "左侧"
           }
         }
       }
@@ -9947,6 +10177,36 @@
         }
       }
     },
+    "Move Back to Host View" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "移回主机终端"
+          }
+        }
+      }
+    },
+    "Move Back to Workbench" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "移回工作台"
+          }
+        }
+      }
+    },
+    "Move Terminal" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "移动终端"
+          }
+        }
+      }
+    },
     "Move up" : {
       "localizations" : {
         "zh-Hans" : {
@@ -10331,6 +10591,16 @@
         }
       }
     },
+    "New Local Terminal" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "新建本地终端"
+          }
+        }
+      }
+    },
     "New Network…" : {
       "localizations" : {
         "zh-Hans" : {
@@ -10347,6 +10617,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "新密码"
+          }
+        }
+      }
+    },
+    "New Session" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "新建会话"
           }
         }
       }
@@ -11207,12 +11487,32 @@
         }
       }
     },
+    "Open Files" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "打开文件管理"
+          }
+        }
+      }
+    },
     "Open Folder" : {
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "打开文件夹"
+          }
+        }
+      }
+    },
+    "Open in Host View" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "在主机视图中打开"
           }
         }
       }
@@ -11243,6 +11543,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "开放"
+          }
+        }
+      }
+    },
+    "Open Sessions" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "已打开的会话"
           }
         }
       }
@@ -12832,6 +13142,16 @@
         }
       }
     },
+    "Remote Folder" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "远程目录"
+          }
+        }
+      }
+    },
     "Remote folder" : {
       "localizations" : {
         "zh-Hans" : {
@@ -12938,6 +13258,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "退出时删除容器"
+          }
+        }
+      }
+    },
+    "Remove from Workbench" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "从工作台移除"
           }
         }
       }
@@ -13202,6 +13532,16 @@
         }
       }
     },
+    "Resize Split" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "调整分栏大小"
+          }
+        }
+      }
+    },
     "Resources" : {
       "localizations" : {
         "zh-Hans" : {
@@ -13408,6 +13748,26 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "SSH 已经连接"
+          }
+        }
+      }
+    },
+    "Right Terminal" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "右侧终端"
+          }
+        }
+      }
+    },
+    "Right" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "右侧"
           }
         }
       }
@@ -13845,6 +14205,16 @@
         }
       }
     },
+    "Search Terminals" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "搜索终端"
+          }
+        }
+      }
+    },
     "Search units" : {
       "localizations" : {
         "zh-Hans" : {
@@ -13895,6 +14265,16 @@
         }
       }
     },
+    "Select a running terminal" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "选择一个正在运行的终端"
+          }
+        }
+      }
+    },
     "Select a serial device and valid line settings." : {
       "localizations" : {
         "zh-Hans" : {
@@ -13935,6 +14315,16 @@
         }
       }
     },
+    "Select All Terminals" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "选择所有终端"
+          }
+        }
+      }
+    },
     "Select an available SSH connection for hop %lld." : {
       "localizations" : {
         "zh-Hans" : {
@@ -13955,6 +14345,26 @@
         }
       }
     },
+    "Select Results" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "选择搜索结果"
+          }
+        }
+      }
+    },
+    "Selected: %lld" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "已选 %lld 项"
+          }
+        }
+      }
+    },
     "Selected in Preference Order" : {
       "localizations" : {
         "zh-Hans" : {
@@ -13965,12 +14375,32 @@
         }
       }
     },
+    "Selected running terminals: %lld" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "已选运行中的终端：%lld 个"
+          }
+        }
+      }
+    },
     "Semibold" : {
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "半粗体"
+          }
+        }
+      }
+    },
+    "Send keystrokes and pasted text from a selected pane to all selected terminals." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "将选中窗格的按键和粘贴内容同步到所有选中的终端。"
           }
         }
       }
@@ -14351,6 +14781,26 @@
         }
       }
     },
+    "Show Batch Commands" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "显示批量命令"
+          }
+        }
+      }
+    },
+    "Show Detached Terminals" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "显示已分离的终端"
+          }
+        }
+      }
+    },
     "Show Hidden Files" : {
       "localizations" : {
         "zh-Hans" : {
@@ -14367,6 +14817,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "显示内核线程"
+          }
+        }
+      }
+    },
+    "Show Main Window" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "显示主窗口"
           }
         }
       }
@@ -14702,6 +15162,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "SSH 算法"
+          }
+        }
+      }
+    },
+    "SSH connection closed." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "SSH 连接已断开。"
           }
         }
       }
@@ -15250,6 +15720,16 @@
         }
       }
     },
+    "Swap Positions" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "交换位置"
+          }
+        }
+      }
+    },
     "Swap" : {
       "localizations" : {
         "zh-Hans" : {
@@ -15430,6 +15910,16 @@
         }
       }
     },
+    "Target %@" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "选中 %@"
+          }
+        }
+      }
+    },
     "Target Bitrate per Stream (Mbps)" : {
       "localizations" : {
         "zh-Hans" : {
@@ -15503,6 +15993,16 @@
         }
       }
     },
+    "Terminal Actions" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "终端操作"
+          }
+        }
+      }
+    },
     "Terminal Cursor" : {
       "localizations" : {
         "zh-Hans" : {
@@ -15569,6 +16069,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "终端传输"
+          }
+        }
+      }
+    },
+    "Terminal Workbench" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "终端工作台"
           }
         }
       }
@@ -17760,12 +18270,42 @@
         }
       }
     },
+    "Upload Files" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "上传文件"
+          }
+        }
+      }
+    },
+    "Upload Files…" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "上传文件…"
+          }
+        }
+      }
+    },
     "Upload Folder as TAR.GZ…" : {
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "压缩为 TAR.GZ 上传…"
+          }
+        }
+      }
+    },
+    "Uploads queued: %lld" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "已加入上传队列：%lld 项"
           }
         }
       }
@@ -18018,6 +18558,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "已用 · 共 %@"
+          }
+        }
+      }
+    },
+    "Use “.” for each host’s default login directory." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "使用「.」表示各主机的默认登录目录。"
           }
         }
       }
@@ -18602,6 +19152,16 @@
         }
       }
     },
+    "Workbench Actions" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "工作台操作"
+          }
+        }
+      }
+    },
     "Working Directory" : {
       "localizations" : {
         "zh-Hans" : {
@@ -18748,6 +19308,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "僵尸进程"
+          }
+        }
+      }
+    },
+    "⌘↩ to execute" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "按 ⌘↩ 执行"
           }
         }
       }

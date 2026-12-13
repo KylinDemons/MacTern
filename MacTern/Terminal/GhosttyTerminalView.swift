@@ -5,6 +5,7 @@ final class GhosttyTerminalView: NSView {
     let core: GhosttyTerminal
     let images = GhosttyTerminalImages()
     var callbacks: TerminalViewCallbacks?
+    var broadcastInput: ((TerminalUserInput) -> Void)?
     var inputTextEncoder: ((String) -> [UInt8])?
     var backspaceSendsControlH = false
     var optionAsMeta = true
@@ -111,11 +112,14 @@ final class GhosttyTerminalView: NSView {
     override func selectAll(_ sender: Any?) { selectAllCells() }
 
     override func keyDown(with event: NSEvent) { handleKeyDown(event) }
-    override func keyUp(with event: NSEvent) { _ = encodeKey(event, action: GHOSTTY_KEY_ACTION_RELEASE) }
+    override func keyUp(with event: NSEvent) {
+        _ = encodeKey(event, action: GHOSTTY_KEY_ACTION_RELEASE, forwardsUnhandled: true)
+    }
 
     override func flagsChanged(with event: NSEvent) {
         if let flag = Self.modifierKeyFlags[event.keyCode] {
-            _ = encodeKey(event, action: event.modifierFlags.contains(flag) ? GHOSTTY_KEY_ACTION_PRESS : GHOSTTY_KEY_ACTION_RELEASE)
+            let action = event.modifierFlags.contains(flag) ? GHOSTTY_KEY_ACTION_PRESS : GHOSTTY_KEY_ACTION_RELEASE
+            _ = encodeKey(event, action: action, forwardsUnhandled: true)
         }
     }
 

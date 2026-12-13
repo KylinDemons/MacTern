@@ -292,18 +292,50 @@ struct TerminalSurface: NSViewRepresentable {
     let terminal: GhosttyTerminalView
     let backgroundOpacity: CGFloat
     let cornerRadius: CGFloat
+    var focusesOnMount = false
 
     func makeNSView(context: Context) -> NSView {
+        // SwiftUI owns the container. The session owns its renderer and can move it to a different window.
+        let container = Container(terminal: terminal, focusesOnMount: focusesOnMount)
+        terminal.removeFromSuperview()
+        terminal.frame = container.bounds
+        terminal.autoresizingMask = [.width, .height]
+        container.addSubview(terminal)
         // Keep the native drawing layers and the SwiftUI margin on the same curve.
         terminal.layer?.cornerRadius = cornerRadius
         terminal.layer?.cornerCurve = .circular
         terminal.layer?.masksToBounds = true
-        return terminal
+        return container
     }
 
     func updateNSView(_ nsView: NSView, context: Context) {
+        guard terminal.superview === nsView else { return }
         if abs(terminal.backgroundOpacity - backgroundOpacity) > 0.001 {
             terminal.backgroundOpacity = backgroundOpacity
+        }
+    }
+
+    private final class Container: NSView {
+        private weak var terminal: GhosttyTerminalView?
+        private let focusesOnMount: Bool
+
+        init(terminal: GhosttyTerminalView, focusesOnMount: Bool) {
+            self.terminal = terminal
+            self.focusesOnMount = focusesOnMount
+            super.init(frame: NSRect(origin: .zero, size: terminal.bounds.size))
+        }
+
+        required init?(coder: NSCoder) { nil }
+
+        override func viewDidMoveToWindow() {
+            super.viewDidMoveToWindow()
+            guard focusesOnMount, let terminal, let window else { return }
+            window.initialFirstResponder = terminal
+            DispatchQueue.main.async { [weak self, weak window, weak terminal] in
+                guard let self, let window, let terminal,
+                      self.window === window, terminal.superview === self else { return }
+                window.makeFirstResponder(terminal)
+            }
         }
     }
 }

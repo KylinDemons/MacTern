@@ -5,11 +5,12 @@ struct TerminalWorkspace: View {
     let workspace: WorkspaceModel
     let host: HostProfile
     let close: (TerminalSession) -> Void
+    let detach: (TerminalSession) -> Void
 
     var body: some View {
         VStack(spacing: 0) {
             if let first = workspace.primary(for: host) {
-                toolbar
+                toolbar(first)
                 if let second = workspace.secondary(for: host) {
                     HSplitView {
                         pane(first)
@@ -33,10 +34,21 @@ struct TerminalWorkspace: View {
                         Text("Open a terminal session for \(host.name).")
                     }
                 } actions: {
-                    Button(host.kind == .local ? String(localized: "Open Terminal") : String(localized: "Connect")) {
-                        workspace.openTerminal(for: host)
+                    HStack(spacing: 8) {
+                        Button(host.kind == .local ? String(localized: "Open Terminal") : String(localized: "Connect")) {
+                            workspace.openTerminal(for: host)
+                        }
+                        .workspaceButtonStyle(prominent: true)
+                        let detached = workspace.detachedSessions(for: host)
+                        if !detached.isEmpty {
+                            Menu("Show Detached Terminals") {
+                                ForEach(detached) { session in
+                                    Button(session.title) { workspace.focusDetachedTerminal(session) }
+                                }
+                            }
+                            .fixedSize()
+                        }
                     }
-                    .workspaceButtonStyle(prominent: true)
                 }
             }
         }
@@ -49,12 +61,12 @@ struct TerminalWorkspace: View {
         }
     }
 
-    private var toolbar: some View {
+    private func toolbar(_ primary: TerminalSession) -> some View {
         HStack(spacing: 8) {
             ScrollView(.horizontal) {
                 WorkspaceControlGroup {
                     HStack(spacing: 6) {
-                        ForEach(workspace.terminals(for: host)) { session in
+                        ForEach(workspace.attachedSessions.filter { $0.host.id == host.id }) { session in
                             tab(session, active: workspace.primary(for: host)?.id == session.id
                                 || workspace.secondary(for: host)?.id == session.id)
                         }
@@ -84,10 +96,28 @@ struct TerminalWorkspace: View {
                         .help("Toggle Split (⌘D)")
                         .accessibilityLabel("Toggle Split")
                     }
+                    detachControl(primary)
                 }
             }
         }
         .frame(height: 43)
+    }
+
+    @ViewBuilder private func detachControl(_ primary: TerminalSession) -> some View {
+        if let secondary = workspace.secondary(for: host) {
+            Menu("Detach to New Window", systemImage: "arrow.up.right.square") {
+                Button("Left Terminal") { detach(primary) }
+                Button("Right Terminal") { detach(secondary) }
+            }
+            .labelStyle(.iconOnly)
+            .fixedSize()
+            .help("Detach to New Window")
+        } else {
+            Button("Detach to New Window", systemImage: "arrow.up.right.square") { detach(primary) }
+                .labelStyle(.iconOnly)
+                .workspaceButtonStyle()
+                .help("Detach to New Window")
+        }
     }
 
     private func tab(_ session: TerminalSession, active: Bool) -> some View {
@@ -122,16 +152,21 @@ struct TerminalWorkspace: View {
         .frame(height: 28)
         .fixedSize(horizontal: true, vertical: false)
         .workspaceControlSurface(tint: active ? accentColor.opacity(0.2) : nil, interactive: true)
+        .contextMenu {
+            Button("Detach to New Window", systemImage: "arrow.up.right.square") { detach(session) }
+            Button("Add to Terminal Workbench") { workspace.showTerminalWorkbench(adding: session) }
+        }
     }
 }
 
-private struct TerminalPane: View {
+struct TerminalPane: View {
     @Environment(\.usesWorkspaceLiquidGlass) private var usesLiquidGlass
     @Environment(\.colorScheme) private var colorScheme
     @Environment(\.colorSchemeContrast) private var contrast
 
     let session: TerminalSession
     let theme: TerminalTheme
+    var focusesOnMount = false
     let reconnect: () -> Void
 
     private let inset: CGFloat = 8
@@ -152,7 +187,7 @@ private struct TerminalPane: View {
             Group {
                 if let view = session.view {
                     TerminalSurface(terminal: view, backgroundOpacity: backgroundOpacity,
-                                    cornerRadius: terminalCornerRadius)
+                                    cornerRadius: terminalCornerRadius, focusesOnMount: focusesOnMount)
                         .id(ObjectIdentifier(view))
                 } else {
                     Color.clear
@@ -217,5 +252,29 @@ private struct TerminalMargin: Shape {
         path.addRoundedRect(in: rect.insetBy(dx: inset, dy: inset),
                             cornerSize: CGSize(width: cornerRadius, height: cornerRadius), style: .circular)
         return path
+    }
+}
+
+struct TerminalPreferencesObserver: ViewModifier {
+    @Environment(\.colorScheme) private var colorScheme
+    let workspace: WorkspaceModel
+
+    private var preferences: AppPreferences { workspace.preferences }
+
+    private var theme: TerminalTheme {
+        let appearance = preferences.terminalThemes.activeAppearance(for: colorScheme == .dark ? .dark : .light)
+        return preferences.terminalThemes.theme(for: appearance)
+    }
+
+    func body(content: Content) -> some View {
+        content
+            .onChange(of: theme, initial: true) { _, theme in workspace.applyTerminalTheme(theme) }
+            .onChange(of: preferences.terminalFont, initial: true) { _, font in workspace.applyTerminalFont(font) }
+            .onChange(of: preferences.terminalCursor, initial: true) { _, cursor in workspace.applyTerminalCursor(cursor) }
+            .onChange(of: preferences.terminalRenderingMode, initial: true) { _, mode in workspace.applyTerminalRenderingMode(mode) }
+            .onChange(of: preferences.terminalBackspaceSendsControlH, initial: true) { _, sendsControlH in
+                workspace.applyTerminalBackspaceBehavior(sendsControlH: sendsControlH)
+            }
+            .onChange(of: preferences.terminalScrollback) { _, _ in workspace.updateTerminalScrollback() }
     }
 }

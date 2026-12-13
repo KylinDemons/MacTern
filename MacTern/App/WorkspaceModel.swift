@@ -2,7 +2,7 @@ import Foundation
 import Observation
 
 enum WorkspaceSection: Hashable, Identifiable {
-    case overview, terminal, files, monitor, ports, processes, lanScanner, portScanner, natTypeDetector, iperf3, subnetCalculator, macAddressAnalyzer, fileChecksum, dockerCompose
+    case overview, terminal, terminalWorkbench, files, monitor, ports, processes, lanScanner, portScanner, natTypeDetector, iperf3, subnetCalculator, macAddressAnalyzer, fileChecksum, dockerCompose
     case system(SystemTool)
 
     var id: Self { self }
@@ -11,6 +11,7 @@ enum WorkspaceSection: Hashable, Identifiable {
         switch self {
         case .overview: String(localized: "Overview")
         case .terminal: String(localized: "Terminal")
+        case .terminalWorkbench: String(localized: "Terminal Workbench")
         case .files: String(localized: "Files")
         case .monitor: String(localized: "Monitor")
         case .ports: String(localized: "Ports")
@@ -31,6 +32,7 @@ enum WorkspaceSection: Hashable, Identifiable {
         switch self {
         case .overview: "square.grid.2x2"
         case .terminal: "terminal"
+        case .terminalWorkbench: "rectangle.split.2x2"
         case .files: "folder"
         case .monitor: "chart.xyaxis.line"
         case .ports: "network"
@@ -87,9 +89,14 @@ final class WorkspaceModel {
     let localTraffic = MacTrafficHistory()
     let localMonitor = MonitorHistory()
     let localProcesses = LocalProcessModel()
+    let terminalWorkbench = TerminalWorkbenchModel()
 
     private var selectedHostID = HostProfile.local.id
-    private(set) var section = WorkspaceSection.overview
+    private(set) var section = WorkspaceSection.overview {
+        didSet {
+            if section != .terminalWorkbench { terminalWorkbench.broadcastsInput = false }
+        }
+    }
     var editor: ConnectionDraft?
     var sshDiagnostics: SSHDiagnosticsPresentation?
     var showsCredentialUnlock = false
@@ -97,13 +104,15 @@ final class WorkspaceModel {
     private(set) var credentialUnlockNotice: String?
     var problem: String?
     private(set) var sessions: [TerminalSession] = []
+    private var detachedTerminals: [UUID: DetachedTerminalWindow] = [:]
     private(set) var terminalTheme = TerminalTheme.defaultDark
     private var terminalFont = TerminalFontPreferences()
     private var terminalCursor = TerminalCursorPreferences()
-    private let preferences: AppPreferences
+    let preferences: AppPreferences
     private var currentSessions: [UUID: UUID] = [:]
     private var secondPanes: [UUID: UUID] = [:]
     private var started = false
+    private var mainWindowIsOpen = false
     private var sshDisconnections: [SSHDisconnectionNotice] = []
     @ObservationIgnored private var mutesSSHDisconnections = false
     @ObservationIgnored private var monitorHistories: [HostProfile: MonitorHistory] = [:]
@@ -112,6 +121,7 @@ final class WorkspaceModel {
     @ObservationIgnored private var newSSHProfileToConnect: HostProfile.ID?
     @ObservationIgnored private var afterCredentialUnlock: (() -> Void)?
     @ObservationIgnored private var vaultUnlockTask: Task<Void, Never>?
+    @ObservationIgnored private var queuedWorkbenchProfiles: [HostProfile.ID] = []
     @ObservationIgnored private var scrollbackMemoryMonitor: TerminalScrollbackMemoryMonitor?
 
     init(preferences: AppPreferences) {
@@ -126,6 +136,7 @@ final class WorkspaceModel {
     var appAccentColor: AppAccentColor { preferences.accentColor }
 
     func start() {
+        mainWindowIsOpen = true
         guard !started else { return }
         started = true
         showsConnectionLoadIssue = store.loadIssue != nil
@@ -138,7 +149,7 @@ final class WorkspaceModel {
         guard sections(for: host).contains(section) else { return }
         selectedHostID = id
         self.section = section
-        if section == .terminal, primary(for: host) == nil {
+        if section == .terminal, primary(for: host) == nil, detachedSessions(for: host).isEmpty {
             let selected = self.host
             if selected.kind == .local || (selected.kind == .ssh && sshConnection(for: selected).isConnected) {
                 openTerminal(for: selected)
@@ -211,6 +222,18 @@ final class WorkspaceModel {
         sessions.filter { $0.host.id == host.id }
     }
 
+    var attachedSessions: [TerminalSession] {
+        sessions.filter { detachedTerminals[$0.id] == nil }
+    }
+
+    func detachedSessions(for host: HostProfile) -> [TerminalSession] {
+        terminals(for: host).filter { detachedTerminals[$0.id] != nil }
+    }
+
+    func focusDetachedTerminal(_ session: TerminalSession) {
+        detachedTerminals[session.id]?.show()
+    }
+
     func primary(for host: HostProfile) -> TerminalSession? {
         sessions.first { $0.id == currentSessions[host.id] }
     }
@@ -274,8 +297,77 @@ final class WorkspaceModel {
     }
 
     func openCurrentTerminal() {
+        if section == .terminalWorkbench {
+            openWorkbenchTerminal(for: .local)
+            return
+        }
         section = .terminal
         openTerminal(for: host)
+    }
+
+    func showTerminalWorkbench(adding session: TerminalSession? = nil) {
+        if let session, detachedTerminals[session.id] == nil { terminalWorkbench.add(session.id) }
+        section = .terminalWorkbench
+    }
+
+    func openWorkbenchTerminal(for profile: HostProfile) {
+        let host = profile.resolvingJumpProfiles(in: store.profiles)
+        authorizeConnection(for: host) { [weak self] in
+            guard let self else { return }
+            let session = startTerminal(for: host)
+            if detachedTerminals[session.id] == nil { terminalWorkbench.add(session.id) }
+        }
+    }
+
+    func addWorkbenchTerminals(_ choices: [WorkbenchTerminalChoice]) {
+        let availableSessions = Set(attachedSessions.map(\.id))
+        for choice in choices {
+            switch choice {
+            case .session(let id):
+                if availableSessions.contains(id) { terminalWorkbench.add(id) }
+            case .newTerminal(let profileID):
+                queuedWorkbenchProfiles.append(profileID)
+            }
+        }
+        openQueuedWorkbenchTerminals()
+    }
+
+    func openQueuedWorkbenchTerminals() {
+        // Each SSH attempt and vault unlock has its own sheet. Start the next after dismissal.
+        while mainWindowIsOpen, sshDiagnostics == nil, !showsCredentialUnlock, vaultUnlockTask == nil,
+              problem == nil, !queuedWorkbenchProfiles.isEmpty {
+            let id = queuedWorkbenchProfiles.removeFirst()
+            if let profile = id == HostProfile.local.id ? .local : store.profiles.first(where: { $0.id == id }) {
+                openWorkbenchTerminal(for: profile)
+            }
+        }
+    }
+
+    func reconnectTerminal(_ session: TerminalSession, showAuthorization: (() -> Void)? = nil) {
+        let profile = store.profiles.first { $0.id == session.host.id } ?? session.host
+        let host = profile.resolvingJumpProfiles(in: store.profiles)
+        if (host.kind == .ssh && !sshConnection(for: host).isConnected)
+            || (host.kind == .telnet && store.vaultTouchIDEnabled && !store.vaultUnlocked) {
+            showAuthorization?()
+        }
+        reconnect(session, to: host)
+    }
+
+    var workbenchTargets: [TerminalSession] {
+        let selected = terminalWorkbench.selection
+        return sessions.filter { selected.contains($0.id) && $0.state == .running }
+    }
+
+    private func configureWorkbenchInput(_ session: TerminalSession) {
+        let source = session.id
+        session.view?.broadcastInput = { [weak self] input in
+            guard let self, section == .terminalWorkbench, terminalWorkbench.broadcastsInput,
+                  terminalWorkbench.selection.contains(source),
+                  sessions.contains(where: { $0.id == source && $0.state == .running }) else { return }
+            for target in workbenchTargets where target.id != source {
+                target.view?.receiveUserInput(input)
+            }
+        }
     }
 
     func toggleCurrentSplit() {
@@ -302,7 +394,11 @@ final class WorkspaceModel {
     private func startTerminal(for host: HostProfile, asPrimary: Bool = true,
                                remoteProgram: TerminalSession.RemoteProgram? = nil) -> TerminalSession {
         if host.kind == .serial, let existing = terminals(for: host).first(where: { $0.state == .running }) {
-            select(existing)
+            if let window = detachedTerminals[existing.id] {
+                window.show()
+            } else {
+                select(existing)
+            }
             return existing
         }
         let session = TerminalSession(host: host, ssh: ssh, theme: terminalTheme, font: terminalFont,
@@ -315,6 +411,7 @@ final class WorkspaceModel {
             preferences.updateTerminalActivity(sessions.contains { $0.state.isActive })
         }
         sessions.append(session)
+        configureWorkbenchInput(session)
         if asPrimary { currentSessions[host.id] = session.id }
         updateTerminalScrollback()
         session.start()
@@ -322,6 +419,7 @@ final class WorkspaceModel {
     }
 
     func select(_ session: TerminalSession) {
+        guard detachedTerminals[session.id] == nil else { return }
         let host = session.host
         if secondPanes[host.id] == session.id {
             secondPanes[host.id] = currentSessions[host.id]
@@ -330,16 +428,57 @@ final class WorkspaceModel {
     }
 
     func close(_ session: TerminalSession) {
-        let host = session.host
+        terminalWorkbench.remove(session.id)
+        let window = detachedTerminals.removeValue(forKey: session.id)
+        window?.dismiss()
         session.stop()
         sessions.removeAll { $0.id == session.id }
         updateTerminalScrollback()
+        removeFromHostPanes(session)
+        if window != nil, detachedTerminals.isEmpty, !mainWindowIsOpen { closeAllTerminals() }
+    }
+
+    func detach(_ session: TerminalSession, from origin: DetachedTerminalWindow.Origin, showMainWindow: @escaping () -> Void) {
+        guard sessions.contains(where: { $0.id == session.id }) else { return }
+        if let existing = detachedTerminals[session.id] {
+            existing.show()
+            return
+        }
+        let workbenchTarget = terminalWorkbench.layout?.terminals.contains(session.id) == true
+            ? terminalWorkbench.selection.contains(session.id) : nil
+        let window = DetachedTerminalWindow(session: session, workspace: self, origin: origin,
+                                            workbenchTarget: workbenchTarget, showMainWindow: showMainWindow)
+        detachedTerminals[session.id] = window
+        terminalWorkbench.remove(session.id)
+        removeFromHostPanes(session)
+        window.show()
+    }
+
+    func reattach(_ session: TerminalSession, from window: DetachedTerminalWindow) {
+        guard detachedTerminals[session.id] === window else { return }
+        detachedTerminals[session.id] = nil
+        if let wasSelected = window.workbenchTarget {
+            terminalWorkbench.add(session.id)
+            if !wasSelected { terminalWorkbench.setSelected(session.id, false) }
+        }
+        switch window.origin {
+        case .host:
+            select(session)
+            showHost(session.host.id, section: .terminal)
+        case .workbench:
+            if primary(for: session.host) == nil { select(session) }
+            showTerminalWorkbench()
+        }
+    }
+
+    private func removeFromHostPanes(_ session: TerminalSession) {
+        let host = session.host
         if secondPanes[host.id] == session.id { secondPanes[host.id] = nil }
         if currentSessions[host.id] == session.id {
             if let secondary = secondPanes.removeValue(forKey: host.id) {
                 currentSessions[host.id] = secondary
             } else {
-                currentSessions[host.id] = terminals(for: host).last?.id
+                currentSessions[host.id] = attachedSessions.last(where: { $0.host.id == host.id })?.id
             }
         }
     }
@@ -351,6 +490,7 @@ final class WorkspaceModel {
                               encoding: preferences.terminalEncoding, terminalType: preferences.terminalType,
                               backspaceSendsControlH: preferences.terminalBackspaceSendsControlH,
                               renderingMode: preferences.terminalRenderingMode)
+            configureWorkbenchInput(session)
             updateTerminalScrollback()
         }
     }
@@ -370,7 +510,7 @@ final class WorkspaceModel {
     }
 
     private func openSplitCompanion(for host: HostProfile, first: TerminalSession) {
-        if let companion = terminals(for: host).last(where: { $0.id != first.id && $0.state.isOpen }) {
+        if let companion = attachedSessions.last(where: { $0.host.id == host.id && $0.id != first.id && $0.state.isOpen }) {
             secondPanes[host.id] = companion.id
             return
         }
@@ -408,7 +548,10 @@ final class WorkspaceModel {
         }
         vaultUnlockTask = Task { [weak self] in
             guard let self else { return }
-            defer { vaultUnlockTask = nil }
+            defer {
+                vaultUnlockTask = nil
+                openQueuedWorkbenchTerminals()
+            }
             do {
                 try await store.unlockCredentialVaultWithTouchID()
                 finishCredentialUnlock()
@@ -426,6 +569,7 @@ final class WorkspaceModel {
         afterCredentialUnlock = nil
         credentialUnlockNotice = nil
         if store.vaultUnlocked { action?() }
+        openQueuedWorkbenchTerminals()
     }
 
     private func authorizeConnection(for host: HostProfile, then action: @escaping () -> Void) {
@@ -530,7 +674,7 @@ final class WorkspaceModel {
     }
 
     func sshConnectionDidDrop(_ connection: SSHWorkspaceConnection, reconnecting: Bool) {
-        resetSSHWorkspace(for: connection.host, keepMosh: true)
+        resetSSHWorkspace(for: connection.host, keepMosh: true, keepDetached: true)
         if !reconnecting, sshDiagnostics?.connection === connection,
            sshDiagnostics?.dismissOnSuccess == true {
             sshDiagnostics = nil
@@ -545,9 +689,13 @@ final class WorkspaceModel {
         if sshDiagnostics?.connection === connection { sshDiagnostics = nil }
     }
 
-    private func resetSSHWorkspace(for host: HostProfile, keepMosh: Bool = false) {
+    private func resetSSHWorkspace(for host: HostProfile, keepMosh: Bool = false, keepDetached: Bool = false) {
         for session in terminals(for: host) where session.host.kind == .ssh && !(keepMosh && session.usesMosh) {
-            close(session)
+            if keepDetached && detachedTerminals[session.id] != nil {
+                session.stop()
+            } else {
+                close(session)
+            }
         }
         monitorHistories = monitorHistories.filter { $0.key.id != host.id }
         fileTasks.connectionDidClose(for: host)
@@ -591,13 +739,35 @@ final class WorkspaceModel {
         return model
     }
 
-    func closeAllTerminals() {
+    func closeMainWindow() {
+        mainWindowIsOpen = false
+        queuedWorkbenchProfiles.removeAll()
+        guard !detachedTerminals.isEmpty else {
+            closeAllTerminals()
+            return
+        }
+        for session in attachedSessions { close(session) }
+        terminalWorkbench.reset()
+        let retained = Set(sessions.filter { $0.host.kind == .ssh }.map { OpenSSH.profileIdentity($0.host) })
+        for (identity, connection) in sshConnections where !retained.contains(identity) {
+            connection.cancel()
+            connection.resetConnection()
+            ssh.disconnect(connection.host)
+            fileTasks.connectionDidClose(for: connection.host)
+        }
+    }
+
+    private func closeAllTerminals() {
+        queuedWorkbenchProfiles.removeAll()
         vaultUnlockTask?.cancel()
         afterCredentialUnlock = nil
         sshDisconnections.removeAll()
         closeSSHConnections()
+        for window in detachedTerminals.values { window.dismiss() }
+        detachedTerminals.removeAll()
         for session in sessions { session.stop() }
         sessions.removeAll()
+        terminalWorkbench.reset()
         updateTerminalScrollback()
         currentSessions.removeAll()
         secondPanes.removeAll()
