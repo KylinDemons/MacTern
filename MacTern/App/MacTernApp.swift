@@ -52,7 +52,7 @@ struct MacTernApp: App {
                 Button("About MacTern") { aboutWindow.show() }
             }
             CommandGroup(replacing: .appSettings) {
-                SettingsLink { Text("Settings…") }
+                SettingsLink { Label("Settings…", systemImage: "gearshape") }
                     .keyboardShortcut(",", modifiers: .command)
                     .disabled(needsInitialSetup)
             }
@@ -82,6 +82,7 @@ struct MacTernApp: App {
         }
         .defaultSize(width: 620, height: 460)
         .windowResizability(.contentMinSize)
+        .commandsRemoved()
     }
 
     private func finishInitialSetup() throws {
