@@ -33,6 +33,13 @@ struct CredentialPasswordSheet: View {
             case .create, .moveToKeychain, .moveToPlaintext: "Move Credentials"
             }
         }
+
+        func accepts(password: String, confirmation: String) -> Bool {
+            if self == .create {
+                return password.count >= 12 && password.utf8.elementsEqual(confirmation.utf8)
+            }
+            return !password.isEmpty
+        }
     }
 
     let purpose: Purpose
@@ -48,7 +55,7 @@ struct CredentialPasswordSheet: View {
     @FocusState private var passwordFocused: Bool
 
     private var canSubmit: Bool {
-        !working && !password.isEmpty && (purpose != .create || (password.count >= 12 && password.utf8.elementsEqual(confirmation.utf8)))
+        !working && purpose.accepts(password: password, confirmation: confirmation)
     }
 
     var body: some View {
@@ -68,11 +75,8 @@ struct CredentialPasswordSheet: View {
             if let notice {
                 Text(notice).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
             }
-            SecureField("Master Password", text: $password)
-                .focused($passwordFocused)
-            if purpose == .create {
-                SecureField("Confirm Master Password", text: $confirmation)
-            }
+            CredentialPasswordFields(purpose: purpose, password: $password, confirmation: $confirmation,
+                                     passwordFocus: $passwordFocused)
             if let issue {
                 Text(issue).foregroundStyle(.red).fixedSize(horizontal: false, vertical: true)
             }
@@ -113,6 +117,21 @@ struct CredentialPasswordSheet: View {
                 issue = error.localizedDescription
                 passwordFocused = true
             }
+        }
+    }
+}
+
+struct CredentialPasswordFields: View {
+    let purpose: CredentialPasswordSheet.Purpose
+    @Binding var password: String
+    @Binding var confirmation: String
+    let passwordFocus: FocusState<Bool>.Binding
+
+    var body: some View {
+        SecureField("Master Password", text: $password)
+            .focused(passwordFocus)
+        if purpose == .create {
+            SecureField("Confirm Master Password", text: $confirmation)
         }
     }
 }

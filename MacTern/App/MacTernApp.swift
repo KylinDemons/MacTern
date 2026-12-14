@@ -19,20 +19,26 @@ struct MacTernApp: App {
     @NSApplicationDelegateAdaptor(MacTernApplicationDelegate.self) private var applicationDelegate
     @State private var workspace: WorkspaceModel
     @State private var preferences: AppPreferences
+    @State private var needsInitialSetup: Bool
     @State private var sidebarVisibility = NavigationSplitViewVisibility.automatic
     @State private var settingsWindow = SettingsWindowReference()
     @State private var aboutWindow = AboutWindowController()
+    private let initialSetup = InitialSetup()
 
     init() {
         let preferences = AppPreferences()
         _preferences = State(initialValue: preferences)
         _workspace = State(initialValue: WorkspaceModel(preferences: preferences))
+        _needsInitialSetup = State(initialValue: !initialSetup.isComplete)
     }
 
     var body: some Scene {
         Window("MacTern", id: "main") {
             WorkspaceView(workspace: workspace, preferences: preferences, sidebarVisibility: $sidebarVisibility,
-                          onClose: mainWindowDidClose)
+                          needsInitialSetup: needsInitialSetup, onClose: mainWindowDidClose)
+                .sheet(isPresented: Binding(get: { needsInitialSetup }, set: { _ in })) {
+                    InitialSetupView(store: workspace.store, complete: finishInitialSetup)
+                }
                 .appAccentColor(preferences.accentColor)
                 .frame(minWidth: 760, minHeight: 510)
                 .onAppear {
@@ -45,27 +51,42 @@ struct MacTernApp: App {
             CommandGroup(replacing: .appInfo) {
                 Button("About MacTern") { aboutWindow.show() }
             }
+            CommandGroup(replacing: .appSettings) {
+                SettingsLink { Text("Settings…") }
+                    .keyboardShortcut(",", modifiers: .command)
+                    .disabled(needsInitialSetup)
+            }
             CommandGroup(replacing: .newItem) {
                 Button("New Connection…") { workspace.addConnection() }
                     .keyboardShortcut("n", modifiers: .command)
+                    .disabled(needsInitialSetup)
                 Button("New Terminal") { workspace.openCurrentTerminal() }
                     .keyboardShortcut("t", modifiers: .command)
+                    .disabled(needsInitialSetup)
                 Button("Toggle Split", action: workspace.toggleCurrentSplit)
-                .keyboardShortcut("d", modifiers: .command)
-                .disabled(workspace.host.kind == .serial || workspace.section == .terminalWorkbench)
+                    .keyboardShortcut("d", modifiers: .command)
+                    .disabled(needsInitialSetup || workspace.host.kind == .serial || workspace.section == .terminalWorkbench)
             }
             CommandGroup(replacing: .sidebar) {
                 Button("Toggle Sidebar", action: toggleSidebar)
                     .keyboardShortcut("s", modifiers: [.command, .control])
+                    .disabled(needsInitialSetup)
             }
         }
 
         Settings {
-            SettingsView(preferences: preferences, workspace: workspace, windowReference: settingsWindow)
-                .appAccentColor(preferences.accentColor)
+            if !needsInitialSetup {
+                SettingsView(preferences: preferences, workspace: workspace, windowReference: settingsWindow)
+                    .appAccentColor(preferences.accentColor)
+            }
         }
         .defaultSize(width: 620, height: 460)
         .windowResizability(.contentMinSize)
+    }
+
+    private func finishInitialSetup() throws {
+        try initialSetup.markComplete()
+        needsInitialSetup = false
     }
 
     private func toggleSidebar() {

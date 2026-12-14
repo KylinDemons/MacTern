@@ -3,7 +3,6 @@ import SwiftUI
 struct LocalProcessWorkspace: View {
     let model: LocalProcessModel
 
-    @Environment(\.usesWorkspaceLiquidGlass) private var usesLiquidGlass
     @AppStorage("localProcessRefreshInterval") private var refreshInterval = ProcessRefreshInterval.twoSeconds
     @State private var sortOrder = [KeyPathComparator(\LocalProcess.name, comparator: .localizedStandard)]
     @State private var selection: LocalProcess.ID?
@@ -125,7 +124,7 @@ struct LocalProcessWorkspace: View {
                     .disabled(model.isTerminating || model.isAuthorizing)
             }
         }
-        .scrollContentBackground(usesLiquidGlass ? .hidden : .automatic)
+        .workspaceScrollContentBackground()
     }
 
     private func percentage(_ value: Double?) -> some View {

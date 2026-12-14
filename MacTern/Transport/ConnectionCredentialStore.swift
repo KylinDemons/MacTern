@@ -135,7 +135,7 @@ final class ConnectionCredentialStore: @unchecked Sendable {
     private let memoryLock = NSLock()
     private var unlockedKey: (salt: Data, key: SymmetricKey)?
 
-    init(directory: URL = URL.applicationSupportDirectory.appendingPathComponent("MacTern/Credentials", isDirectory: true)) {
+    init(directory: URL = MacTernData.directory.appendingPathComponent("Credentials", isDirectory: true)) {
         self.directory = directory
     }
 
@@ -292,7 +292,8 @@ final class ConnectionCredentialStore: @unchecked Sendable {
         }
     }
 
-    func migrate(to destination: CredentialStorageMode, ids: Set<UUID>, masterPassword: String?) throws {
+    func migrate(to destination: CredentialStorageMode, ids: Set<UUID>, masterPassword: String?,
+                 includeUnreferencedKeychainItems: Bool = true) throws {
         try withStoreLock {
             var state = try load()
             guard state.mode != destination else { return }
@@ -300,6 +301,8 @@ final class ConnectionCredentialStore: @unchecked Sendable {
             guard !state.hasPendingKeychainCleanup else { throw CredentialVaultError.cleanupPending }
             let passwords = try migrationPasswords(for: ids, in: state)
             let retiresKeychain = state.mode == .keychain
+            let removeKeychainService = retiresKeychain && includeUnreferencedKeychainItems
+            let cleanupIDs = retiresKeychain ? Array(ids) : []
             switch destination {
             case .encryptedVault:
                 guard let masterPassword, masterPassword.count >= 12 else { throw CredentialVaultError.invalidPassword }
@@ -308,7 +311,10 @@ final class ConnectionCredentialStore: @unchecked Sendable {
                 let values = passwords.mapValues { Data($0.utf8) }
                 let vault = try CredentialVaultEnvelope(values, salt: salt, key: key)
                 guard try vault.open(using: key) == values else { throw CredentialVaultError.invalidVault }
-                state = State(mode: .encryptedVault, vault: vault, removeRetiredKeychainService: retiresKeychain ? true : nil)
+                state = State(mode: .encryptedVault, vault: vault,
+                              keychainCleanup: removeKeychainService ? [] : cleanupIDs,
+                              verifyVaultBeforeCleanup: !removeKeychainService && !cleanupIDs.isEmpty ? true : nil,
+                              removeRetiredKeychainService: removeKeychainService ? true : nil)
                 try persist(state)
                 memoryLock.withLock { unlockedKey = (salt, key) }
                 // A cleanup failure leaves the destination active and the source copies journaled.
@@ -316,8 +322,9 @@ final class ConnectionCredentialStore: @unchecked Sendable {
             case .plaintext:
                 let values = Dictionary(uniqueKeysWithValues: passwords.map { ($0.key.uuidString, $0.value) })
                 state = State(mode: .plaintext, plaintextPasswords: values,
-                              keychainCleanup: retiresKeychain ? Array(ids) : [],
-                              removeRetiredKeychainService: retiresKeychain ? true : nil)
+                              keychainCleanup: cleanupIDs,
+                              verifyVaultBeforeCleanup: !removeKeychainService && !cleanupIDs.isEmpty ? true : nil,
+                              removeRetiredKeychainService: removeKeychainService ? true : nil)
                 try persist(state)
                 lock()
                 if (try? load().plaintextPasswords) == values { try? cleanCommittedKeychainSource() }

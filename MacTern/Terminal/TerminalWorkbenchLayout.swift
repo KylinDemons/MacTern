@@ -12,6 +12,7 @@ final class TerminalWorkbenchModel {
     private(set) var selection: Set<UUID> = []
     var broadcastsInput = false
     var command = ""
+    var showsComposer = true
 
     func add(_ id: UUID) {
         guard layout?.terminals.contains(id) != true else { return }
@@ -37,6 +38,7 @@ final class TerminalWorkbenchModel {
         selection.removeAll()
         broadcastsInput = false
         command = ""
+        showsComposer = true
     }
 
     func setSelected(_ id: UUID, _ selected: Bool) {

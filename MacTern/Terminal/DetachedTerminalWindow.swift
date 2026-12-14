@@ -4,7 +4,7 @@ import SwiftUI
 @MainActor
 final class DetachedTerminalWindow: NSObject, NSWindowDelegate {
     enum Origin {
-        case host, workbench
+        case host, workbench(TerminalWorkbenchModel)
 
         var returnLabel: LocalizedStringResource {
             switch self {
@@ -81,9 +81,7 @@ final class DetachedTerminalWindow: NSObject, NSWindowDelegate {
     func windowWillClose(_ notification: Notification) {
         window.contentView = nil
         guard returnsSession else { return }
-        workspace?.reattach(session, from: self)
-        let showMainWindow = showMainWindow
-        DispatchQueue.main.async { showMainWindow() }
+        workspace?.reattach(session, from: self, showMainWindow: showMainWindow)
     }
 
     private func reconnect() {

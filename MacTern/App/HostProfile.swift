@@ -494,7 +494,8 @@ final class HostStore {
 
     var isCredentialStorageBusy: Bool { isClearingPasswords || isChangingCredentialStorage }
 
-    func changeCredentialStorage(to destination: CredentialStorageMode, masterPassword: String?) async throws {
+    func changeCredentialStorage(to destination: CredentialStorageMode, masterPassword: String?,
+                                 includeUnreferencedKeychainItems: Bool = true) async throws {
         try checkPasswordMutation()
         if let loadIssue { throw MacTernError(message: loadIssue) }
         guard defaults.synchronize() else {
@@ -510,7 +511,8 @@ final class HostStore {
         let source = storageMode
         try await Task.detached {
             if source == .encryptedVault, let masterPassword { try credentials.unlock(password: masterPassword) }
-            try credentials.migrate(to: destination, ids: ids, masterPassword: masterPassword)
+            try credentials.migrate(to: destination, ids: ids, masterPassword: masterPassword,
+                                    includeUnreferencedKeychainItems: includeUnreferencedKeychainItems)
         }.value
         defaults.removeObject(forKey: passwordCleanupKey)
     }

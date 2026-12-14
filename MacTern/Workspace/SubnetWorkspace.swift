@@ -13,7 +13,6 @@ struct SubnetWorkspace: View {
         var id: String { title.key }
     }
 
-    @Environment(\.usesWorkspaceLiquidGlass) private var usesLiquidGlass
     @State private var mode = Mode.calculator
     @State private var address = ""
     @State private var prefixOrMask = ""
@@ -184,7 +183,7 @@ struct SubnetWorkspace: View {
             .width(min: wideValues ? 310 : 205, ideal: wideValues ? 340 : 300)
         }
         .alternatingRowBackgrounds(.disabled)
-        .scrollContentBackground(usesLiquidGlass ? .hidden : .automatic)
+        .workspaceScrollContentBackground()
         .contextMenu(forSelectionType: Row.ID.self) { ids in
             if let id = ids.first, let row = rows.first(where: { $0.id == id }) {
                 Button("Copy Value") {

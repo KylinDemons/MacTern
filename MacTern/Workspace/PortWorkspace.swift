@@ -1,7 +1,44 @@
 import AppKit
 import SwiftUI
 
-struct LocalPortWorkspace: View {
+struct PortWorkspace: View {
+    enum Target {
+        case local
+        case ssh(HostProfile, OpenSSH, SSHHostCapabilities)
+
+        var isLocal: Bool {
+            if case .local = self { return true }
+            return false
+        }
+
+        var showsAdministratorRead: Bool {
+            switch self {
+            case .local: true
+            case .ssh(_, _, let capabilities): capabilities.platform == .linux || capabilities.platform == .macOS
+            }
+        }
+
+        var isRemoteRoot: Bool {
+            if case .ssh(_, _, let capabilities) = self { return capabilities.isRoot }
+            return false
+        }
+
+        var administratorPurpose: LocalizedStringResource {
+            isLocal ? LocalAdministratorPorts.authorizationPurpose
+                : "MacTern will use sudo on this host to read ports and their owning processes."
+        }
+
+        func read(asAdministrator: Bool) async throws -> PortSnapshot {
+            switch self {
+            case .local:
+                try await PortSnapshot.readLocal(asAdministrator: asAdministrator)
+            case .ssh(let host, let ssh, let capabilities):
+                try await SSHPortInventory.read(from: host, ssh: ssh, platform: capabilities.platform,
+                                               asAdministrator: asAdministrator && !capabilities.isRoot)
+            }
+        }
+    }
+
     private enum ScopeFilter: CaseIterable {
         case all, nonLoopback, loopback
 
@@ -13,7 +50,7 @@ struct LocalPortWorkspace: View {
             }
         }
 
-        func matches(_ scope: LocalPort.Scope) -> Bool {
+        func matches(_ scope: PortBinding.Scope) -> Bool {
             switch self {
             case .all: true
             case .nonLoopback: scope != .loopback
@@ -22,8 +59,9 @@ struct LocalPortWorkspace: View {
         }
     }
 
-    @Environment(\.usesWorkspaceLiquidGlass) private var usesLiquidGlass
-    @State private var snapshot: LocalPortSnapshot?
+    let target: Target
+
+    @State private var snapshot: PortSnapshot?
     @State private var applicationIcons: [pid_t: NSImage] = [:]
     @State private var lastUpdated: Date?
     @State private var issue: String?
@@ -33,19 +71,25 @@ struct LocalPortWorkspace: View {
     @State private var confirmsAdministratorRead = false
     @State private var query = ""
     @State private var scopeFilter: ScopeFilter = .all
-    @State private var sortOrder = [KeyPathComparator(\LocalPort.port)]
+    @State private var sortOrder = [KeyPathComparator(\PortBinding.port)]
 
     private static let secondarySortOrder = [
-        KeyPathComparator(\LocalPort.port),
-        KeyPathComparator(\LocalPort.protocolLabel),
-        KeyPathComparator(\LocalPort.address),
-        KeyPathComparator(\LocalPort.ownerLabel)
+        KeyPathComparator(\PortBinding.port),
+        KeyPathComparator(\PortBinding.protocolLabel),
+        KeyPathComparator(\PortBinding.address),
+        KeyPathComparator(\PortBinding.ownerLabel)
     ]
 
-    private var ports: [LocalPort] { snapshot?.ports ?? [] }
+    private var ports: [PortBinding] { snapshot?.ports ?? [] }
     private var readAsAdministrator: Bool { snapshot?.source == .administrator }
+    private var failureTitle: LocalizedStringResource {
+        target.isLocal ? "Couldn’t Read Local Ports" : "Couldn’t Read Remote Ports"
+    }
+    private var readingTitle: LocalizedStringResource {
+        target.isLocal ? "Reading local ports…" : "Reading remote ports…"
+    }
 
-    private var displayedPorts: [LocalPort] {
+    private var displayedPorts: [PortBinding] {
         let search = query.trimmingCharacters(in: .whitespacesAndNewlines)
         return ports.filter { port in
             guard scopeFilter == .all || scopeFilter.matches(port.scope) else { return false }
@@ -83,12 +127,12 @@ struct LocalPortWorkspace: View {
                     }
             } else if let issue, !isRefreshing {
                 ContentUnavailableView {
-                    Label("Couldn’t Read Local Ports", systemImage: "exclamationmark.circle")
+                    Label(failureTitle, systemImage: "exclamationmark.circle")
                 } description: {
                     Text(issue).textSelection(.enabled)
                 }
             } else {
-                ProgressView("Reading local ports…")
+                ProgressView { Text(readingTitle) }
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
             }
             status(count: displayed.count)
@@ -97,7 +141,7 @@ struct LocalPortWorkspace: View {
             Button("Cancel", role: .cancel) {}
             Button("Continue to Authorization") { requestRefresh(asAdministrator: true) }
         } message: {
-            Text(LocalAdministratorPorts.authorizationPurpose)
+            Text(target.administratorPurpose)
         }
         .task(id: refreshRequest) {
             let asAdministrator = requestedAdministratorRead
@@ -131,7 +175,7 @@ struct LocalPortWorkspace: View {
                 .help("Filter by binding scope")
 
                 Button("Refresh", systemImage: "arrow.clockwise") {
-                    requestRefresh(asAdministrator: readAsAdministrator)
+                    requestRefresh(asAdministrator: target.isLocal && readAsAdministrator)
                 }
                 .workspaceButtonStyle()
                 .disabled(isRefreshing)
@@ -141,7 +185,7 @@ struct LocalPortWorkspace: View {
         .padding(.vertical, 10)
     }
 
-    private func table(_ ports: [LocalPort]) -> some View {
+    private func table(_ ports: [PortBinding]) -> some View {
         Table(ports, sortOrder: $sortOrder) {
             TableColumn("Port", value: \.port) { port in
                 Text(port.port, format: .number.grouping(.never)).monospacedDigit()
@@ -167,22 +211,30 @@ struct LocalPortWorkspace: View {
             }
             .width(min: 94, ideal: 160)
         }
-        .scrollContentBackground(usesLiquidGlass ? .hidden : .automatic)
+        .workspaceScrollContentBackground()
     }
 
     private func status(count: Int) -> some View {
         let portCount = count == 1 ? String(localized: "1 port") : String(localized: "\(count) ports")
-        let administratorTitle: LocalizedStringResource = readAsAdministrator
+        let administratorTitle: LocalizedStringResource = (target.isLocal && readAsAdministrator) || target.isRemoteRoot
             ? "Read as Administrator" : "Reload as Administrator"
         return HStack(spacing: 8) {
-            Button {
-                confirmsAdministratorRead = true
-            } label: {
-                Label(administratorTitle, systemImage: readAsAdministrator ? "checkmark.shield" : "lock.shield")
+            if target.showsAdministratorRead {
+                Button {
+                    confirmsAdministratorRead = true
+                } label: {
+                    Label(administratorTitle,
+                          systemImage: readAsAdministrator || target.isRemoteRoot ? "checkmark.shield" : "lock.shield")
+                }
+                .workspaceButtonStyle()
+                .controlSize(.small)
+                .disabled(isRefreshing || (target.isLocal && readAsAdministrator) || target.isRemoteRoot)
             }
-            .workspaceButtonStyle()
-            .controlSize(.small)
-            .disabled(isRefreshing || readAsAdministrator)
+            if !target.isLocal, snapshot?.isSystemWide == false {
+                Text("Showing ports visible to the SSH account.")
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+            }
 
             Spacer()
             HStack(spacing: 6) {
@@ -214,12 +266,14 @@ struct LocalPortWorkspace: View {
         isRefreshing = true
         defer { if !Task.isCancelled { isRefreshing = false } }
         do {
-            let result = try await LocalPortSnapshot.read(asAdministrator: asAdministrator)
+            let result = try await target.read(asAdministrator: asAdministrator)
             try Task.checkCancellation()
-            let ownerPIDs = Set(result.ports.compactMap(\.pid))
-            applicationIcons = NSWorkspace.shared.runningApplicationsByPID
-                .filter { ownerPIDs.contains($0.key) }
-                .compactMapValues(\.icon)
+            if target.isLocal {
+                let ownerPIDs = Set(result.ports.compactMap(\.pid))
+                applicationIcons = NSWorkspace.shared.runningApplicationsByPID
+                    .filter { ownerPIDs.contains($0.key) }
+                    .compactMapValues(\.icon)
+            }
             snapshot = result
             lastUpdated = .now
             issue = nil

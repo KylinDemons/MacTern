@@ -42,7 +42,6 @@ struct FileWorkspace: View {
     private let capabilities: SSHHostCapabilities?
     private let client: any RemoteFileClient
     @Environment(\.colorScheme) private var colorScheme
-    @Environment(\.usesWorkspaceLiquidGlass) private var usesLiquidGlass
     @State private var directory: RemoteDirectory?
     @State private var showsHiddenFiles = false
     @State private var sortOrder = [RemoteFileSort(column: .name)]
@@ -337,7 +336,7 @@ struct FileWorkspace: View {
         }
         .padding(.vertical, 12)
         .frame(maxWidth: .infinity)
-        .workspaceCard(liquidGlass: true)
+        .workspaceCard()
         .frame(maxWidth: 320)
         .padding(20)
         .frame(maxWidth: .infinity, maxHeight: .infinity)
@@ -576,7 +575,7 @@ struct FileWorkspace: View {
                 sortOrder = [RemoteFileSort(column: .owner, order: .reverse)]
             }
         }
-        .scrollContentBackground(usesLiquidGlass ? .hidden : .automatic)
+        .workspaceScrollContentBackground()
         .task(id: linkLookupID) {
             guard let linkLookupID, sftpLinkTargetKinds == nil else { return }
             let paths = directory.files.filter { $0.kind == .symbolicLink }.map(\.path)

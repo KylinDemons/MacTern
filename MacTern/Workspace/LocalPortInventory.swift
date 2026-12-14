@@ -2,8 +2,8 @@ import Darwin
 import Foundation
 import Network
 
-struct LocalPort: Identifiable, Hashable, Sendable {
-    enum Transport: String, Sendable {
+struct PortBinding: Identifiable, Hashable, Sendable {
+    enum Transport: String, Decodable, Sendable {
         case tcp, udp
     }
 
@@ -60,17 +60,17 @@ struct LocalPort: Identifiable, Hashable, Sendable {
     }
 }
 
-struct LocalPortSnapshot: Sendable {
+struct PortSnapshot: Sendable {
     enum Source: Sendable {
         case systemTable, visibleProcesses, administrator
     }
 
-    let ports: [LocalPort]
+    let ports: [PortBinding]
     let source: Source
 
     var isSystemWide: Bool { source != .visibleProcesses }
 
-    static func read(asAdministrator: Bool = false) async throws -> Self {
+    static func readLocal(asAdministrator: Bool) async throws -> Self {
         if asAdministrator {
             return Self(ports: try await LocalAdministratorPorts.read(), source: .administrator)
         }
@@ -83,7 +83,7 @@ struct LocalPortSnapshot: Sendable {
 }
 
 enum LocalPortInventory {
-    static func readSystemTable() async throws -> [LocalPort]? {
+    static func readSystemTable() async throws -> [PortBinding]? {
         async let tcp = readSystemPorts(.tcp)
         async let udp = readSystemPorts(.udp)
         let (tcpPorts, udpPorts) = try await (tcp, udp)
@@ -91,7 +91,7 @@ enum LocalPortInventory {
         return tcpPorts + udpPorts
     }
 
-    private static func readSystemPorts(_ transport: LocalPort.Transport) async throws -> [LocalPort]? {
+    private static func readSystemPorts(_ transport: PortBinding.Transport) async throws -> [PortBinding]? {
         let result = try await CommandRunner.run(
             "/usr/sbin/netstat", arguments: ["-anvWl", "-p", transport.rawValue], timeout: 5, outputLimit: nil
         )
@@ -99,12 +99,13 @@ enum LocalPortInventory {
         try Task.checkCancellation()
         // macOS can report a restricted socket table as empty output with a successful exit.
         guard result.stderr.isEmpty, output.contains("Proto Recv-Q") else { return nil }
-        return parse(output, transport: transport)
+        return parse(output, transport: transport, processName: LocalProcessPorts.name)
     }
 
-    static func parse(_ output: String, transport: LocalPort.Transport) -> [LocalPort] {
+    static func parse(_ output: String, transport: PortBinding.Transport,
+                      processName: (pid_t) -> String? = { _ in nil }) -> [PortBinding] {
         var ownerColumn: OwnerColumn?
-        var ports = Set<LocalPort>()
+        var ports = Set<PortBinding>()
         for line in output.split(whereSeparator: \.isNewline) {
             let fields = line.split(whereSeparator: \.isWhitespace)
             if fields.first == "Proto" {
@@ -112,7 +113,7 @@ enum LocalPortInventory {
                 continue
             }
             guard fields.count >= 5, fields[0].hasPrefix(transport.rawValue),
-                  let family = LocalPort.Family(rawValue: String(fields[0].dropFirst(transport.rawValue.count))),
+                  let family = PortBinding.Family(rawValue: String(fields[0].dropFirst(transport.rawValue.count))),
                   let separator = fields[3].lastIndex(of: "."),
                   let port = UInt16(fields[3][fields[3].index(after: separator)...]), port > 0 else { continue }
             switch transport {
@@ -120,8 +121,8 @@ enum LocalPortInventory {
             case .udp: guard fields[4] == "*.*" else { continue }
             }
             let address = String(fields[3][..<separator])
-            let owner = ownerColumn?.owner(in: fields)
-            ports.insert(LocalPort(transport: transport, family: family, address: address, port: port,
+            let owner = ownerColumn?.owner(in: fields, processName: processName)
+            ports.insert(PortBinding(transport: transport, family: family, address: address, port: port,
                                    process: owner?.name, pid: owner?.pid))
         }
         return Array(ports)
@@ -131,7 +132,7 @@ enum LocalPortInventory {
         case processAndPID(start: Int, trailing: Int)
         case pid(Int)
 
-        init?(header: [Substring], transport: LocalPort.Transport) {
+        init?(header: [Substring], transport: PortBinding.Transport) {
             // Each address heading spans two words. UDP leaves the TCP state cell empty.
             let columns = header.filter { $0 != "Address" && ($0 != "(state)" || transport == .tcp) }
             if let index = columns.firstIndex(of: "process:pid") {
@@ -143,7 +144,7 @@ enum LocalPortInventory {
             }
         }
 
-        func owner(in fields: [Substring]) -> (name: String?, pid: pid_t)? {
+        func owner(in fields: [Substring], processName: (pid_t) -> String?) -> (name: String?, pid: pid_t)? {
             switch self {
             case .processAndPID(let start, let trailing):
                 let end = fields.count - trailing
@@ -156,14 +157,14 @@ enum LocalPortInventory {
                 return (name.isEmpty ? nil : name, pid)
             case .pid(let index):
                 guard fields.indices.contains(index), let pid = pid_t(fields[index]), pid > 0 else { return nil }
-                return (LocalProcessPorts.name(for: pid), pid)
+                return (processName(pid), pid)
             }
         }
     }
 }
 
 enum LocalProcessPorts {
-    static func read() async throws -> [LocalPort] {
+    static func read() async throws -> [PortBinding] {
         let pids = readList(of: pid_t(0)) { buffer, size in
             proc_listpids(UInt32(PROC_ALL_PIDS), 0, buffer, size)
         }
@@ -171,7 +172,7 @@ enum LocalProcessPorts {
             throw MacTernError(message: String(localized: "macOS did not provide a process list."))
         }
 
-        var ports = Set<LocalPort>()
+        var ports = Set<PortBinding>()
         for pid in pids where pid > 0 {
             try Task.checkCancellation()
             let sockets = readList(of: proc_fdinfo()) { buffer, size in
@@ -188,7 +189,7 @@ enum LocalProcessPorts {
         return Array(ports)
     }
 
-    static func binding(pid: pid_t, fd: Int32, process: String?) -> LocalPort? {
+    static func binding(pid: pid_t, fd: Int32, process: String?) -> PortBinding? {
         var descriptor = socket_fdinfo()
         let size = Int32(MemoryLayout<socket_fdinfo>.size)
         guard proc_pidfdinfo(pid, fd, PROC_PIDFDSOCKETINFO, &descriptor, size) == size else { return nil }
@@ -218,8 +219,8 @@ enum LocalProcessPorts {
         return []
     }
 
-    private static func binding(_ socket: socket_info, pid: pid_t, process: String?) -> LocalPort? {
-        let transport: LocalPort.Transport
+    private static func binding(_ socket: socket_info, pid: pid_t, process: String?) -> PortBinding? {
+        let transport: PortBinding.Transport
         let info: in_sockinfo
         switch Int(socket.soi_kind) {
         case SOCKINFO_TCP:
@@ -237,7 +238,7 @@ enum LocalProcessPorts {
         }
         let port = UInt16(bigEndian: UInt16(truncatingIfNeeded: info.insi_lport))
         guard port > 0 else { return nil }
-        let family: LocalPort.Family
+        let family: PortBinding.Family
         switch Int32(info.insi_vflag) & (INI_IPV4 | INI_IPV6) {
         case INI_IPV4: family = .ipv4
         case INI_IPV6: family = .ipv6
@@ -245,10 +246,10 @@ enum LocalProcessPorts {
         default: return nil
         }
         guard let address = address(info, family: family) else { return nil }
-        return LocalPort(transport: transport, family: family, address: address, port: port, process: process, pid: pid)
+        return PortBinding(transport: transport, family: family, address: address, port: port, process: process, pid: pid)
     }
 
-    private static func address(_ info: in_sockinfo, family: LocalPort.Family) -> String? {
+    private static func address(_ info: in_sockinfo, family: PortBinding.Family) -> String? {
         if family != .ipv6 {
             let bytes = withUnsafeBytes(of: info.insi_laddr.ina_46.i46a_addr4) { Data($0) }
             guard let address = IPv4Address(bytes) else { return nil }

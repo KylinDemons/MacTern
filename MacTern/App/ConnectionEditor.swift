@@ -415,7 +415,13 @@ struct ConnectionEditor: View {
         let servers = profiles.filter { $0.kind == .ssh && $0.id != profile.id }
         return Section {
             if !jumpRows.isEmpty {
-                jumpRowList(servers: servers)
+                AdaptiveReorderStack(items: $jumpRows, reorderLabel: { Text("Reorder hop \($0 + 1)") }) { row, index, handle in
+                    VStack(spacing: 0) {
+                        jumpRow(row, at: index, servers: servers, handle: handle)
+                            .padding(.vertical, 6)
+                        if index < jumpRows.count - 1 { Divider() }
+                    }
+                }
             }
             Button("Add Jump Host", systemImage: "plus") {
                 jumpRows.append(JumpRow())
@@ -428,41 +434,7 @@ struct ConnectionEditor: View {
         }
     }
 
-    @ViewBuilder
-    private func jumpRowList(servers: [HostProfile]) -> some View {
-        let rows = ForEach(jumpRows) { row in
-            if let index = jumpRows.firstIndex(where: { $0.id == row.id }) {
-                VStack(spacing: 0) {
-                    jumpRow(row, at: index, servers: servers)
-                        .padding(.vertical, 6)
-                    if index < jumpRows.count - 1 { Divider() }
-                }
-                .contentShape(Rectangle())
-            }
-        }
-        if #available(macOS 27, *) {
-            VStack(spacing: 0) {
-                rows.reorderable()
-            }
-            .reorderContainer(for: JumpRow.self, isEnabled: jumpRows.count > 1) { difference in
-                let sources = Set(difference.sources)
-                let offsets = IndexSet(jumpRows.indices.filter { sources.contains(jumpRows[$0].id) })
-                switch difference.destination.position {
-                case .before(let id):
-                    if let target = jumpRows.firstIndex(where: { $0.id == id }) {
-                        jumpRows.move(fromOffsets: offsets, toOffset: target)
-                    }
-                case .end:
-                    jumpRows.move(fromOffsets: offsets, toOffset: jumpRows.endIndex)
-                }
-            }
-        } else {
-            VStack(spacing: 0) { rows }
-        }
-    }
-
-    @ViewBuilder
-    private func jumpRow(_ row: JumpRow, at index: Int, servers: [HostProfile]) -> some View {
+    private func jumpRow(_ row: JumpRow, at index: Int, servers: [HostProfile], handle: ReorderHandle) -> some View {
         let selection = Binding(
             get: { jumpRows.first(where: { $0.id == row.id })?.hop },
             set: { hop in
@@ -471,7 +443,7 @@ struct ConnectionEditor: View {
                 }
             }
         )
-        let content = LabeledContent {
+        return LabeledContent {
             HStack {
                 Picker("Hop \(index + 1)", selection: selection) {
                     switch row.hop {
@@ -502,44 +474,10 @@ struct ConnectionEditor: View {
             }
         } label: {
             HStack {
-                if jumpRows.count > 1 { jumpDragHandle(for: row.id, at: index) }
+                handle
                 Text("Hop \(index + 1)")
             }
         }
-        if #available(macOS 27, *) {
-            content
-        } else {
-            content.dropDestination(for: String.self) { items, _ in
-                guard let value = items.first, let id = UUID(uuidString: value),
-                      let target = jumpRows.firstIndex(where: { $0.id == row.id }) else { return false }
-                return moveJumpRow(id, to: target)
-            }
-        }
-    }
-
-    @ViewBuilder
-    private func jumpDragHandle(for id: UUID, at index: Int) -> some View {
-        let handle = Image(systemName: "line.3.horizontal")
-            .foregroundStyle(.secondary)
-            .help("Drag to reorder")
-            .accessibilityLabel("Reorder hop \(index + 1)")
-            .accessibilityAction(named: Text("Move up")) { moveJumpRow(id, to: index - 1) }
-            .accessibilityAction(named: Text("Move down")) { moveJumpRow(id, to: index + 1) }
-        if #available(macOS 27, *) {
-            handle
-        } else {
-            handle.draggable(id.uuidString)
-        }
-    }
-
-    @discardableResult
-    private func moveJumpRow(_ id: UUID, to target: Int) -> Bool {
-        guard jumpRows.indices.contains(target), let source = jumpRows.firstIndex(where: { $0.id == id }),
-              source != target else { return false }
-        withAnimation {
-            jumpRows.move(fromOffsets: IndexSet(integer: source), toOffset: target + (source < target ? 1 : 0))
-        }
-        return true
     }
 
     private var sshAuthentication: some View {

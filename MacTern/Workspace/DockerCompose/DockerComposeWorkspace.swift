@@ -39,7 +39,6 @@ struct DockerComposeWorkspace: View {
         }
     }
 
-    @Environment(\.usesWorkspaceLiquidGlass) private var usesLiquidGlass
     @State private var direction = Direction.toCompose
     @State private var runDraft = ""
     @State private var composeDraft = ""
@@ -168,7 +167,7 @@ struct DockerComposeWorkspace: View {
                         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
                         .padding(10)
                 }
-                .background(usesLiquidGlass ? Color.clear : Color(nsColor: .textBackgroundColor))
+                .workspaceTextBackground()
                 .accessibilityLabel(direction.outputTitle)
             } else {
                 ContentUnavailableView {
@@ -190,7 +189,7 @@ struct DockerComposeWorkspace: View {
         TextEditor(text: text)
             .font(.system(.body, design: .monospaced))
             .autocorrectionDisabled()
-            .scrollContentBackground(usesLiquidGlass ? .hidden : .automatic)
+            .workspaceScrollContentBackground()
             .accessibilityLabel(label)
             .padding(5)
     }

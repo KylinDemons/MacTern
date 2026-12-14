@@ -56,7 +56,7 @@ enum WorkspaceSection: Hashable, Identifiable {
     static func available(for kind: HostKind) -> [Self] {
         switch kind {
         case .local: [.overview, .terminal, .monitor, .ports, .processes]
-        case .ssh: [.overview, .terminal, .files, .monitor] + SystemTool.allCases.map(Self.system)
+        case .ssh: [.overview, .terminal, .files, .monitor, .ports] + SystemTool.allCases.map(Self.system)
         case .serial, .telnet: [.overview, .terminal]
         }
     }
@@ -89,7 +89,7 @@ final class WorkspaceModel {
     let localTraffic = MacTrafficHistory()
     let localMonitor = MonitorHistory()
     let localProcesses = LocalProcessModel()
-    let terminalWorkbench = TerminalWorkbenchModel()
+    private(set) var terminalWorkbench = TerminalWorkbenchModel()
 
     private var selectedHostID = HostProfile.local.id
     private(set) var section = WorkspaceSection.overview {
@@ -105,6 +105,7 @@ final class WorkspaceModel {
     var problem: String?
     private(set) var sessions: [TerminalSession] = []
     private var detachedTerminals: [UUID: DetachedTerminalWindow] = [:]
+    private var detachedWorkbenches: [DetachedWorkbenchWindow] = []
     private(set) var terminalTheme = TerminalTheme.defaultDark
     private var terminalFont = TerminalFontPreferences()
     private var terminalCursor = TerminalCursorPreferences()
@@ -121,7 +122,7 @@ final class WorkspaceModel {
     @ObservationIgnored private var newSSHProfileToConnect: HostProfile.ID?
     @ObservationIgnored private var afterCredentialUnlock: (() -> Void)?
     @ObservationIgnored private var vaultUnlockTask: Task<Void, Never>?
-    @ObservationIgnored private var queuedWorkbenchProfiles: [HostProfile.ID] = []
+    @ObservationIgnored private var queuedWorkbenchProfiles: [(profile: HostProfile.ID, workbench: TerminalWorkbenchModel)] = []
     @ObservationIgnored private var scrollbackMemoryMonitor: TerminalScrollbackMemoryMonitor?
 
     init(preferences: AppPreferences) {
@@ -162,7 +163,7 @@ final class WorkspaceModel {
         guard profile.kind == .ssh else { return sections }
         let host = profile.resolvingJumpProfiles(in: store.profiles)
         guard let capabilities = sshConnection(for: host).capabilities else {
-            return [.overview, .terminal, .files]
+            return [.overview, .terminal, .files, .ports]
         }
         return sections.filter { capabilities.supports($0, fileProtocol: host.sshFileProtocol) }
     }
@@ -223,15 +224,31 @@ final class WorkspaceModel {
     }
 
     var attachedSessions: [TerminalSession] {
-        sessions.filter { detachedTerminals[$0.id] == nil }
+        sessions.filter { !isDetached($0.id) }
     }
 
     func detachedSessions(for host: HostProfile) -> [TerminalSession] {
-        terminals(for: host).filter { detachedTerminals[$0.id] != nil }
+        terminals(for: host).filter { isDetached($0.id) }
     }
 
     func focusDetachedTerminal(_ session: TerminalSession) {
-        detachedTerminals[session.id]?.show()
+        if let terminal = detachedTerminals[session.id] {
+            terminal.show()
+        } else {
+            detachedWorkbench(containing: session.id)?.show()
+        }
+    }
+
+    private func detachedWorkbench(containing id: UUID) -> DetachedWorkbenchWindow? {
+        detachedWorkbenches.first { $0.model.layout?.terminals.contains(id) == true }
+    }
+
+    private func detachedWorkbench(for model: TerminalWorkbenchModel) -> DetachedWorkbenchWindow? {
+        detachedWorkbenches.first { $0.model === model }
+    }
+
+    private func isDetached(_ id: UUID) -> Bool {
+        detachedTerminals[id] != nil || detachedWorkbench(containing: id) != nil
     }
 
     func primary(for host: HostProfile) -> TerminalSession? {
@@ -297,8 +314,12 @@ final class WorkspaceModel {
     }
 
     func openCurrentTerminal() {
+        if let window = detachedWorkbenches.first(where: \.isKey) {
+            openWorkbenchTerminal(for: .local, in: window.model)
+            return
+        }
         if section == .terminalWorkbench {
-            openWorkbenchTerminal(for: .local)
+            openWorkbenchTerminal(for: .local, in: terminalWorkbench)
             return
         }
         section = .terminal
@@ -306,27 +327,47 @@ final class WorkspaceModel {
     }
 
     func showTerminalWorkbench(adding session: TerminalSession? = nil) {
-        if let session, detachedTerminals[session.id] == nil { terminalWorkbench.add(session.id) }
+        if let session, !isDetached(session.id) { terminalWorkbench.add(session.id) }
         section = .terminalWorkbench
     }
 
-    func openWorkbenchTerminal(for profile: HostProfile) {
+    var availableWorkbenchSessions: [TerminalSession] {
+        let placed = Set(terminalWorkbench.layout?.terminals ?? [])
+        return attachedSessions.filter { !placed.contains($0.id) }
+    }
+
+    func openWorkbenchTerminal(for profile: HostProfile, in workbench: TerminalWorkbenchModel) {
+        let window = detachedWorkbench(for: workbench)
+        guard window != nil || (workbench === terminalWorkbench && mainWindowIsOpen) else { return }
         let host = profile.resolvingJumpProfiles(in: store.profiles)
-        authorizeConnection(for: host) { [weak self] in
-            guard let self else { return }
-            let session = startTerminal(for: host)
-            if detachedTerminals[session.id] == nil { terminalWorkbench.add(session.id) }
+        if let window, needsTerminalAuthorization(for: host) {
+            window.showMainWindow()
+        }
+        authorizeConnection(for: host) { [weak self, weak workbench] in
+            guard let self, let workbench else { return }
+            let window = detachedWorkbench(for: workbench)
+            guard window != nil || (workbench === terminalWorkbench && mainWindowIsOpen) else { return }
+            let session = startTerminal(for: host, asPrimary: window == nil)
+            guard !isDetached(session.id) else { return }
+            // A serial device may already have a running session in the main workbench.
+            if window != nil, terminalWorkbench.layout?.terminals.contains(session.id) == true { return }
+            workbench.add(session.id)
+            if window != nil { removeFromHostPanes(session) }
         }
     }
 
-    func addWorkbenchTerminals(_ choices: [WorkbenchTerminalChoice]) {
-        let availableSessions = Set(attachedSessions.map(\.id))
+    func addWorkbenchTerminals(_ choices: [WorkbenchTerminalChoice], to workbench: TerminalWorkbenchModel) {
+        let window = detachedWorkbench(for: workbench)
+        guard window != nil || (workbench === terminalWorkbench && mainWindowIsOpen) else { return }
+        let availableSessions = Dictionary(uniqueKeysWithValues: availableWorkbenchSessions.map { ($0.id, $0) })
         for choice in choices {
             switch choice {
             case .session(let id):
-                if availableSessions.contains(id) { terminalWorkbench.add(id) }
+                guard let session = availableSessions[id] else { continue }
+                workbench.add(id)
+                if window != nil { removeFromHostPanes(session) }
             case .newTerminal(let profileID):
-                queuedWorkbenchProfiles.append(profileID)
+                queuedWorkbenchProfiles.append((profileID, workbench))
             }
         }
         openQueuedWorkbenchTerminals()
@@ -334,11 +375,11 @@ final class WorkspaceModel {
 
     func openQueuedWorkbenchTerminals() {
         // Each SSH attempt and vault unlock has its own sheet. Start the next after dismissal.
-        while mainWindowIsOpen, sshDiagnostics == nil, !showsCredentialUnlock, vaultUnlockTask == nil,
+        while sshDiagnostics == nil, !showsCredentialUnlock, vaultUnlockTask == nil,
               problem == nil, !queuedWorkbenchProfiles.isEmpty {
-            let id = queuedWorkbenchProfiles.removeFirst()
+            let (id, workbench) = queuedWorkbenchProfiles.removeFirst()
             if let profile = id == HostProfile.local.id ? .local : store.profiles.first(where: { $0.id == id }) {
-                openWorkbenchTerminal(for: profile)
+                openWorkbenchTerminal(for: profile, in: workbench)
             }
         }
     }
@@ -346,32 +387,36 @@ final class WorkspaceModel {
     func reconnectTerminal(_ session: TerminalSession, showAuthorization: (() -> Void)? = nil) {
         let profile = store.profiles.first { $0.id == session.host.id } ?? session.host
         let host = profile.resolvingJumpProfiles(in: store.profiles)
-        if (host.kind == .ssh && !sshConnection(for: host).isConnected)
-            || (host.kind == .telnet && store.vaultTouchIDEnabled && !store.vaultUnlocked) {
-            showAuthorization?()
-        }
+        if needsTerminalAuthorization(for: host) { showAuthorization?() }
         reconnect(session, to: host)
     }
 
-    var workbenchTargets: [TerminalSession] {
-        let selected = terminalWorkbench.selection
+    private func needsTerminalAuthorization(for host: HostProfile) -> Bool {
+        (host.kind == .ssh && !sshConnection(for: host).isConnected)
+            || (host.kind == .telnet && store.vaultTouchIDEnabled && !store.vaultUnlocked)
+    }
+
+    func workbenchTargets(in workbench: TerminalWorkbenchModel) -> [TerminalSession] {
+        let selected = workbench.selection
         return sessions.filter { selected.contains($0.id) && $0.state == .running }
     }
 
     private func configureWorkbenchInput(_ session: TerminalSession) {
         let source = session.id
-        session.view?.broadcastInput = { [weak self] input in
-            guard let self, section == .terminalWorkbench, terminalWorkbench.broadcastsInput,
-                  terminalWorkbench.selection.contains(source),
-                  sessions.contains(where: { $0.id == source && $0.state == .running }) else { return }
-            for target in workbenchTargets where target.id != source {
+        session.view?.broadcastInput = { [weak self, weak session] input in
+            guard let self, let session else { return }
+            let workbench = detachedWorkbench(containing: source)?.model
+                ?? (section == .terminalWorkbench ? terminalWorkbench : nil)
+            guard let workbench, workbench.broadcastsInput, workbench.selection.contains(source),
+                  session.state == .running else { return }
+            for target in workbenchTargets(in: workbench) where target.id != source {
                 target.view?.receiveUserInput(input)
             }
         }
     }
 
     func toggleCurrentSplit() {
-        guard host.kind != .serial else { return }
+        guard host.kind != .serial, !detachedWorkbenches.contains(where: \.isKey) else { return }
         section = .terminal
         toggleSplit(for: host)
     }
@@ -394,9 +439,9 @@ final class WorkspaceModel {
     private func startTerminal(for host: HostProfile, asPrimary: Bool = true,
                                remoteProgram: TerminalSession.RemoteProgram? = nil) -> TerminalSession {
         if host.kind == .serial, let existing = terminals(for: host).first(where: { $0.state == .running }) {
-            if let window = detachedTerminals[existing.id] {
-                window.show()
-            } else {
+            if isDetached(existing.id) {
+                focusDetachedTerminal(existing)
+            } else if asPrimary {
                 select(existing)
             }
             return existing
@@ -419,7 +464,7 @@ final class WorkspaceModel {
     }
 
     func select(_ session: TerminalSession) {
-        guard detachedTerminals[session.id] == nil else { return }
+        guard !isDetached(session.id) else { return }
         let host = session.host
         if secondPanes[host.id] == session.id {
             secondPanes[host.id] = currentSessions[host.id]
@@ -429,13 +474,48 @@ final class WorkspaceModel {
 
     func close(_ session: TerminalSession) {
         terminalWorkbench.remove(session.id)
+        detachedWorkbench(containing: session.id)?.model.remove(session.id)
         let window = detachedTerminals.removeValue(forKey: session.id)
         window?.dismiss()
         session.stop()
         sessions.removeAll { $0.id == session.id }
         updateTerminalScrollback()
         removeFromHostPanes(session)
-        if window != nil, detachedTerminals.isEmpty, !mainWindowIsOpen { closeAllTerminals() }
+        if window != nil { closeTerminalsIfLastWindowClosed() }
+    }
+
+    func detachWorkbench(showMainWindow: @escaping () -> Void) {
+        let model = terminalWorkbench
+        guard let layout = model.layout else { return }
+        let window = DetachedWorkbenchWindow(model: model, workspace: self, showMainWindow: showMainWindow)
+        detachedWorkbenches.append(window)
+        terminalWorkbench = TerminalWorkbenchModel()
+        let placed = Set(layout.terminals)
+        for session in sessions where placed.contains(session.id) { removeFromHostPanes(session) }
+        window.show()
+    }
+
+    func closeWorkbench(_ window: DetachedWorkbenchWindow) {
+        guard let index = detachedWorkbenches.firstIndex(where: { $0 === window }) else { return }
+        detachedWorkbenches.remove(at: index)
+        queuedWorkbenchProfiles.removeAll { $0.workbench === window.model }
+        let placed = Set(window.model.layout?.terminals ?? [])
+        for session in sessions where placed.contains(session.id) { close(session) }
+        closeTerminalsIfLastWindowClosed()
+    }
+
+    func removeWorkbenchTerminal(_ session: TerminalSession, from model: TerminalWorkbenchModel, opensHostView: Bool = false) {
+        if let window = detachedWorkbench(for: model) {
+            model.remove(session.id)
+            if primary(for: session.host) == nil { select(session) }
+            if opensHostView || !mainWindowIsOpen { window.showMainWindow() }
+        } else if !opensHostView {
+            model.remove(session.id)
+        }
+        if opensHostView {
+            select(session)
+            showHost(session.host.id, section: .terminal)
+        }
     }
 
     func detach(_ session: TerminalSession, from origin: DetachedTerminalWindow.Origin, showMainWindow: @escaping () -> Void) {
@@ -444,22 +524,33 @@ final class WorkspaceModel {
             existing.show()
             return
         }
-        let workbenchTarget = terminalWorkbench.layout?.terminals.contains(session.id) == true
-            ? terminalWorkbench.selection.contains(session.id) : nil
+        let workbench = detachedWorkbench(containing: session.id)?.model ?? terminalWorkbench
+        let workbenchTarget = workbench.layout?.terminals.contains(session.id) == true
+            ? workbench.selection.contains(session.id) : nil
         let window = DetachedTerminalWindow(session: session, workspace: self, origin: origin,
                                             workbenchTarget: workbenchTarget, showMainWindow: showMainWindow)
         detachedTerminals[session.id] = window
-        terminalWorkbench.remove(session.id)
+        workbench.remove(session.id)
         removeFromHostPanes(session)
         window.show()
     }
 
-    func reattach(_ session: TerminalSession, from window: DetachedTerminalWindow) {
+    func reattach(_ session: TerminalSession, from window: DetachedTerminalWindow, showMainWindow: @escaping () -> Void) {
         guard detachedTerminals[session.id] === window else { return }
-        detachedTerminals[session.id] = nil
+        detachedTerminals.removeValue(forKey: session.id)
+        let destination: DetachedWorkbenchWindow? = if case .workbench(let model) = window.origin {
+            detachedWorkbench(for: model)
+        } else {
+            nil
+        }
         if let wasSelected = window.workbenchTarget {
-            terminalWorkbench.add(session.id)
-            if !wasSelected { terminalWorkbench.setSelected(session.id, false) }
+            let model = destination?.model ?? terminalWorkbench
+            model.add(session.id)
+            if !wasSelected { model.setSelected(session.id, false) }
+        }
+        if let destination {
+            DispatchQueue.main.async { destination.show() }
+            return
         }
         switch window.origin {
         case .host:
@@ -469,6 +560,7 @@ final class WorkspaceModel {
             if primary(for: session.host) == nil { select(session) }
             showTerminalWorkbench()
         }
+        DispatchQueue.main.async { showMainWindow() }
     }
 
     private func removeFromHostPanes(_ session: TerminalSession) {
@@ -691,7 +783,7 @@ final class WorkspaceModel {
 
     private func resetSSHWorkspace(for host: HostProfile, keepMosh: Bool = false, keepDetached: Bool = false) {
         for session in terminals(for: host) where session.host.kind == .ssh && !(keepMosh && session.usesMosh) {
-            if keepDetached && detachedTerminals[session.id] != nil {
+            if keepDetached && isDetached(session.id) {
                 session.stop()
             } else {
                 close(session)
@@ -741,11 +833,8 @@ final class WorkspaceModel {
 
     func closeMainWindow() {
         mainWindowIsOpen = false
-        queuedWorkbenchProfiles.removeAll()
-        guard !detachedTerminals.isEmpty else {
-            closeAllTerminals()
-            return
-        }
+        queuedWorkbenchProfiles.removeAll { $0.workbench === terminalWorkbench }
+        if closeTerminalsIfLastWindowClosed() { return }
         for session in attachedSessions { close(session) }
         terminalWorkbench.reset()
         let retained = Set(sessions.filter { $0.host.kind == .ssh }.map { OpenSSH.profileIdentity($0.host) })
@@ -757,6 +846,13 @@ final class WorkspaceModel {
         }
     }
 
+    @discardableResult
+    private func closeTerminalsIfLastWindowClosed() -> Bool {
+        guard !mainWindowIsOpen, detachedTerminals.isEmpty, detachedWorkbenches.isEmpty else { return false }
+        closeAllTerminals()
+        return true
+    }
+
     private func closeAllTerminals() {
         queuedWorkbenchProfiles.removeAll()
         vaultUnlockTask?.cancel()
@@ -765,6 +861,9 @@ final class WorkspaceModel {
         closeSSHConnections()
         for window in detachedTerminals.values { window.dismiss() }
         detachedTerminals.removeAll()
+        let workbenches = detachedWorkbenches
+        detachedWorkbenches.removeAll()
+        for window in workbenches { window.dismiss() }
         for session in sessions { session.stop() }
         sessions.removeAll()
         terminalWorkbench.reset()

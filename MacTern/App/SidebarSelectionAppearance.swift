@@ -13,16 +13,18 @@ extension View {
 
 private extension EnvironmentValues {
     @Entry var sidebarIconTint: Color?
+    @Entry var usesNativeSidebarIconForeground = false
 }
 
 struct SidebarIcon: View {
     @Environment(\.sidebarIconTint) private var tint
     @Environment(\.appAccentColor) private var accent
+    @Environment(\.usesNativeSidebarIconForeground) private var usesNativeForeground
     let systemName: String
 
     var body: some View {
         Image(systemName: systemName)
-            .foregroundStyle(tint ?? accent)
+            .foregroundColor(usesNativeForeground ? nil : tint ?? accent)
     }
 }
 
@@ -34,10 +36,11 @@ private struct SidebarRowAccent: ViewModifier {
     func body(content: Content) -> some View {
         let fill = selected ? tint : nil
         let foreground = fill.map(contrastingForeground)
-        let iconTint = selected ? Color.white : tint
+        let iconTint = fill == nil ? tint : .white
         content
             .foregroundColor(foreground)
             .environment(\.sidebarIconTint, iconTint)
+            .environment(\.usesNativeSidebarIconForeground, selected && tint == nil)
             .fontWeight(fill == nil ? nil : .semibold)
             .listItemTint(iconTint)
             .listRowBackground(fill.map { RoundedRectangle(cornerRadius: 8).fill($0).padding(.horizontal, 10) })

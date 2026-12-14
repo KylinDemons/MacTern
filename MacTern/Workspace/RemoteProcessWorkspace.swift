@@ -11,7 +11,6 @@ struct RemoteProcessWorkspace: View {
     let ssh: OpenSSH
     let capabilities: SSHHostCapabilities
 
-    @Environment(\.usesWorkspaceLiquidGlass) private var usesLiquidGlass
     @AppStorage("sshProcessRefreshInterval") private var refreshInterval = ProcessRefreshInterval.twoSeconds
     @State private var refreshRevision = UUID()
     @State private var snapshot: [RemoteProcess]?
@@ -198,7 +197,7 @@ struct RemoteProcessWorkspace: View {
         } primaryAction: { ids in
             inspectedProcess = processes.first(where: { ids.contains($0.id) })
         }
-        .scrollContentBackground(usesLiquidGlass ? .hidden : .automatic)
+        .workspaceScrollContentBackground()
     }
 
     private func percentage(_ value: Double?) -> some View {

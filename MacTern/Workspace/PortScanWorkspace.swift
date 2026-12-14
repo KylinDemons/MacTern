@@ -1,7 +1,6 @@
 import SwiftUI
 
 struct PortScanWorkspace: View {
-    @Environment(\.usesWorkspaceLiquidGlass) private var usesLiquidGlass
     @State private var host = ""
     @State private var portRange = ""
     @State private var scanTask: Task<Void, Never>?
@@ -102,7 +101,7 @@ struct PortScanWorkspace: View {
             }
         }
         .alternatingRowBackgrounds(.disabled)
-        .scrollContentBackground(usesLiquidGlass ? .hidden : .automatic)
+        .workspaceScrollContentBackground()
         .overlay {
             if !isScanning, !stopped, issue == nil, openPorts.isEmpty {
                 ContentUnavailableView("No Open TCP Ports Found", systemImage: WorkspaceSection.portScanner.icon)

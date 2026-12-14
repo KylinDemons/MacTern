@@ -31,6 +31,7 @@ struct SSHHostCapabilities: Sendable {
         case .overview, .terminal: true
         case .files: fileProtocol(preferred: preferred) != nil
         case .monitor: features.contains("monitor")
+        case .ports: platform != .unknown
         case .system(.containers): !reachableContainerEngines.isEmpty
         case .system(.journal): hasJournal || hasKernelLog
         case .system(let tool): features.contains(tool.rawValue)

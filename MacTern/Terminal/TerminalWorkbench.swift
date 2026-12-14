@@ -8,12 +8,14 @@ struct TerminalWorkbench: View {
     }
 
     let workspace: WorkspaceModel
+    let model: TerminalWorkbenchModel
     let close: (TerminalSession) -> Void
     let detach: (TerminalSession) -> Void
+    var switchToSeparateWindow: (() -> Void)? = nil
+    var showMainWindow: (() -> Void)? = nil
 
     @Environment(\.appAccentColor) private var accentColor
     @FocusState private var composerFocused: Bool
-    @State private var showsComposer = true
     @State private var showsAddTerminals = false
     @State private var terminalChoices: [WorkbenchTerminalChoice] = []
     @State private var upload: WorkbenchUpload?
@@ -22,7 +24,7 @@ struct TerminalWorkbench: View {
     @State private var status: String?
     @GestureState private var paneDrop: PaneDrop?
 
-    private var model: TerminalWorkbenchModel { workspace.terminalWorkbench }
+    private var targets: [TerminalSession] { workspace.workbenchTargets(in: model) }
 
     private var panes: [TerminalSession] {
         let byID = Dictionary(uniqueKeysWithValues: workspace.sessions.map { ($0.id, $0) })
@@ -34,7 +36,7 @@ struct TerminalWorkbench: View {
             if let layout = model.layout {
                 toolbar
                 tiles(layout)
-                if showsComposer { composer }
+                if model.showsComposer { composer }
             } else {
                 emptyWorkbench
             }
@@ -75,7 +77,7 @@ struct TerminalWorkbench: View {
         } actions: {
             VStack(spacing: 10) {
                 HStack(spacing: 8) {
-                    Button("New Local Terminal") { workspace.openWorkbenchTerminal(for: .local) }
+                    Button("New Local Terminal") { workspace.openWorkbenchTerminal(for: .local, in: model) }
                         .workspaceButtonStyle(prominent: true)
                     addButton
                 }
@@ -93,18 +95,23 @@ struct TerminalWorkbench: View {
         HStack(spacing: 9) {
             addButton
             Spacer(minLength: 4)
+            if let switchToSeparateWindow {
+                Button("Switch to Separate Window", systemImage: "macwindow", action: switchToSeparateWindow)
+                    .workspaceButtonStyle()
+                    .fixedSize()
+            }
             Button(model.broadcastsInput ? "Broadcast On" : "Broadcast Keys",
                    systemImage: model.broadcastsInput ? "wave.3.right.circle.fill" : "wave.3.right.circle") {
                 model.broadcastsInput.toggle()
             }
             .workspaceButtonStyle(prominent: model.broadcastsInput)
-            .disabled(!model.broadcastsInput && workspace.workbenchTargets.isEmpty)
+            .disabled(!model.broadcastsInput && targets.isEmpty)
             .help("Send keystrokes and pasted text from a selected pane to all selected terminals.")
             .accessibilityValue(model.broadcastsInput ? Text("On") : Text("Off"))
-            Button("Batch Commands", systemImage: "text.alignleft") { showsComposer.toggle() }
+            Button("Batch Commands", systemImage: "text.alignleft") { model.showsComposer.toggle() }
                 .labelStyle(.iconOnly)
                 .workspaceButtonStyle()
-                .help(showsComposer ? "Hide Batch Commands" : "Show Batch Commands")
+                .help(model.showsComposer ? "Hide Batch Commands" : "Show Batch Commands")
             actionsMenu
         }
         .controlSize(.small)
@@ -120,8 +127,7 @@ struct TerminalWorkbench: View {
     }
 
     private var sessionOptions: [WorkbenchTerminalPicker.Option] {
-        let placed = Set(model.layout?.terminals ?? [])
-        return workspace.attachedSessions.filter { !placed.contains($0.id) }.map { session in
+        workspace.availableWorkbenchSessions.map { session in
             .init(id: .session(session.id), title: sessionLabel(session),
                   detail: session.state.isOpen ? session.host.endpoint : session.state.label,
                   icon: session.host.kind.icon)
@@ -143,12 +149,16 @@ struct TerminalWorkbench: View {
         guard !terminalChoices.isEmpty else { return }
         let choices = terminalChoices
         terminalChoices.removeAll()
-        workspace.addWorkbenchTerminals(choices)
+        workspace.addWorkbenchTerminals(choices, to: model)
     }
 
     private var actionsMenu: some View {
         let taskHosts = uploadTaskHosts
         return Menu("Workbench Actions", systemImage: "ellipsis.circle") {
+            if let showMainWindow {
+                Button("Show Main Window", action: showMainWindow)
+                Divider()
+            }
             Button("Select All Terminals") { model.selectAll(true) }
             Button("Deselect All Terminals") { model.selectAll(false) }
                 .disabled(model.selection.isEmpty)
@@ -195,6 +205,7 @@ struct TerminalWorkbench: View {
             Button("Open Files") {
                 transferHost = nil
                 workspace.showHost(host.id, section: .files)
+                showMainWindow?()
             }
             .padding([.trailing, .bottom], 16)
         }
@@ -265,8 +276,9 @@ struct TerminalWorkbench: View {
             .padding(.horizontal, 8)
             .frame(height: 28)
             .background(broadcasting ? accentColor.opacity(0.18) : Color.primary.opacity(0.035))
-            TerminalPane(session: session, theme: workspace.terminalTheme) {
-                workspace.reconnectTerminal(session)
+            TerminalPane(session: session, theme: workspace.terminalTheme,
+                         focusesOnMount: showMainWindow != nil && arrangement.panes.first?.id == session.id) {
+                workspace.reconnectTerminal(session, showAuthorization: showMainWindow)
             }
         }
         .clipShape(.rect(cornerRadius: 10))
@@ -324,8 +336,7 @@ struct TerminalWorkbench: View {
     private func paneMenu(_ session: TerminalSession) -> some View {
         Menu("Terminal Actions", systemImage: "ellipsis") {
             Button("Open in Host View") {
-                workspace.select(session)
-                workspace.showHost(session.host.id, section: .terminal)
+                workspace.removeWorkbenchTerminal(session, from: model, opensHostView: true)
             }
             if panes.count > 1 {
                 Menu("Move Terminal") {
@@ -340,7 +351,7 @@ struct TerminalWorkbench: View {
                     }
                 }
             }
-            Button("Remove from Workbench") { model.remove(session.id) }
+            Button("Remove from Workbench") { workspace.removeWorkbenchTerminal(session, from: model) }
             Button("Close Terminal", role: .destructive) { close(session) }
         }
         .menuStyle(.borderlessButton)
@@ -370,7 +381,6 @@ struct TerminalWorkbench: View {
 
     private var composer: some View {
         @Bindable var model = model
-        let targets = workspace.workbenchTargets
         return VStack(alignment: .leading, spacing: 7) {
             HStack {
                 Text("Batch Commands").font(.subheadline.weight(.semibold))
@@ -399,7 +409,7 @@ struct TerminalWorkbench: View {
                 Spacer()
                 Button("Execute", systemImage: "paperplane") {
                     let command = model.command
-                    for session in workspace.workbenchTargets { session.view?.submitCommand(command) }
+                    for session in targets { session.view?.submitCommand(command) }
                 }
                 .keyboardShortcut(composerFocused ? KeyboardShortcut(.return, modifiers: .command) : nil)
                 .workspaceButtonStyle(prominent: true)
@@ -433,7 +443,7 @@ struct TerminalWorkbench: View {
 
     private var uploadTargets: [WorkbenchUpload.Target] {
         var identities: Set<String> = []
-        return workspace.workbenchTargets.compactMap { session in
+        return targets.compactMap { session in
             let host = session.host
             guard host.kind == .ssh, identities.insert(OpenSSH.profileIdentity(host)).inserted else { return nil }
             let connection = workspace.sshConnection(for: host)
@@ -461,7 +471,10 @@ struct TerminalWorkbench: View {
             upload = nil
             isPreparingUpload = false
             status = String(localized: "Uploads queued: \(queued)")
-            if !failures.isEmpty { workspace.problem = failures.joined(separator: "\n") }
+            if !failures.isEmpty {
+                showMainWindow?()
+                workspace.problem = failures.joined(separator: "\n")
+            }
         }
         let files = request.files.filter { file in
             do {

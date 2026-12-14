@@ -3,7 +3,6 @@ import SwiftUI
 import UniformTypeIdentifiers
 
 struct LANScanWorkspace: View {
-    @Environment(\.usesWorkspaceLiquidGlass) private var usesLiquidGlass
     private let assignments = LANDeviceAssignments.shared
     @State private var interfaces: [LANScanInterface] = []
     @State private var selectedID = ""
@@ -177,7 +176,7 @@ struct LANScanWorkspace: View {
             .width(min: 100, ideal: 135)
         }
         .alternatingRowBackgrounds(.disabled)
-        .scrollContentBackground(usesLiquidGlass ? .hidden : .automatic)
+        .workspaceScrollContentBackground()
         .contextMenu(forSelectionType: UInt32.self) { ids in
             if let id = ids.first, let host = hosts[id] {
                 Button("Device Details") { device = DeviceSelection(id: id) }

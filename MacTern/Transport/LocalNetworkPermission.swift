@@ -9,8 +9,13 @@ enum LocalNetworkPermission {
 
     private static let queue = DispatchQueue(label: "com.mactern.MacTern.local-network-permission", qos: .utility)
 
-    @available(macOS 15, *)
-    static func check() async -> Status {
+    static var isRequired: Bool {
+        if #available(macOS 15, *) { return true }
+        return false
+    }
+
+    static func check() async -> Status? {
+        guard #available(macOS 15, *) else { return nil }
         let endpoints = localEndpoints()
         return await withTaskGroup(of: Status.self) { group in
             for endpoint in endpoints {

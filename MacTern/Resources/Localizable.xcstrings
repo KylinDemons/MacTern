@@ -3011,6 +3011,16 @@
         }
       }
     },
+    "Close Workbench" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "关闭工作台"
+          }
+        }
+      }
+    },
     "Closed" : {
       "localizations" : {
         "zh-Hans" : {
@@ -4397,6 +4407,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "无法读取本机进程"
+          }
+        }
+      }
+    },
+    "Couldn’t Read Remote Ports" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "无法读取远程端口"
           }
         }
       }
@@ -6962,6 +6982,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "正在查找可清理的资源…"
+          }
+        }
+      }
+    },
+    "Finish Setup" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "完成设置"
           }
         }
       }
@@ -9566,6 +9596,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "本次授权用于读取其他用户或受保护进程的端口信息。"
+          }
+        }
+      }
+    },
+    "MacTern will use sudo on this host to read ports and their owning processes." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "MacTern 将在远程主机上使用 sudo 读取端口及其所属进程。"
           }
         }
       }
@@ -12487,6 +12527,16 @@
         }
       }
     },
+    "Protect saved passwords with a master password in the MacTern encrypted vault." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "在 MacTern 加密保险库中用主密码保护已保存的密码。"
+          }
+        }
+      }
+    },
     "Protocol" : {
       "localizations" : {
         "zh-Hans" : {
@@ -12825,6 +12875,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "正在读取远程文件夹…"
+          }
+        }
+      }
+    },
+    "Reading remote ports…" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "正在读取远程端口…"
           }
         }
       }
@@ -13935,6 +13995,16 @@
         }
       }
     },
+    "Save SSH login and remote administrator passwords in the macOS Keychain." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "将 SSH 登录密码和远程管理员密码保存在 macOS 钥匙串中。"
+          }
+        }
+      }
+    },
     "Save to Mac" : {
       "localizations" : {
         "zh-Hans" : {
@@ -14700,6 +14770,16 @@
         }
       }
     },
+    "Settings…" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "设置…"
+          }
+        }
+      }
+    },
     "Setuid" : {
       "localizations" : {
         "zh-Hans" : {
@@ -14847,6 +14927,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "显示变量值"
+          }
+        }
+      }
+    },
+    "Showing ports visible to the SSH account." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "仅显示当前 SSH 账号可见的端口。"
           }
         }
       }
@@ -15760,6 +15850,16 @@
         }
       }
     },
+    "Switch to Separate Window" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "切换到独立窗口"
+          }
+        }
+      }
+    },
     "Switch to the permission mode used to start this transfer." : {
       "localizations" : {
         "zh-Hans" : {
@@ -16584,6 +16684,16 @@
         }
       }
     },
+    "The remote host could not provide a port list." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "远程主机无法提供端口列表。"
+          }
+        }
+      }
+    },
     "The remote host denied access to the kernel log." : {
       "localizations" : {
         "zh-Hans" : {
@@ -16620,6 +16730,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "远程主机拒绝了 sudo 密码，请检查密码是否正确。"
+          }
+        }
+      }
+    },
+    "The remote host returned an unreadable port list." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "无法解析远程主机返回的端口列表。"
           }
         }
       }
@@ -18765,6 +18885,16 @@
         }
       }
     },
+    "View host ports" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "查看主机端口"
+          }
+        }
+      }
+    },
     "View host processes" : {
       "localizations" : {
         "zh-Hans" : {
@@ -19008,6 +19138,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "网页管理界面"
+          }
+        }
+      }
+    },
+    "Welcome to MacTern" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "欢迎使用 MacTern"
           }
         }
       }

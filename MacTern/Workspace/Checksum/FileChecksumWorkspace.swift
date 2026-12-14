@@ -46,7 +46,6 @@ struct FileChecksumWorkspace: View {
         var verification: FileChecksum.Verification?
     }
 
-    @Environment(\.usesWorkspaceLiquidGlass) private var usesLiquidGlass
     @State private var source: Source?
     @State private var algorithm: FileChecksum.Algorithm? = .sha256
     @State private var expectedChecksum = ""
@@ -272,7 +271,7 @@ struct FileChecksumWorkspace: View {
     ) -> some View {
         Table(rows, selection: $selection, columns: columns)
         .alternatingRowBackgrounds(.disabled)
-        .scrollContentBackground(usesLiquidGlass ? .hidden : .automatic)
+        .workspaceScrollContentBackground()
         .contextMenu(forSelectionType: Row.ID.self) { ids in
             if let id = ids.first, let digest = rows.first(where: { $0.id == id })?.digest {
                 Button("Copy Checksum") {

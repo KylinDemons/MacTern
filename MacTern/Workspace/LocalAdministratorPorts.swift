@@ -25,7 +25,7 @@ enum LocalAdministratorPorts {
     end run
     """#
 
-    static func read() async throws -> [LocalPort] {
+    static func read() async throws -> [PortBinding] {
         let prompt = String(localized: authorizationPurpose)
         let result = try await CommandRunner.run("/usr/bin/osascript", arguments: ["-e", script, prompt],
                                                  timeout: 300, outputLimit: nil)
@@ -35,11 +35,11 @@ enum LocalAdministratorPorts {
         guard let data = Data(base64Encoded: output.filter { !$0.isWhitespace }) else {
             throw MacTernError(message: String(localized: "macOS returned an unreadable port list."))
         }
-        return parse(data)
+        return parse(data, inspectLocalSockets: true)
     }
 
-    static func parse(_ data: Data) -> [LocalPort] {
-        var ports = Set<LocalPort>()
+    static func parse(_ data: Data, inspectLocalSockets: Bool = false) -> [PortBinding] {
+        var ports = Set<PortBinding>()
         var pid: Int32?
         var process: String?
 
@@ -56,14 +56,14 @@ enum LocalAdministratorPorts {
             guard first.hasPrefix("f"), let pid, pid > 0,
                   let type = fields.first(where: { $0.hasPrefix("t") }),
                   let protocolField = fields.first(where: { $0.hasPrefix("P") }),
-                  let transport = LocalPort.Transport(rawValue: protocolField.dropFirst().lowercased()),
+                  let transport = PortBinding.Transport(rawValue: protocolField.dropFirst().lowercased()),
                   let endpoint = fields.first(where: { $0.hasPrefix("n") })?.dropFirst(),
                   !endpoint.contains("->"),
                   let separator = endpoint.lastIndex(of: ":"),
                   let port = UInt16(endpoint[endpoint.index(after: separator)...]), port > 0 else { continue }
             if transport == .tcp, !fields.contains("TST=LISTEN") { continue }
 
-            let family: LocalPort.Family
+            let family: PortBinding.Family
             switch type {
             case "tIPv4": family = .ipv4
             case "tIPv6": family = .ipv6
@@ -71,15 +71,15 @@ enum LocalAdministratorPorts {
             }
             let address = endpoint[..<separator].trimmingCharacters(in: CharacterSet(charactersIn: "[]"))
             // lsof reports the socket's native family. Use libproc flags where available.
-            let actualFamily: LocalPort.Family
-            if family == .ipv6, let fd = Int32(first.dropFirst()),
+            let actualFamily: PortBinding.Family
+            if inspectLocalSockets, family == .ipv6, let fd = Int32(first.dropFirst()),
                let details = LocalProcessPorts.binding(pid: pid, fd: fd, process: process),
                details.transport == transport, details.port == port, details.address == address {
                 actualFamily = details.family
             } else {
                 actualFamily = family
             }
-            ports.insert(LocalPort(transport: transport, family: actualFamily, address: address,
+            ports.insert(PortBinding(transport: transport, family: actualFamily, address: address,
                                    port: port, process: process, pid: pid))
         }
         return Array(ports)

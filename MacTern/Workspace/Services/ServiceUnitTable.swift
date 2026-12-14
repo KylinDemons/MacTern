@@ -7,7 +7,6 @@ struct ServiceUnitTable<ActionButton: View, ContextActions: View>: View {
     @ViewBuilder let actionButton: (ServiceUnit) -> ActionButton
     @ViewBuilder let contextActions: (ServiceUnit) -> ContextActions
 
-    @Environment(\.usesWorkspaceLiquidGlass) private var usesLiquidGlass
 
     var body: some View {
         Group {
@@ -32,7 +31,7 @@ struct ServiceUnitTable<ActionButton: View, ContextActions: View>: View {
             if let unit = units.first(where: { ids.contains($0.id) }) { contextActions(unit) }
         }
         .alternatingRowBackgrounds(.disabled)
-        .scrollContentBackground(usesLiquidGlass ? .hidden : .automatic)
+        .workspaceScrollContentBackground()
         .accessibilityIdentifier("serviceUnitTable")
     }
 

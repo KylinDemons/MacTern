@@ -160,7 +160,7 @@ struct TerminalWorkspace: View {
 }
 
 struct TerminalPane: View {
-    @Environment(\.usesWorkspaceLiquidGlass) private var usesLiquidGlass
+    @Environment(\.workspaceUsesTranslucentSurfaces) private var usesTranslucency
     @Environment(\.colorScheme) private var colorScheme
     @Environment(\.colorSchemeContrast) private var contrast
 
@@ -174,7 +174,7 @@ struct TerminalPane: View {
 
     private var shape: RoundedRectangle { RoundedRectangle(cornerRadius: cornerRadius, style: .circular) }
     private var terminalCornerRadius: CGFloat { cornerRadius - inset }
-    private var blendsWithWorkspace: Bool { usesLiquidGlass && contrast == .standard }
+    private var blendsWithWorkspace: Bool { usesTranslucency && contrast == .standard }
 
     private var backgroundOpacity: CGFloat {
         guard blendsWithWorkspace else { return 1 }

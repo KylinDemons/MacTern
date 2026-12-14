@@ -38,6 +38,7 @@ struct WorkspaceView: View {
     @Bindable var workspace: WorkspaceModel
     let preferences: AppPreferences
     @Binding var sidebarVisibility: NavigationSplitViewVisibility
+    let needsInitialSetup: Bool
     let onClose: () -> Void
     @Environment(\.openWindow) private var openWindow
     @AppStorage("localMonitorRefreshInterval") private var localMonitorRefreshInterval = MonitorRefreshInterval.fiveSeconds
@@ -60,6 +61,21 @@ struct WorkspaceView: View {
     }
 
     var body: some View {
+        Group {
+            if needsInitialSetup {
+                Color(nsColor: .windowBackgroundColor)
+            } else {
+                workspaceContent
+            }
+        }
+        .background {
+            WorkspaceWindowHandler(shouldClose: { !needsInitialSetup && shouldCloseWindow($0) }, didClose: onClose,
+                                   sshDisconnection: workspace.sshDisconnection,
+                                   acknowledgeSSHDisconnection: workspace.acknowledgeSSHDisconnection)
+        }
+    }
+
+    private var workspaceContent: some View {
         NavigationSplitView(columnVisibility: $sidebarVisibility) {
             sidebar
                 .navigationTitle("MacTern")
@@ -79,11 +95,6 @@ struct WorkspaceView: View {
             .alert(Text(powerPrompt?.title ?? "Power"), isPresented: Binding(
                 get: { powerPrompt != nil }, set: { if !$0 { powerPrompt = nil } }
             ), presenting: powerPrompt, actions: powerPromptActions, message: powerPromptMessage)
-        }
-        .background {
-            WorkspaceWindowHandler(shouldClose: shouldCloseWindow, didClose: onClose,
-                                   sshDisconnection: workspace.sshDisconnection,
-                                   acknowledgeSSHDisconnection: workspace.acknowledgeSSHDisconnection)
         }
         .onAppear { workspace.start() }
         .modifier(TerminalPreferencesObserver(workspace: workspace))
@@ -436,6 +447,7 @@ struct WorkspaceView: View {
     private var disconnectedToolDescription: LocalizedStringResource? {
         switch workspace.section {
         case .monitor: "Monitor the host in real time"
+        case .ports: "View host ports"
         case .system(.containers): "Manage containers and images"
         case .system(.processes): "View host processes"
         case .system(.services): "View system services"
@@ -524,9 +536,14 @@ struct WorkspaceView: View {
                 detach(session, from: .host)
             }
         case .terminalWorkbench:
-            TerminalWorkbench(workspace: workspace, close: requestTerminalClose) { session in
-                detach(session, from: .workbench)
-            }
+            let model = workspace.terminalWorkbench
+            TerminalWorkbench(workspace: workspace, model: model, close: requestTerminalClose,
+                              detach: { detach($0, from: .workbench(model)) },
+                              switchToSeparateWindow: {
+                                  let openWindow = openWindow
+                                  workspace.detachWorkbench { openWindow(id: "main") }
+                              })
+                .id(ObjectIdentifier(model))
         case .files:
             if host.kind == .ssh {
                 let connection = workspace.sshConnection(for: host)
@@ -549,7 +566,13 @@ struct WorkspaceView: View {
                     .id(host)
             }
         case .ports:
-            LocalPortWorkspace()
+            if host.kind == .local {
+                PortWorkspace(target: .local)
+            } else if let capabilities = workspace.sshConnection(for: host).capabilities {
+                PortWorkspace(target: .ssh(host, workspace.ssh, capabilities))
+                    .id(capabilities.platform)
+                    .id(host)
+            }
         case .processes:
             LocalProcessWorkspace(model: workspace.localProcesses)
         case .lanScanner:
