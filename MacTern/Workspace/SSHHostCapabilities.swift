@@ -33,6 +33,7 @@ struct SSHHostCapabilities: Sendable {
         case .monitor: features.contains("monitor")
         case .ports: platform != .unknown
         case .system(.containers): !reachableContainerEngines.isEmpty
+        case .system(.firewall): platform == .linux
         case .system(.journal): hasJournal || hasKernelLog
         case .system(let tool): features.contains(tool.rawValue)
         default: false

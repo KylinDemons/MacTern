@@ -451,6 +451,7 @@ struct WorkspaceView: View {
         case .system(.containers): "Manage containers and images"
         case .system(.processes): "View host processes"
         case .system(.services): "View system services"
+        case .system(.firewall): "View and manage firewall rules"
         case .system(.journal): "View system logs"
         default: nil
         }
@@ -579,6 +580,8 @@ struct WorkspaceView: View {
             LANScanWorkspace()
         case .portScanner:
             PortScanWorkspace()
+        case .connectivity:
+            ConnectivityWorkspace()
         case .natTypeDetector:
             NATTypeWorkspace()
         case .iperf3:
@@ -609,6 +612,10 @@ struct WorkspaceView: View {
                 case .services where capabilities.platform == .linux:
                     ServiceWorkspace(manager: ServiceManager(shell: SSHRemoteShell(host: host, ssh: workspace.ssh)))
                         .id(host)
+                case .firewall:
+                    FirewallWorkspace(manager: FirewallManager(shell: SSHRemoteShell(host: host, ssh: workspace.ssh)),
+                                      capabilities: capabilities, workspace: workspace)
+                        .id(host)
                 case .journal where capabilities.platform == .linux:
                     SystemJournalWorkspace(shell: SSHRemoteShell(host: host, ssh: workspace.ssh),
                                            capabilities: capabilities)
@@ -625,8 +632,24 @@ struct WorkspaceView: View {
 
     private func shouldCloseWindow(_ window: NSWindow) -> Bool {
         guard pendingClose == nil, window.attachedSheet == nil else { return false }
-        guard workspace.attachedSessions.contains(where: { $0.state.isOpen }) else { return true }
-        pendingClose = { [weak window] in window?.close() }
+        let shouldQuit = preferences.mainWindowCloseBehavior == .quit
+        let affectedSessions = shouldQuit ? workspace.sessions : workspace.attachedSessions
+        let close: () -> Void = { [weak window] in
+            if shouldQuit {
+                // Leave the window open if an unsaved editor cancels the quit request.
+                Task { NSApp.terminate(nil) }
+            } else {
+                window?.close()
+            }
+        }
+
+        if affectedSessions.contains(where: { $0.state.isOpen }) {
+            pendingClose = close
+        } else if shouldQuit {
+            close()
+        } else {
+            return true
+        }
         return false
     }
 

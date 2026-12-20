@@ -43,18 +43,20 @@ struct LinuxNetworkInterface: Codable, Identifiable {
 
     let name: String
     private(set) var macAddress: String?
+    private(set) var macAbsent: Bool?
     private(set) var ipv4: [String] = []
     private(set) var ipv6Addresses: [IPv6] = []
 
     var id: String { name }
 
-    private init(name: String, macAddress: String? = nil) {
+    private init(name: String, macAddress: String? = nil, macAbsent: Bool? = nil) {
         self.name = name
         self.macAddress = macAddress
+        self.macAbsent = macAbsent
     }
 
     private enum CodingKeys: String, CodingKey {
-        case name, macAddress, ipv4, ipv6Addresses
+        case name, macAddress, macAbsent, ipv4, ipv6Addresses
     }
 
     private enum LegacyKey: String, CodingKey { case ipv6 }
@@ -63,6 +65,7 @@ struct LinuxNetworkInterface: Codable, Identifiable {
         let fields = try decoder.container(keyedBy: CodingKeys.self)
         name = try fields.decode(String.self, forKey: .name)
         macAddress = try fields.decodeIfPresent(String.self, forKey: .macAddress)
+        macAbsent = try fields.decodeIfPresent(Bool.self, forKey: .macAbsent)
         ipv4 = try fields.decode([String].self, forKey: .ipv4).sorted()
         if let addresses = try fields.decodeIfPresent([IPv6].self, forKey: .ipv6Addresses) {
             ipv6Addresses = addresses
@@ -87,8 +90,10 @@ struct LinuxNetworkInterface: Codable, Identifiable {
         var interfaces: [String: Self] = [:]
         for record in records["overviewInterface"] ?? [] {
             let fields = record.components(separatedBy: "\t")
-            guard fields.count == 2, !fields[0].isEmpty else { continue }
-            interfaces[fields[0]] = Self(name: fields[0], macAddress: fields[1].isEmpty ? nil : fields[1])
+            guard (2...3).contains(fields.count), !fields[0].isEmpty else { continue }
+            let mac = fields[1].isEmpty ? nil : fields[1]
+            let macAbsent = fields.count == 3 && fields[2] == "noMAC" ? true : nil
+            interfaces[fields[0]] = Self(name: fields[0], macAddress: mac, macAbsent: macAbsent)
         }
         for record in records["overviewAddress"] ?? [] {
             let fields = record.components(separatedBy: "\t")
@@ -112,9 +117,13 @@ struct LinuxNetworkInterface: Codable, Identifiable {
     }
 
     static let remoteProbe = #"""
+    network_links=
+    network_links_complete=0
     if command -v ip >/dev/null 2>&1; then
-        network_links=$(ip -o link show 2>/dev/null)
-        ip -o address show 2>/dev/null | awk '
+        if network_links=$(ip -o link show 2>/dev/null); then network_links_complete=1; fi
+        network_addresses_complete=0
+        if network_addresses=$(ip -o address show 2>/dev/null); then network_addresses_complete=1; fi
+        printf '%s\n' "$network_addresses" | awk -v complete="$network_addresses_complete" '
             $1 ~ /^[0-9]+:$/ && ($3 == "inet" || $3 == "inet6") && $4 != "" {
                 name = $2
                 sub(/@.*$/, "", name)
@@ -126,32 +135,45 @@ struct LinuxNetworkInterface: Codable, Identifiable {
                     if ($i ~ /\\$/) break
                 }
                 printf "overviewAddress=%s\t%s\t%s\t%d\n", name, $3, $4, temporary
+                next
             }
+            NF { incomplete = 1 }
+            END { if (complete && !incomplete) print "overviewAddressScan=complete" }
         '
     fi
 
-    if [ -n "${network_links:-}" ]; then
-        printf '%s\n' "$network_links" | awk '
+    if [ -n "$network_links" ] || [ "$network_links_complete" -eq 1 ]; then
+        printf '%s\n' "$network_links" | awk -v complete="$network_links_complete" '
             $1 ~ /^[0-9]+:$/ {
                 name = $2
                 sub(/:$/, "", name)
                 sub(/@.*$/, "", name)
-                mac = ""
-                for (i = 3; i < NF; i++) {
+                mac = mode = ""
+                for (i = 3; i <= NF; i++) {
                     if ($i == "link/ether") { mac = $(i + 1); break }
+                    if ($i == "link/loopback" || $i == "link/none") { mode = "noMAC"; break }
                 }
-                printf "overviewInterface=%s\t%s\n", name, mac
+                printf "overviewInterface=%s\t%s\t%s\n", name, mac, mode
+                seen = 1
+                next
             }
+            NF { seen = 1 }
+            END { if (complete && !seen) print "overviewAbsent=networkInterfaces" }
         '
-    else
+    elif can_list /sys/class/net; then
+        interfaces_seen=0
         for interface in /sys/class/net/*; do
-            [ -e "$interface" ] || continue
+            [ -e "$interface" ] || [ -L "$interface" ] || continue
+            interfaces_seen=1
             mac=
-            if [ "$(cat "$interface/type" 2>/dev/null)" = 1 ]; then
-                mac=$(cat "$interface/address" 2>/dev/null)
-            fi
-            printf 'overviewInterface=%s\t%s\n' "${interface##*/}" "$mac"
+            mac_mode=
+            case "$(read_value "$interface/type")" in
+                1) mac=$(read_value "$interface/address") ;;
+                772|65534) mac_mode=noMAC ;;
+            esac
+            printf 'overviewInterface=%s\t%s\t%s\n' "${interface##*/}" "$mac" "$mac_mode"
         done
+        if [ "$interfaces_seen" -eq 0 ]; then printf 'overviewAbsent=networkInterfaces\n'; fi
     fi
     """#
 }

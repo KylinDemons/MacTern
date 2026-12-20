@@ -45,6 +45,9 @@ struct LinuxHostResources: Codable {
     let cpuTopology: CPUTopology?
     let mounts: [Mount]
     let interfaces: [LinuxNetworkInterface]
+    let mountsAbsent: Bool?
+    let interfacesAbsent: Bool?
+    let addressesRead: Bool?
 
     init(fields: [String: String], records: [String: [String]]) {
         cpuTopology = CPUTopology(fields: fields)
@@ -56,6 +59,10 @@ struct LinuxHostResources: Codable {
             }
 
         interfaces = LinuxNetworkInterface.collect(from: records)
+        let absent = records["overviewAbsent"] ?? []
+        mountsAbsent = absent.contains("mounts") ? true : nil
+        interfacesAbsent = absent.contains("networkInterfaces") ? true : nil
+        addressesRead = fields["overviewAddressScan"] == "complete" ? true : nil
     }
 
     static let remoteProbe = #"""
@@ -111,24 +118,33 @@ struct LinuxHostResources: Codable {
         fi
     }
     filesystem_stats=
+    mounts_complete=0
     if command -v timeout >/dev/null 2>&1; then
-        filesystem_stats=$(mount_df -k --output=size,avail,fstype,target 2>/dev/null)
-        case "$?" in 124|137) filesystem_stats= ;; esac
+        if filesystem_stats=$(mount_df -k --output=size,avail,fstype,target 2>/dev/null); then
+            mounts_complete=1
+        else
+            case "$?" in 124|137) filesystem_stats= ;; esac
+        fi
     fi
     if [ -z "$filesystem_stats" ]; then
         filesystem_stats=$(mount_df -kl --output=size,avail,fstype,target 2>/dev/null)
     fi
     if [ -n "$filesystem_stats" ]; then
-        printf '%s\n' "$filesystem_stats" | awk '
+        printf '%s\n' "$filesystem_stats" | awk -v complete="$mounts_complete" '
+            NR == 1 && ($2 == "Avail" || $2 == "Available") && $3 == "Type" { next }
             $1 ~ /^[0-9]+$/ && $2 ~ /^-?[0-9]+$/ && $1 > 0 {
                 target = $0
                 sub(/^[[:space:]]*[^[:space:]]+[[:space:]]+[^[:space:]]+[[:space:]]+[^[:space:]]+[[:space:]]+/, "", target)
                 if (target != "/" &&
                     ($3 ~ /^(tmpfs|devtmpfs|ramfs|overlay|squashfs|proc|sysfs|cgroup|cgroup2|efivarfs|debugfs|tracefs|autofs)$/ ||
-                     target ~ /^\/(dev|proc|sys|run)(\/|$)/)) next
+                     target ~ /^\/(dev|proc|sys|run)(\/|$)/)) { filtered++; next }
                 gsub(/[[:cntrl:]]/, " ", target)
                 printf "overviewMount=%s\t%s\t%s\n", $1, ($2 >= 0 ? $2 : 0), target
+                mounted = 1
+                next
             }
+            NF { incomplete = 1 }
+            END { if (complete && !incomplete && filtered && !mounted) print "overviewAbsent=mounts" }
         '
     else
         mount_df -Pkl 2>/dev/null | awk '

@@ -34,6 +34,19 @@ enum AppLanguage: CaseIterable, Identifiable {
     }
 }
 
+enum MainWindowCloseBehavior: String, CaseIterable, Identifiable {
+    case keepRunning, quit
+
+    var id: Self { self }
+
+    var title: String {
+        switch self {
+        case .keepRunning: String(localized: "Keep Running in the Dock")
+        case .quit: String(localized: "Quit MacTern")
+        }
+    }
+}
+
 enum AppAppearance: String, CaseIterable, Identifiable {
     case system, light, dark
 
@@ -101,6 +114,7 @@ struct TerminalThemePreferences: Codable, Equatable {
 @MainActor @Observable
 final class AppPreferences {
     private static let languageKey = "AppleLanguages"
+    private static let mainWindowCloseBehaviorKey = "mainWindowCloseBehavior.v1"
     private static let appearanceKey = "appAppearance.v1"
     private static let accentColorKey = "appAccentColor.v1"
     private static let fileIconStyleKey = "fileIconStyle.v1"
@@ -131,6 +145,13 @@ final class AppPreferences {
             } else {
                 defaults.removeObject(forKey: Self.languageKey)
             }
+        }
+    }
+
+    var mainWindowCloseBehavior: MainWindowCloseBehavior {
+        didSet {
+            guard mainWindowCloseBehavior != oldValue else { return }
+            defaults.set(mainWindowCloseBehavior.rawValue, forKey: Self.mainWindowCloseBehaviorKey)
         }
     }
 
@@ -249,6 +270,8 @@ final class AppPreferences {
         let initialLanguage = AppLanguage(override: override)
         launchLanguage = initialLanguage
         language = initialLanguage
+        mainWindowCloseBehavior = defaults.string(forKey: Self.mainWindowCloseBehaviorKey)
+            .flatMap(MainWindowCloseBehavior.init(rawValue:)) ?? .quit
         appearance = defaults.string(forKey: Self.appearanceKey)
             .flatMap(AppAppearance.init(rawValue:)) ?? .system
         accentColor = defaults.string(forKey: Self.accentColorKey)

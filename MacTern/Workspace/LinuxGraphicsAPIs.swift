@@ -13,6 +13,7 @@ struct LinuxGraphicsAPIs: Codable {
     private let openGL: [Implementation]
     private let vulkan: [Implementation]
     private let openCL: [Implementation]
+    private let absentAPIs: Set<String>?
 
     init?(records: [String: [String]]) {
         let openGLProfiles = Self.implementations(in: records["graphicsOpenGL"])
@@ -22,12 +23,17 @@ struct LinuxGraphicsAPIs: Codable {
         }
         vulkan = Self.implementations(in: records["graphicsVulkan"])
         openCL = Self.implementations(in: records["graphicsOpenCL"])
-        guard !openGL.isEmpty || !vulkan.isEmpty || !openCL.isEmpty else { return nil }
+        absentAPIs = records["graphicsAbsent"].map(Set.init)
+        guard !openGL.isEmpty || !vulkan.isEmpty || !openCL.isEmpty || absentAPIs?.isEmpty == false else { return nil }
     }
 
     var openGLDescription: String? { Self.describe(openGL) }
-    var vulkanDescription: String? { Self.describe(vulkan) }
-    var openCLDescription: String? { Self.describe(openCL) }
+    var vulkanDescription: String? {
+        Self.describe(vulkan) ?? (absentAPIs?.contains("vulkan") == true ? HostInventory.none : nil)
+    }
+    var openCLDescription: String? {
+        Self.describe(openCL) ?? (absentAPIs?.contains("opencl") == true ? HostInventory.none : nil)
+    }
 
     private static func implementations(in records: [String]?) -> [Implementation] {
         let implementations = (records ?? []).compactMap { line -> Implementation? in
@@ -87,11 +93,16 @@ struct LinuxGraphicsAPIs: Codable {
     if command -v vulkaninfo >/dev/null 2>&1; then
         (
             unset DISPLAY WAYLAND_DISPLAY
-            timeout -k 1 3 vulkaninfo --summary 2>/dev/null | awk '
+            vulkan_info=$(timeout -k 1 3 vulkaninfo --summary 2>/dev/null)
+            vulkan_status=$?
+            printf '%s\n' "$vulkan_info" | awk -v status="$vulkan_status" '
                 function emit() {
                     if (version != "") printf "graphicsVulkan=%s\t%s\n", version, name
                     name = version = ""
                 }
+                /^[[:space:]]*Vulkan Instance Version:/ { instance = 1 }
+                /^[[:space:]]*Devices:[[:space:]]*$/ { devices = 1; next }
+                devices && $0 !~ /^[[:space:]=]*$/ { device_output = 1 }
                 /^[[:space:]]*GPU[[:space:]]*[0-9]+:[[:space:]]*$/ {
                     emit()
                     device = 1
@@ -105,24 +116,34 @@ struct LinuxGraphicsAPIs: Codable {
                     if (match($0, /^[0-9]+\.[0-9]+(\.[0-9]+)?/)) version = substr($0, 1, RLENGTH)
                     else if (match($0, /\([0-9]+\.[0-9]+(\.[0-9]+)?\)/)) version = substr($0, RSTART + 1, RLENGTH - 2)
                 }
-                END { emit() }
+                END {
+                    emit()
+                    if (status == 0 && instance && devices && !device_output) print "graphicsAbsent=vulkan"
+                }
             '
         ) &
     fi
 
     if command -v clinfo >/dev/null 2>&1; then
-        timeout -k 1 3 clinfo 2>/dev/null | awk '
-            /^[[:space:]]*Platform Name[[:space:]]+/ {
-                name = $0
-                sub(/^[[:space:]]*Platform Name[[:space:]]+/, "", name)
-            }
-            /^[[:space:]]*Platform Version[[:space:]]+OpenCL[[:space:]]+/ {
-                sub(/^[[:space:]]*Platform Version[[:space:]]+OpenCL[[:space:]]+/, "")
-                if (match($0, /^[0-9]+\.[0-9]+/)) {
-                    printf "graphicsOpenCL=%s\t%s\n", substr($0, 1, RLENGTH), name
+        (
+            opencl_info=$(timeout -k 1 3 clinfo 2>/dev/null)
+            opencl_status=$?
+            printf '%s\n' "$opencl_info" | awk -v status="$opencl_status" '
+                /^[[:space:]]*Number of platforms[[:space:]]+0[[:space:]]*$/ {
+                    if (status == 0) print "graphicsAbsent=opencl"
                 }
-            }
-        ' &
+                /^[[:space:]]*Platform Name[[:space:]]+/ {
+                    name = $0
+                    sub(/^[[:space:]]*Platform Name[[:space:]]+/, "", name)
+                }
+                /^[[:space:]]*Platform Version[[:space:]]+OpenCL[[:space:]]+/ {
+                    sub(/^[[:space:]]*Platform Version[[:space:]]+OpenCL[[:space:]]+/, "")
+                    if (match($0, /^[0-9]+\.[0-9]+/)) {
+                        printf "graphicsOpenCL=%s\t%s\n", substr($0, 1, RLENGTH), name
+                    }
+                }
+            '
+        ) &
     fi
 
     wait

@@ -51,9 +51,18 @@ struct LANScanWorkspace: View {
                 Divider()
                 status
             } else {
-                ContentUnavailableView("LAN Scan", systemImage: WorkspaceSection.lanScanner.icon,
-                                       description: Text("Choose a network interface and an IPv4 subnet to discover hosts."))
-                    .frame(maxWidth: .infinity, maxHeight: .infinity)
+                ContentUnavailableView {
+                    Label {
+                        Text("LAN Scan")
+                    } icon: {
+                        Image(systemName: WorkspaceSection.lanScanner.icon)
+                            .font(.system(size: 56))
+                            .foregroundStyle(.appAccent)
+                    }
+                } description: {
+                    Text("Choose a network interface and an IPv4 subnet to discover hosts.")
+                }
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
             }
         }
         .onAppear(perform: refreshInterfaces)

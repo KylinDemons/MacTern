@@ -1,8 +1,13 @@
 import Foundation
 
+enum HostInventory {
+    static var none: String { String(localized: "host.inventory.none", defaultValue: "None") }
+}
+
 struct LinuxHostDetails: Codable {
     private enum DesktopEnvironment: Codable {
-        case absent
+        case absent // Older snapshots lacked evidence that all probes had completed.
+        case confirmedAbsent
         case unidentified
         case named([String])
     }
@@ -94,8 +99,11 @@ struct LinuxHostDetails: Codable {
     let virtualizationDetails: LinuxVirtualizationDetails?
     let graphicsAPIs: LinuxGraphicsAPIs?
     let resources: LinuxHostResources?
+    private let selinuxMode: String?
     private let desktopEnvironment: DesktopEnvironment?
     private let containerPlatforms: [LinuxContainerPlatform]?
+    private let containerPlatformsAbsent: Bool?
+    private let absentHardware: Set<String>?
     private let dockerEngine: String? // Used by snapshots saved before the platform scan.
     private let memory: UInt64?
     private let memorySpecifications: [String]
@@ -119,6 +127,7 @@ struct LinuxHostDetails: Codable {
         virtualizationDetails = LinuxVirtualizationDetails(fields: fields, records: records)
         graphicsAPIs = LinuxGraphicsAPIs(records: records)
         resources = LinuxHostResources(fields: fields, records: records)
+        selinuxMode = fields["selinuxMode"]
         dockerEngine = fields["dockerEngine"]
         board = ["board_vendor", "board_name", "board_version"].compactMap { Self.hardwareName(fields[$0]) }
         firmware = ["bios_vendor", "bios_version", "bios_date"].compactMap { Self.hardwareName(fields[$0]) }
@@ -137,7 +146,7 @@ struct LinuxHostDetails: Codable {
             }
         }
 
-        if fields["containerPlatformScan"] == "1" {
+        if fields["containerPlatformScan"] != nil {
             let platforms = entries("containerPlatform", count: 2)
             containerPlatforms = LinuxContainerPlatform.Kind.allCases.compactMap { kind in
                 guard let entry = platforms.first(where: { $0[0] == kind.rawValue }) else { return nil }
@@ -146,6 +155,9 @@ struct LinuxHostDetails: Codable {
         } else {
             containerPlatforms = nil
         }
+        containerPlatformsAbsent = fields["containerPlatformScan"] == "complete" &&
+            (records["containerPlatform"] ?? []).isEmpty ? true : nil
+        absentHardware = records["overviewAbsent"].map { Set($0).intersection(["gpu", "gpuDrivers", "disks"]) }
 
         if fields["desktopScan"] == "1" {
             let installed = entries("desktopEntry", count: 3).compactMap { entry -> (id: String, name: String)? in
@@ -159,7 +171,13 @@ struct LinuxHostDetails: Codable {
             }
             let names = Set(active.isEmpty ? installed.map(\.name) : active).sorted()
             if names.isEmpty {
-                desktopEnvironment = fields["graphicalSession"] == "1" ? .unidentified : .absent
+                if fields["graphicalSession"] == "1" || !(records["desktopEntry"] ?? []).isEmpty {
+                    desktopEnvironment = .unidentified
+                } else if fields["desktopSessionScan"] == "complete" && fields["desktopEntryScan"] == "complete" {
+                    desktopEnvironment = .confirmedAbsent
+                } else {
+                    desktopEnvironment = nil
+                }
             } else {
                 desktopEnvironment = .named(names)
             }
@@ -247,6 +265,7 @@ struct LinuxHostDetails: Codable {
     }
 
     var firmwareDescription: String? {
+        if efi == "absent" { return HostInventory.none }
         var parts = firmware
         switch efi {
         case "uefi":
@@ -261,11 +280,20 @@ struct LinuxHostDetails: Codable {
         return parts.isEmpty ? nil : parts.joined(separator: " · ")
     }
 
+    var selinuxDescription: String? {
+        switch selinuxMode {
+        case "Enforcing": String(localized: "Enforcing")
+        case "Permissive": String(localized: "Permissive")
+        case "Disabled": String(localized: "Disabled")
+        default: nil
+        }
+    }
+
     var secureBootDescription: String? {
         switch secureBoot {
         case "enabled": String(localized: "Enabled")
         case "disabled": String(localized: "Disabled")
-        default: nil
+        default: efi == "absent" ? HostInventory.none : nil
         }
     }
 
@@ -273,7 +301,11 @@ struct LinuxHostDetails: Codable {
         if !tpmVersions.isEmpty {
             return tpmVersions.map { $0 == "2" ? "TPM 2.0" : "TPM 1.x" }.joined(separator: " / ")
         }
-        return tpmStatus == "present" ? String(localized: "Detected") : nil
+        return switch tpmStatus {
+        case "present": String(localized: "Detected")
+        case "absent": HostInventory.none
+        default: nil
+        }
     }
 
     var virtualizationDescription: String? {
@@ -308,24 +340,33 @@ struct LinuxHostDetails: Codable {
 
     var gpuDescription: String? {
         let devices = gpuDevices ?? gpus?.map { GPUDevice(model: $0, memory: nil) }
-        return Self.groupedDescription(devices) { $0.description }
+        return Self.groupedDescription(devices) { $0.description } ?? absenceDescription(for: "gpu")
     }
 
     var gpuDriversDescription: String? {
-        guard let gpuDrivers, !gpuDrivers.isEmpty else { return nil }
+        guard let gpuDrivers, !gpuDrivers.isEmpty else { return absenceDescription(for: "gpuDrivers") }
         return gpuDrivers.map(\.description).joined(separator: "\n")
     }
 
-    var diskDescription: String? { Self.groupedDescription(disks) { $0.description } }
+    var diskDescription: String? {
+        Self.groupedDescription(disks) { $0.description } ?? absenceDescription(for: "disks")
+    }
+
+    private func absenceDescription(for item: String) -> String? {
+        absentHardware?.contains(item) == true ? HostInventory.none : nil
+    }
 
     var desktopEnvironmentDescription: String? {
-        guard case .named(let names) = desktopEnvironment else { return nil }
-        return names.joined(separator: " · ")
+        switch desktopEnvironment {
+        case .named(let names): names.joined(separator: " · ")
+        case .confirmedAbsent: HostInventory.none
+        default: nil
+        }
     }
 
     var containerPlatformsDescription: String? {
         if let containerPlatforms {
-            return containerPlatforms.isEmpty ? nil
+            return containerPlatforms.isEmpty ? (containerPlatformsAbsent == true ? HostInventory.none : nil)
                 : containerPlatforms.map(\.description).joined(separator: "\n")
         }
         guard let dockerEngine, dockerEngine != "none" else { return nil }
@@ -334,7 +375,7 @@ struct LinuxHostDetails: Codable {
 
     func swapDescription(used: UInt64?) -> String? {
         guard let swapTotal else { return nil }
-        guard swapTotal > 0 else { return String(localized: "host.inventory.none", defaultValue: "None") }
+        guard swapTotal > 0 else { return HostInventory.none }
         let capacity = Int64(clamping: swapTotal).formatted(.byteCount(style: .memory))
         guard let used, used <= swapTotal else { return capacity }
         let usage = Int64(clamping: used).formatted(.byteCount(style: .memory))

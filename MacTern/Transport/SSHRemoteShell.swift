@@ -102,7 +102,8 @@ struct SSHRemoteShell: Sendable {
         guard result.status != 0 else { return nil }
         let detail = String(decoding: result.stderr, as: UTF8.self).lowercased()
         if detail.contains("not in the sudoers") || detail.contains("not allowed to execute")
-            || detail.contains("not allowed to run sudo") || detail.contains("may not run sudo") {
+            || detail.contains("not allowed to run sudo") || detail.contains("may not run sudo")
+            || (detail.contains("sudo:") && detail.contains("i'm afraid i can't do that")) {
             return .sudoNotAuthorized
         }
         if detail.contains("must have a tty") || detail.contains("a terminal is required") {

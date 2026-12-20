@@ -44,6 +44,16 @@
         }
       }
     },
+    "%@\n\nRemoving a rule can affect new SSH connections. Review the rule before continuing." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@\n\n删除规则可能影响新的 SSH 连接。请确认这条规则后再继续。"
+          }
+        }
+      }
+    },
     "%@ · %@" : {
       "localizations" : {
         "zh-Hans" : {
@@ -110,6 +120,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "%@ · 正在刷新…"
+          }
+        }
+      }
+    },
+    "%@ · TTL %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$@ · TTL %2$@"
           }
         }
       }
@@ -287,6 +307,9 @@
           }
         }
       }
+    },
+    "%@ s" : {
+
     },
     "%@ total" : {
       "localizations" : {
@@ -749,6 +772,16 @@
         }
       }
     },
+    "⌘↩ to execute" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "按 ⌘↩ 执行"
+          }
+        }
+      }
+    },
     "1" : {
       "shouldTranslate" : false
     },
@@ -817,6 +850,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "192.168.1.42/24 或 2001:db8::42/64"
+          }
+        }
+      }
+    },
+    "443 or 8000-8010" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "443 或 8000-8010"
           }
         }
       }
@@ -994,6 +1037,16 @@
         }
       }
     },
+    "Action" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "操作"
+          }
+        }
+      }
+    },
     "Actions" : {
       "localizations" : {
         "zh-Hans" : {
@@ -1064,6 +1117,16 @@
         }
       }
     },
+    "Add Firewall Rule" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "添加防火墙规则"
+          }
+        }
+      }
+    },
     "Add Jump Host" : {
       "localizations" : {
         "zh-Hans" : {
@@ -1110,6 +1173,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "添加端口映射"
+          }
+        }
+      }
+    },
+    "Add Rule" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "添加规则"
           }
         }
       }
@@ -1220,6 +1293,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "管理员（sudo）密码"
+          }
+        }
+      }
+    },
+    "Administrator Access Required" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "需要管理员权限"
           }
         }
       }
@@ -1344,6 +1427,16 @@
         }
       }
     },
+    "Allow" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "允许"
+          }
+        }
+      }
+    },
     "Allow MacTern to access the local network in System Settings." : {
       "localizations" : {
         "zh-Hans" : {
@@ -1444,6 +1537,16 @@
         }
       }
     },
+    "Another firewall change is in progress for this connection." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "此连接正在应用另一项防火墙更改。"
+          }
+        }
+      }
+    },
     "Another MacTern operation is using the credential store. Try again." : {
       "localizations" : {
         "zh-Hans" : {
@@ -1454,12 +1557,32 @@
         }
       }
     },
+    "Answer received" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "已收到解析结果"
+          }
+        }
+      }
+    },
     "Antialiasing" : {
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "抗锯齿"
+          }
+        }
+      }
+    },
+    "Any IP or CIDR" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "不限，也可输入 IP 或 CIDR"
           }
         }
       }
@@ -1490,6 +1613,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "应用程序"
+          }
+        }
+      }
+    },
+    "Applies to the running ruleset. Save it on the host to keep it after a restart." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "规则会立即应用。若要在重启后保留，请在主机上保存规则集。"
           }
         }
       }
@@ -1805,6 +1938,16 @@
         }
       }
     },
+    "Average RTT" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "平均往返延迟"
+          }
+        }
+      }
+    },
     "Avg." : {
       "localizations" : {
         "zh-Hans" : {
@@ -1961,6 +2104,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "绑定范围"
+          }
+        }
+      }
+    },
+    "Bindings" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "绑定"
           }
         }
       }
@@ -2308,6 +2461,16 @@
     },
     "CDNBye" : {
       "shouldTranslate" : false
+    },
+    "Chain" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "链"
+          }
+        }
+      }
     },
     "Change Owner" : {
       "localizations" : {
@@ -2741,6 +2904,16 @@
         }
       }
     },
+    "Choose Service" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "选取服务"
+          }
+        }
+      }
+    },
     "Choose User" : {
       "localizations" : {
         "zh-Hans" : {
@@ -2921,22 +3094,22 @@
         }
       }
     },
-    "Clear Status Filter" : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "清除状态筛选"
-          }
-        }
-      }
-    },
     "Clear Selection" : {
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "清空选择"
+          }
+        }
+      }
+    },
+    "Clear Status Filter" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "清除状态筛选"
           }
         }
       }
@@ -3590,8 +3763,17 @@
         }
       }
     },
+    "Connection established" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "已建立连接"
+          }
+        }
+      }
+    },
     "Connection failed" : {
-      "extractionState" : "stale",
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
@@ -3617,6 +3799,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "连接"
+          }
+        }
+      }
+    },
+    "Connectivity Test Stopped" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "检测已停止"
           }
         }
       }
@@ -3997,6 +4189,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "复制路径"
+          }
+        }
+      }
+    },
+    "Copy Result" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "复制结果"
           }
         }
       }
@@ -4391,6 +4593,16 @@
         }
       }
     },
+    "Couldn’t Read Firewall" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "无法读取防火墙"
+          }
+        }
+      }
+    },
     "Couldn’t Read Local Ports" : {
       "localizations" : {
         "zh-Hans" : {
@@ -4607,6 +4819,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "创建时间"
+          }
+        }
+      }
+    },
+    "Creates the inet mactern input chain with an accept policy. nftables changes apply to the running ruleset." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "将创建默认策略为 accept 的 inet mactern input 链。更改将应用于运行中的规则集。"
           }
         }
       }
@@ -4851,6 +5073,16 @@
         }
       }
     },
+    "Default Zone" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "默认区域"
+          }
+        }
+      }
+    },
     "Defaults follow the selected OpenSSH configuration, including applicable settings in ~/.ssh/config. Selecting algorithms limits negotiation to those choices." : {
       "localizations" : {
         "zh-Hans" : {
@@ -5051,12 +5283,52 @@
         }
       }
     },
+    "Destination" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "目标"
+          }
+        }
+      }
+    },
     "Destination Folder" : {
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "目标文件夹"
+          }
+        }
+      }
+    },
+    "Destination Port" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "目标端口"
+          }
+        }
+      }
+    },
+    "Destination reached" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "已到达目标"
+          }
+        }
+      }
+    },
+    "Detach to New Window" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "分离到独立窗口"
           }
         }
       }
@@ -5097,16 +5369,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "检测协议"
-          }
-        }
-      }
-    },
-    "Detach to New Window" : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "分离到独立窗口"
           }
         }
       }
@@ -5341,12 +5603,65 @@
         }
       }
     },
+    "dmesg is unavailable on this host." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "此主机上的 dmesg 命令不可用。"
+          }
+        }
+      }
+    },
+    "DNS" : {
+
+    },
     "DNS Name" : {
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "DNS 名称"
+          }
+        }
+      }
+    },
+    "DNS query timed out" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "DNS 查询超时"
+          }
+        }
+      }
+    },
+    "DNS Resolver" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "DNS 解析器"
+          }
+        }
+      }
+    },
+    "DNS Response" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "DNS 响应"
+          }
+        }
+      }
+    },
+    "DNS Server" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "DNS 服务器"
           }
         }
       }
@@ -5397,16 +5712,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Docker Compose 转换"
-          }
-        }
-      }
-    },
-    "dmesg is unavailable on this host." : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "此主机上的 dmesg 命令不可用。"
           }
         }
       }
@@ -5548,6 +5853,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "驱动"
+          }
+        }
+      }
+    },
+    "Drop" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "丢弃"
           }
         }
       }
@@ -5703,6 +6018,16 @@
         }
       }
     },
+    "Empty Ruleset" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "规则集为空"
+          }
+        }
+      }
+    },
     "Enable" : {
       "localizations" : {
         "zh-Hans" : {
@@ -5789,6 +6114,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "端点无关"
+          }
+        }
+      }
+    },
+    "Enforcing" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "强制模式"
           }
         }
       }
@@ -5890,6 +6225,26 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "输入主机和端口范围，查找开放的 TCP 端口并查看对应的常见服务。"
+          }
+        }
+      }
+    },
+    "Enter a host name for this DNS record type." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "查询此 DNS 记录类型时请输入主机名。"
+          }
+        }
+      }
+    },
+    "Enter a host name or IP address to start a test." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "输入主机名或 IP 地址以开始测试。"
           }
         }
       }
@@ -6014,6 +6369,16 @@
         }
       }
     },
+    "Enter a port or an ascending range between 1 and 65535." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "请输入 1 到 65535 之间的端口或递增的端口范围。"
+          }
+        }
+      }
+    },
     "Enter a positive number for the CPU limit." : {
       "localizations" : {
         "zh-Hans" : {
@@ -6125,12 +6490,32 @@
         }
       }
     },
+    "Enter a valid DNS server name or IP address." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "请输入有效的 DNS 服务器主机名或 IP 地址。"
+          }
+        }
+      }
+    },
     "Enter a valid file name." : {
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "请输入有效的文件名称。"
+          }
+        }
+      }
+    },
+    "Enter a valid host name or IP address." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "请输入有效的主机名或 IP 地址。"
           }
         }
       }
@@ -6221,6 +6606,26 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "请填写卷名称或主机绝对路径，以及容器绝对路径。挂载字段不能包含逗号或双引号。"
+          }
+        }
+      }
+    },
+    "Enter an IP address for a PTR lookup." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "查询 PTR 记录时请输入 IP 地址。"
+          }
+        }
+      }
+    },
+    "Enter an IPv4 or IPv6 address or CIDR range." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "请输入 IPv4 或 IPv6 地址，或 CIDR 网段。"
           }
         }
       }
@@ -6996,6 +7401,36 @@
         }
       }
     },
+    "Firewall" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "防火墙"
+          }
+        }
+      }
+    },
+    "Firewall Backend" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "防火墙后端"
+          }
+        }
+      }
+    },
+    "firewalld Is Inactive" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "firewalld 未运行"
+          }
+        }
+      }
+    },
     "Firmware and Security" : {
       "localizations" : {
         "zh-Hans" : {
@@ -7262,6 +7697,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "全锥形（NAT1）"
+          }
+        }
+      }
+    },
+    "Full Disk Access" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "完全磁盘访问权限"
           }
         }
       }
@@ -7580,6 +8025,19 @@
         }
       }
     },
+    "Hook" : {
+
+    },
+    "Hop" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "跳数"
+          }
+        }
+      }
+    },
     "Hop %lld" : {
       "localizations" : {
         "zh-Hans" : {
@@ -7647,6 +8105,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "主机名"
+          }
+        }
+      }
+    },
+    "Host name or IP address" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "主机名或 IP 地址"
           }
         }
       }
@@ -7948,6 +8416,16 @@
         }
       }
     },
+    "In System Settings → Privacy & Security → Full Disk Access, enable MacTern. If it isn’t listed, click + to add it. Reopen MacTern if macOS asks." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "在「系统设置 → 隐私与安全 → 完全磁盘访问权限」中为 MacTern 开启权限。如果列表中没有 MacTern，请点按「+」添加。如 macOS 提示，请重新打开 MacTern。"
+          }
+        }
+      }
+    },
     "In Use" : {
       "localizations" : {
         "zh-Hans" : {
@@ -7964,6 +8442,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "未运行"
+          }
+        }
+      }
+    },
+    "Inbound" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "入站"
           }
         }
       }
@@ -8008,6 +8496,16 @@
         }
       }
     },
+    "Insert at beginning" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "插入到开头"
+          }
+        }
+      }
+    },
     "Inspect Configuration" : {
       "localizations" : {
         "zh-Hans" : {
@@ -8034,6 +8532,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "正在查看 %@ 的采样"
+          }
+        }
+      }
+    },
+    "Install firewalld, UFW, or nftables on the Linux host, then refresh." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "在 Linux 主机上安装 firewalld、UFW 或 nftables 后刷新。"
           }
         }
       }
@@ -8088,6 +8596,16 @@
         }
       }
     },
+    "Interfaces" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "网络接口"
+          }
+        }
+      }
+    },
     "Internal" : {
       "localizations" : {
         "zh-Hans" : {
@@ -8104,6 +8622,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "内部隔离网络"
+          }
+        }
+      }
+    },
+    "Interval" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "发包间隔"
           }
         }
       }
@@ -8264,6 +8792,16 @@
         }
       }
     },
+    "IPv6 address supplied directly" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "已直接提供 IPv6 地址"
+          }
+        }
+      }
+    },
     "IPv6 Addresses" : {
       "localizations" : {
         "zh-Hans" : {
@@ -8300,6 +8838,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "IPv6 组播 · 末 32 位为 %@"
+          }
+        }
+      }
+    },
+    "IPv6 Route" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "IPv6 路由"
           }
         }
       }
@@ -8526,6 +9074,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "保留两者"
+          }
+        }
+      }
+    },
+    "Keep Running in the Dock" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "在 Dock 中继续运行"
           }
         }
       }
@@ -8791,22 +9349,22 @@
         }
       }
     },
-    "Left Terminal" : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "左侧终端"
-          }
-        }
-      }
-    },
     "Left" : {
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "左侧"
+          }
+        }
+      }
+    },
+    "Left Terminal" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "左侧终端"
           }
         }
       }
@@ -9094,6 +9652,16 @@
         }
       }
     },
+    "Loading Boot History…" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "正在读取启动历史…"
+          }
+        }
+      }
+    },
     "Loading Container Engine…" : {
       "localizations" : {
         "zh-Hans" : {
@@ -9120,16 +9688,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "正在载入 IEEE 登记库"
-          }
-        }
-      }
-    },
-    "Loading Boot History…" : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "正在读取启动历史…"
           }
         }
       }
@@ -9295,6 +9853,16 @@
         }
       }
     },
+    "Log Type" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "日志类型"
+          }
+        }
+      }
+    },
     "Logical Core Usage" : {
       "localizations" : {
         "zh-Hans" : {
@@ -9332,16 +9900,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "登录密码"
-          }
-        }
-      }
-    },
-    "Log Type" : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "日志类型"
           }
         }
       }
@@ -9750,6 +10308,46 @@
         }
       }
     },
+    "Maximum Hops" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "最大跳数"
+          }
+        }
+      }
+    },
+    "Maximum hops must be between 1 and 64." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "最大跳数须在 1 到 64 之间。"
+          }
+        }
+      }
+    },
+    "Maximum hops reached" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "已达到最大跳数"
+          }
+        }
+      }
+    },
+    "Maximum RTT" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "最大往返延迟"
+          }
+        }
+      }
+    },
     "Mbps per stream" : {
       "localizations" : {
         "zh-Hans" : {
@@ -9972,6 +10570,16 @@
         }
       }
     },
+    "Minimum RTT" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "最小往返延迟"
+          }
+        }
+      }
+    },
     "Mismatch" : {
       "localizations" : {
         "zh-Hans" : {
@@ -10177,6 +10785,26 @@
         }
       }
     },
+    "Move Back to Host View" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "移回主机终端"
+          }
+        }
+      }
+    },
+    "Move Back to Workbench" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "移回工作台"
+          }
+        }
+      }
+    },
     "Move Credentials" : {
       "localizations" : {
         "zh-Hans" : {
@@ -10213,26 +10841,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "移动远端项目"
-          }
-        }
-      }
-    },
-    "Move Back to Host View" : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "移回主机终端"
-          }
-        }
-      }
-    },
-    "Move Back to Workbench" : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "移回工作台"
           }
         }
       }
@@ -10388,6 +10996,26 @@
         }
       }
     },
+    "Native Firewall Output" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "防火墙命令原始输出"
+          }
+        }
+      }
+    },
+    "Native Output" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "原始输出"
+          }
+        }
+      }
+    },
     "Needs Attention" : {
       "localizations" : {
         "zh-Hans" : {
@@ -10484,6 +11112,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "网络带宽测速工具"
+          }
+        }
+      }
+    },
+    "Network Connectivity Test" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "网络连通性测试"
           }
         }
       }
@@ -10783,6 +11421,16 @@
         }
       }
     },
+    "No Chains" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "没有链"
+          }
+        }
+      }
+    },
     "No Configuration Items" : {
       "localizations" : {
         "zh-Hans" : {
@@ -10820,6 +11468,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "无严重警告"
+          }
+        }
+      }
+    },
+    "No DNS response" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "未收到 DNS 响应"
           }
         }
       }
@@ -10884,6 +11542,16 @@
         }
       }
     },
+    "No ICMPv6 reply" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "未收到 ICMPv6 回复"
+          }
+        }
+      }
+    },
     "No Images" : {
       "localizations" : {
         "zh-Hans" : {
@@ -10934,16 +11602,6 @@
         }
       }
     },
-    "No Listening or Bound Ports" : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "没有监听或已绑定的端口"
-          }
-        }
-      }
-    },
     "No kernel logs were retained for this boot." : {
       "localizations" : {
         "zh-Hans" : {
@@ -10954,12 +11612,32 @@
         }
       }
     },
+    "No Listening or Bound Ports" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "没有监听或已绑定的端口"
+          }
+        }
+      }
+    },
     "No Logs" : {
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "暂无日志"
+          }
+        }
+      }
+    },
+    "No matching address or name" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "无匹配的地址或名称"
           }
         }
       }
@@ -10990,6 +11668,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "没有匹配的进程"
+          }
+        }
+      }
+    },
+    "No Matching Rules" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "没有匹配的规则"
           }
         }
       }
@@ -11064,12 +11752,32 @@
         }
       }
     },
+    "No previous boots are available." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "远端没有可读取的历史启动记录。"
+          }
+        }
+      }
+    },
     "No registered vendor was found for this MAC address." : {
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "未找到此 MAC 地址对应的注册厂商。"
+          }
+        }
+      }
+    },
+    "No Reply" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "无响应"
           }
         }
       }
@@ -11084,22 +11792,22 @@
         }
       }
     },
-    "No previous boots are available." : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "远端没有可读取的历史启动记录。"
-          }
-        }
-      }
-    },
     "No Results" : {
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "无结果"
+          }
+        }
+      }
+    },
+    "No Rules" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "没有规则"
           }
         }
       }
@@ -11130,6 +11838,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "设备未返回 SNMP 名称。"
+          }
+        }
+      }
+    },
+    "No Supported Firewall Tools" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "未检测到支持的防火墙工具"
           }
         }
       }
@@ -11194,6 +11912,16 @@
         }
       }
     },
+    "No usable IPv6 route" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "没有可用的 IPv6 路由"
+          }
+        }
+      }
+    },
     "No User Units" : {
       "localizations" : {
         "zh-Hans" : {
@@ -11230,6 +11958,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "没有可见进程"
+          }
+        }
+      }
+    },
+    "NOERROR · No records of this type" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "NOERROR · 无此类型的记录"
           }
         }
       }
@@ -11783,6 +12521,16 @@
         }
       }
     },
+    "Outbound" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "出站"
+          }
+        }
+      }
+    },
     "Overview" : {
       "localizations" : {
         "zh-Hans" : {
@@ -11809,6 +12557,86 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "输入方式"
+          }
+        }
+      }
+    },
+    "Packet" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "探测包"
+          }
+        }
+      }
+    },
+    "Packet Count" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "发包次数"
+          }
+        }
+      }
+    },
+    "Packet count must be between 1 and 100." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "发包次数须在 1 到 100 之间。"
+          }
+        }
+      }
+    },
+    "Packet Loss" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "丢包率"
+          }
+        }
+      }
+    },
+    "Packet Without Reply" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "探测包未收到回复"
+          }
+        }
+      }
+    },
+    "Packets Received" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "已收到"
+          }
+        }
+      }
+    },
+    "Packets Sent" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "已发送"
+          }
+        }
+      }
+    },
+    "Packets without a reply are marked on the baseline." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "未收到回复的探测包标记在基线上。"
           }
         }
       }
@@ -11869,6 +12697,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "已暂停调度"
+          }
+        }
+      }
+    },
+    "Passed" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "通过"
           }
         }
       }
@@ -12104,6 +12942,26 @@
         }
       }
     },
+    "Permanent" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "永久"
+          }
+        }
+      }
+    },
+    "Permanent rules take effect after firewalld reloads." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "永久规则将在 firewalld 重新加载后生效。"
+          }
+        }
+      }
+    },
     "Permanently delete “%@” and any contents from the remote host?" : {
       "localizations" : {
         "zh-Hans" : {
@@ -12140,6 +12998,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "权限"
+          }
+        }
+      }
+    },
+    "Permissive" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "宽容模式"
           }
         }
       }
@@ -12204,6 +13072,19 @@
         }
       }
     },
+    "Ping" : {
+
+    },
+    "Ping did not return a packet summary." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ping 未返回发包统计。"
+          }
+        }
+      }
+    },
     "Ping Response" : {
       "localizations" : {
         "zh-Hans" : {
@@ -12223,6 +13104,9 @@
           }
         }
       }
+    },
+    "Policy" : {
+
     },
     "Port" : {
       "localizations" : {
@@ -12697,6 +13581,26 @@
         }
       }
     },
+    "Query Time" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "查询耗时"
+          }
+        }
+      }
+    },
+    "Quit MacTern" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "退出 MacTern"
+          }
+        }
+      }
+    },
     "Quit Process" : {
       "localizations" : {
         "zh-Hans" : {
@@ -12723,6 +13627,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "原始 JSON"
+          }
+        }
+      }
+    },
+    "Raw Output" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "原始输出"
           }
         }
       }
@@ -12815,6 +13729,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "只读根文件系统"
+          }
+        }
+      }
+    },
+    "Reading firewall…" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "正在读取防火墙…"
           }
         }
       }
@@ -12939,6 +13863,16 @@
         }
       }
     },
+    "Ready to Test" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "准备测试"
+          }
+        }
+      }
+    },
     "Reallocated Sectors (05)" : {
       "localizations" : {
         "zh-Hans" : {
@@ -13032,6 +13966,16 @@
         }
       }
     },
+    "Record Type" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "记录类型"
+          }
+        }
+      }
+    },
     "Recursive" : {
       "localizations" : {
         "zh-Hans" : {
@@ -13078,6 +14022,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "刷新"
+          }
+        }
+      }
+    },
+    "Refresh Firewall" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "刷新防火墙"
           }
         }
       }
@@ -13172,6 +14126,16 @@
         }
       }
     },
+    "Reject" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "拒绝"
+          }
+        }
+      }
+    },
     "Reload as Administrator" : {
       "localizations" : {
         "zh-Hans" : {
@@ -13202,22 +14166,22 @@
         }
       }
     },
-    "Remote Folder" : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "远程目录"
-          }
-        }
-      }
-    },
     "Remote folder" : {
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "远程文件夹"
+          }
+        }
+      }
+    },
+    "Remote Folder" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "远程目录"
           }
         }
       }
@@ -13238,6 +14202,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "删除"
+          }
+        }
+      }
+    },
+    "Remove %@" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "移除规则 %@"
           }
         }
       }
@@ -13322,6 +14296,16 @@
         }
       }
     },
+    "Remove Firewall Rule?" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "移除防火墙规则？"
+          }
+        }
+      }
+    },
     "Remove from Workbench" : {
       "localizations" : {
         "zh-Hans" : {
@@ -13398,6 +14382,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "移除该行"
+          }
+        }
+      }
+    },
+    "Remove Rule" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "移除规则"
           }
         }
       }
@@ -13552,12 +14546,35 @@
         }
       }
     },
+    "Reply received" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "已收到回复"
+          }
+        }
+      }
+    },
+    "Reply Series" : {
+
+    },
     "Report Terminal Type" : {
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "报告终端类型"
+          }
+        }
+      }
+    },
+    "Request Full Disk Access" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "申请完全磁盘访问权限"
           }
         }
       }
@@ -13618,6 +14635,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "请按服务器提示在终端中输入密码或验证码。"
+          }
+        }
+      }
+    },
+    "Responder" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "应答地址"
           }
         }
       }
@@ -13812,12 +14839,12 @@
         }
       }
     },
-    "Right Terminal" : {
+    "Rich Rule" : {
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "右侧终端"
+            "value" : "富规则"
           }
         }
       }
@@ -13828,6 +14855,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "右侧"
+          }
+        }
+      }
+    },
+    "Right Terminal" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "右侧终端"
           }
         }
       }
@@ -13844,6 +14881,56 @@
     },
     "RSS" : {
       "shouldTranslate" : false
+    },
+    "RTT" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "往返延迟"
+          }
+        }
+      }
+    },
+    "RTT (ms)" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "往返延迟（毫秒）"
+          }
+        }
+      }
+    },
+    "Rule" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "规则"
+          }
+        }
+      }
+    },
+    "Rule Type" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "规则类型"
+          }
+        }
+      }
+    },
+    "Ruleset Loaded" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "已加载规则集"
+          }
+        }
+      }
     },
     "Run" : {
       "localizations" : {
@@ -13931,6 +15018,26 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "运行中"
+          }
+        }
+      }
+    },
+    "Runtime" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "运行时"
+          }
+        }
+      }
+    },
+    "Runtime rules take effect immediately and are lost when firewalld reloads." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "运行时规则立即生效，firewalld 重新加载时会丢失。"
           }
         }
       }
@@ -14245,6 +15352,16 @@
         }
       }
     },
+    "Search firewall rules" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "搜索防火墙规则"
+          }
+        }
+      }
+    },
     "Search messages" : {
       "localizations" : {
         "zh-Hans" : {
@@ -14425,16 +15542,6 @@
         }
       }
     },
-    "Selected: %lld" : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "已选 %lld 项"
-          }
-        }
-      }
-    },
     "Selected in Preference Order" : {
       "localizations" : {
         "zh-Hans" : {
@@ -14451,6 +15558,26 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "已选运行中的终端：%lld 个"
+          }
+        }
+      }
+    },
+    "Selected: %lld" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "已选 %lld 项"
+          }
+        }
+      }
+    },
+    "SELinux Status" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "SELinux 状态"
           }
         }
       }
@@ -14646,12 +15773,32 @@
         }
       }
     },
+    "Service" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "服务"
+          }
+        }
+      }
+    },
     "Service Journal" : {
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "服务日志"
+          }
+        }
+      }
+    },
+    "Service name" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "服务名称"
           }
         }
       }
@@ -15042,6 +16189,16 @@
         }
       }
     },
+    "Skipped" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "已跳过"
+          }
+        }
+      }
+    },
     "SLAP describes the address bits when the network uses the Structured Local Address Plan." : {
       "localizations" : {
         "zh-Hans" : {
@@ -15162,12 +16319,42 @@
         }
       }
     },
+    "Some local terminal commands need this permission to access files protected by macOS." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "部分本地终端命令需要此权限才能访问受 macOS 保护的文件。"
+          }
+        }
+      }
+    },
     "Some temporary or migrated Keychain items could not be removed. Retry cleanup in Settings → Security." : {
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "部分临时或已迁移的钥匙串条目无法删除。请在「设置 → 安全」中重试清理。"
+          }
+        }
+      }
+    },
+    "Source" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "来源"
+          }
+        }
+      }
+    },
+    "Sources" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "来源地址"
           }
         }
       }
@@ -15209,6 +16396,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "指定地址"
+          }
+        }
+      }
+    },
+    "Specify DNS Server" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "指定 DNS 服务器"
           }
         }
       }
@@ -15292,6 +16489,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "SSH 握手"
+          }
+        }
+      }
+    },
+    "SSH port %@" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "SSH 端口 %@"
           }
         }
       }
@@ -15586,6 +16793,16 @@
         }
       }
     },
+    "Stop Using sudo" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "停止使用 sudo"
+          }
+        }
+      }
+    },
     "Stopped" : {
       "localizations" : {
         "zh-Hans" : {
@@ -15810,22 +17027,22 @@
         }
       }
     },
-    "Swap Positions" : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "交换位置"
-          }
-        }
-      }
-    },
     "Swap" : {
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Swap"
+          }
+        }
+      }
+    },
+    "Swap Positions" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "交换位置"
           }
         }
       }
@@ -15980,6 +17197,26 @@
         }
       }
     },
+    "System Resolver" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "系统解析器"
+          }
+        }
+      }
+    },
+    "System resolver error: %@" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "系统解析器错误：%@"
+          }
+        }
+      }
+    },
     "systemctl is unavailable on this host." : {
       "localizations" : {
         "zh-Hans" : {
@@ -16010,6 +17247,16 @@
         }
       }
     },
+    "Target" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "目标"
+          }
+        }
+      }
+    },
     "Target %@" : {
       "localizations" : {
         "zh-Hans" : {
@@ -16026,6 +17273,26 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "每条流的目标速率（Mbps）"
+          }
+        }
+      }
+    },
+    "TCP Port" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "TCP 端口"
+          }
+        }
+      }
+    },
+    "TCP port must be between 1 and 65535." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "TCP 端口须在 1 到 65535 之间。"
           }
         }
       }
@@ -16079,6 +17346,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "临时"
+          }
+        }
+      }
+    },
+    "Temporary system resolver failure" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "系统解析器暂时不可用"
           }
         }
       }
@@ -16183,6 +17460,26 @@
         }
       }
     },
+    "Test" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "测试"
+          }
+        }
+      }
+    },
+    "Test a TCP Port" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "测试 TCP 端口"
+          }
+        }
+      }
+    },
     "Test IPv4 UDP mapping and filtering with a STUN server." : {
       "localizations" : {
         "zh-Hans" : {
@@ -16209,6 +17506,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "测速已停止"
+          }
+        }
+      }
+    },
+    "Testing Connectivity" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "正在测试连通性"
           }
         }
       }
@@ -16454,6 +17761,26 @@
         }
       }
     },
+    "The firewall rules changed on the host. Review the refreshed rules and try again." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "主机上的防火墙规则已更改。请查看刷新后的规则后重试。"
+          }
+        }
+      }
+    },
+    "The firewall tool returned an incomplete or unrecognized response." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "防火墙工具返回了不完整或无法识别的响应。"
+          }
+        }
+      }
+    },
     "The host average requires a utilization reading from every detected GPU." : {
       "localizations" : {
         "zh-Hans" : {
@@ -16554,6 +17881,16 @@
         }
       }
     },
+    "The journal response is too large to display." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "日志响应过大，无法显示。"
+          }
+        }
+      }
+    },
     "The kernel log is empty." : {
       "localizations" : {
         "zh-Hans" : {
@@ -16564,12 +17901,12 @@
         }
       }
     },
-    "The journal response is too large to display." : {
+    "The kernel log is too large to display." : {
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "日志响应过大，无法显示。"
+            "value" : "内核日志过大，无法显示。"
           }
         }
       }
@@ -16654,12 +17991,12 @@
         }
       }
     },
-    "The kernel log is too large to display." : {
+    "The remote firewall ruleset is too large to display." : {
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "内核日志过大，无法显示。"
+            "value" : "远程防火墙规则集过大，无法显示。"
           }
         }
       }
@@ -17005,6 +18342,16 @@
         }
       }
     },
+    "The source address family does not match the selected chain." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "来源地址的协议族与所选链不匹配。"
+          }
+        }
+      }
+    },
     "The SSH connection could not be restored. Try again or save to your Mac." : {
       "localizations" : {
         "zh-Hans" : {
@@ -17041,6 +18388,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "SSH 验证响应的 UTF-8 长度须小于 1,023 字节，且不能包含换行符或空字符。"
+          }
+        }
+      }
+    },
+    "The SSH server port could not be determined. Reconnect before adding a TCP blocking rule." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "无法确定 SSH 服务端口。请重新连接后再添加 TCP 拦截规则。"
           }
         }
       }
@@ -17131,6 +18488,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "systemd 返回的单元列表不完整。"
+          }
+        }
+      }
+    },
+    "The target address does not match the selected IP protocol." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "目标地址与所选 IP 协议不匹配。"
           }
         }
       }
@@ -17405,6 +18772,16 @@
         }
       }
     },
+    "This rule would block the TCP port used by this SSH connection." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "此规则会拦截当前 SSH 连接使用的 TCP 端口。"
+          }
+        }
+      }
+    },
     "This setting applies to saved SSH login and remote administrator passwords." : {
       "localizations" : {
         "zh-Hans" : {
@@ -17633,6 +19010,26 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "TPM"
+          }
+        }
+      }
+    },
+    "Trace ended before reaching the destination" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "追踪已结束，未到达目标"
+          }
+        }
+      }
+    },
+    "Traceroute" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "路由追踪"
           }
         }
       }
@@ -17892,6 +19289,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "UEFI 固件"
+          }
+        }
+      }
+    },
+    "UFW saves this rule and applies it immediately when active." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "UFW 会保存此规则，并在启用时立即应用。"
           }
         }
       }
@@ -18380,16 +19787,6 @@
         }
       }
     },
-    "Upload Folder as TAR…" : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "打包为 TAR 上传…"
-          }
-        }
-      }
-    },
     "Upload Files" : {
       "localizations" : {
         "zh-Hans" : {
@@ -18410,22 +19807,22 @@
         }
       }
     },
+    "Upload Folder as TAR…" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "打包为 TAR 上传…"
+          }
+        }
+      }
+    },
     "Upload Folder as TAR.GZ…" : {
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "压缩为 TAR.GZ 上传…"
-          }
-        }
-      }
-    },
-    "Uploads queued: %lld" : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "已加入上传队列：%lld 项"
           }
         }
       }
@@ -18447,6 +19844,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "正在上传 %@…"
+          }
+        }
+      }
+    },
+    "Uploads queued: %lld" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "已加入上传队列：%lld 项"
           }
         }
       }
@@ -18541,6 +19948,16 @@
         }
       }
     },
+    "Use “.” for each host’s default login directory." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "使用「.」表示各主机的默认登录目录。"
+          }
+        }
+      }
+    },
     "Use All NVIDIA GPUs" : {
       "localizations" : {
         "zh-Hans" : {
@@ -18587,6 +20004,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "使用示例"
+          }
+        }
+      }
+    },
+    "Use firewalld or UFW to edit rules while either firewall manager is active." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "firewalld 或 UFW 运行时，请通过相应后端修改规则。"
           }
         }
       }
@@ -18641,6 +20068,36 @@
         }
       }
     },
+    "Use sudo" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "使用 sudo"
+          }
+        }
+      }
+    },
+    "Use sudo to change firewall rules." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "使用 sudo 修改防火墙规则。"
+          }
+        }
+      }
+    },
+    "Use sudo to read and manage this firewall." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "使用 sudo 读取和管理此防火墙。"
+          }
+        }
+      }
+    },
     "Use Touch ID to Unlock the Vault" : {
       "localizations" : {
         "zh-Hans" : {
@@ -18678,16 +20135,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "已用 · 共 %@"
-          }
-        }
-      }
-    },
-    "Use “.” for each host’s default login directory." : {
-      "localizations" : {
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "使用「.」表示各主机的默认登录目录。"
           }
         }
       }
@@ -18881,6 +20328,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "竖线"
+          }
+        }
+      }
+    },
+    "View and manage firewall rules" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "查看和管理防火墙规则"
           }
         }
       }
@@ -19158,6 +20615,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "运行可执行文件时，程序以文件属主的身份运行。"
+          }
+        }
+      }
+    },
+    "When Closing the Main Window" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "关闭主窗口时"
           }
         }
       }
@@ -19452,12 +20919,12 @@
         }
       }
     },
-    "⌘↩ to execute" : {
+    "Zone" : {
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "按 ⌘↩ 执行"
+            "value" : "区域"
           }
         }
       }

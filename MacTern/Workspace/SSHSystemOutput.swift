@@ -119,7 +119,7 @@ struct SSHSystemOutput: View {
                     Get-Process -ErrorAction Stop | Sort-Object Id |
                         Format-Table Id, ProcessName, CPU, WorkingSet64, Handles -AutoSize | Out-String -Width 180
                     """#
-            case .containers:
+            case .containers, .firewall:
                 return ""
             }
             let output = try await ssh.runOutput(SSHPlatform.powerShell("$ErrorActionPreference = 'Stop'\n" + script),

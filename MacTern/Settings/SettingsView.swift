@@ -229,6 +229,15 @@ struct SettingsView: View {
         }
 
         Section {
+            Picker("When Closing the Main Window", selection: $preferences.mainWindowCloseBehavior) {
+                ForEach(MainWindowCloseBehavior.allCases) { behavior in
+                    Text(behavior.title).tag(behavior)
+                }
+            }
+            .pickerStyle(.menu)
+        }
+
+        Section {
             Picker("Prevent System Sleep", selection: $preferences.preventSystemSleep) {
                 ForEach(TerminalSleepPrevention.Mode.allCases) { mode in
                     Text(mode.title).tag(mode)

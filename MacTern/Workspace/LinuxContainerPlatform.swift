@@ -42,6 +42,14 @@ struct LinuxContainerPlatform: Codable {
     static let remoteProbe = #"""
     (
         PATH=$PATH:/usr/local/bin
+        platforms_complete=1
+        set -f
+        original_ifs=$IFS
+        IFS=:
+        for search_directory in $PATH; do
+            can_check_directory "$search_directory" || platforms_complete=0
+        done
+        IFS=$original_ifs
 
         # Version probes run concurrently so slow tools share the same SSH time budget.
         platform_version() {
@@ -59,6 +67,8 @@ struct LinuxContainerPlatform: Codable {
         daemon=$(command -v dockerd 2>/dev/null)
         if [ -z "$daemon" ]; then
             for candidate in "$HOME/bin/dockerd" /snap/docker/current/bin/dockerd /var/lib/snapd/snap/docker/current/bin/dockerd; do
+                can_check_directory "${candidate%/*}" || platforms_complete=0
+                if [ -e "$candidate" ] && [ ! -x "$candidate" ]; then platforms_complete=0; fi
                 [ -x "$candidate" ] || continue
                 daemon=$candidate
                 break
@@ -91,6 +101,8 @@ struct LinuxContainerPlatform: Codable {
 
         # MicroK8s ships Kubernetes inside its snap.
         for metadata in /snap/microk8s/current/meta/snap.yaml /var/lib/snapd/snap/microk8s/current/meta/snap.yaml; do
+            can_check_directory "${metadata%/*}" || platforms_complete=0
+            if [ -e "$metadata" ] && [ ! -r "$metadata" ]; then platforms_complete=0; fi
             [ -r "$metadata" ] || continue
             version=$(awk '/^version:/ { print $2; exit }' "$metadata" 2>/dev/null)
             printf 'containerPlatform=microk8s\t%s\n' "$version"
@@ -98,7 +110,11 @@ struct LinuxContainerPlatform: Codable {
         done
 
         wait
-        printf 'containerPlatformScan=1\n'
+        if [ "$platforms_complete" -eq 1 ]; then
+            printf 'containerPlatformScan=complete\n'
+        else
+            printf 'containerPlatformScan=1\n'
+        fi
     )
     """#
 }

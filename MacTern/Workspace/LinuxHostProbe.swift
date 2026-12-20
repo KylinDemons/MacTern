@@ -7,6 +7,24 @@ extension LinuxHostDetails {
         [ -r "$1" ] && head -n 1 "$1" 2>/dev/null
     }
 
+    can_list() {
+        [ -d "$1" ] && [ -r "$1" ] && [ -x "$1" ]
+    }
+
+    # A missing directory counts as checked only when its ancestor is visible.
+    can_check_directory() (
+        case "$1" in
+            /*) directory=$1 ;;
+            *) directory=$PWD/${1:-.} ;;
+        esac
+        while [ ! -e "$directory" ] && [ ! -L "$directory" ]; do
+            [ "$directory" != / ] || return 1
+            directory=${directory%/*}
+            directory=${directory:-/}
+        done
+        can_list "$directory"
+    )
+
     (
         \#(LinuxGraphicsAPIs.remoteProbe)
     ) &
@@ -17,6 +35,29 @@ extension LinuxHostDetails {
     resources_inventory=$!
 
     printf 'linuxRelease=%s\n' "$release_version"
+
+    # The kernel state is available on some hosts without SELinux userspace tools.
+    case "$(read_value /sys/fs/selinux/enforce)" in
+        1) selinux_mode=Enforcing ;;
+        0) selinux_mode=Permissive ;;
+        *)
+            selinux_mode=$(getenforce 2>/dev/null) || selinux_mode=
+            case "$selinux_mode" in
+                Enforcing|Permissive|Disabled) ;;
+                *)
+                    active_lsms=$(read_value /sys/kernel/security/lsm)
+                    case ",$active_lsms," in
+                        ,,|*,selinux,*) selinux_mode= ;;
+                        *) selinux_mode=Disabled ;;
+                    esac
+                    ;;
+            esac
+            ;;
+    esac
+    if [ -n "$selinux_mode" ]; then
+        printf 'selinuxMode=%s\n' "$selinux_mode"
+    fi
+
     awk '
         /^MemTotal:/  && $2 ~ /^[0-9]+$/ { printf "memory=%.0f\n", $2 * 1024 }
         /^SwapTotal:/ && $2 ~ /^[0-9]+$/ { total = $2; have_total = 1 }
@@ -29,12 +70,19 @@ extension LinuxHostDetails {
 
     printf 'desktopScan=1\n'
     if command -v loginctl >/dev/null 2>&1 && command -v timeout >/dev/null 2>&1; then
-        sessions=$(timeout -k 1 2 loginctl list-sessions --no-legend --no-pager 2>/dev/null |
-            awk '$1 ~ /^[[:alnum:]][[:alnum:]_-]*$/ { print $1 }')
-        if [ -n "$sessions" ]; then
-            # Pass the validated session IDs as separate arguments.
-            timeout -k 1 2 loginctl show-session --all -p Type -p Class -p Desktop -- $sessions 2>/dev/null |
-                awk '
+        (
+            session_list=$(timeout -k 1 2 loginctl list-sessions --no-legend --no-pager 2>/dev/null) || exit 0
+            sessions=$(printf '%s\n' "$session_list" | awk '
+                NF {
+                    if ($1 !~ /^[[:alnum:]][[:alnum:]_-]*$/) exit 1
+                    print $1
+                }
+            ') || exit 0
+            set -- $sessions
+            if [ "$#" -eq 0 ]; then
+                printf 'desktopSessionScan=complete\n'
+            elif session_details=$(timeout -k 1 2 loginctl show-session --all -p Type -p Class -p Desktop -- "$@" 2>/dev/null); then
+                printf '%s\n' "$session_details" | awk -v expected="$#" '
                     BEGIN { RS = ""; FS = "\n" }
                     {
                         desktop = kind = class = ""
@@ -43,32 +91,43 @@ extension LinuxHostDetails {
                             if ($i ~ /^Type=/) kind = substr($i, 6)
                             if ($i ~ /^Class=/) class = substr($i, 7)
                         }
+                        if (kind != "") checked++
                         if (kind ~ /^(wayland|x11|mir)$/ && (class == "" || class ~ /^user($|-)/)) {
                             print "graphicalSession=1"
                             if (desktop != "") print "activeDesktop=" desktop
                         }
                     }
+                    END { if (checked == expected) print "desktopSessionScan=complete" }
                 '
-        fi
+            fi
+        )
     fi
-    for session in /usr/share/xsessions/*.desktop /usr/share/wayland-sessions/*.desktop \
-                   /usr/local/share/xsessions/*.desktop /usr/local/share/wayland-sessions/*.desktop; do
-        [ -r "$session" ] || continue
-        session_id=${session##*/}
-        awk -v id="${session_id%.desktop}" '
-            { sub(/\r$/, "") }
-            /^\[/ {
-                entry = ($0 == "[Desktop Entry]")
-                if (entry) seen = 1
-            }
-            entry && /^Name=/ { name = substr($0, 6) }
-            entry && /^DesktopNames=/ { names = substr($0, 14) }
-            entry && /^Hidden=true$/ { hidden = 1 }
-            END {
-                if (seen && !hidden) printf "desktopEntry=%s\t%s\t%s\n", id, names, name
-            }
-        ' "$session" 2>/dev/null
+    desktop_entries_complete=1
+    for directory in /usr/share/xsessions /usr/share/wayland-sessions \
+                     /usr/local/share/xsessions /usr/local/share/wayland-sessions; do
+        if ! can_check_directory "$directory"; then
+            desktop_entries_complete=0
+            continue
+        fi
+        for session in "$directory"/*.desktop; do
+            [ -e "$session" ] || [ -L "$session" ] || continue
+            session_id=${session##*/}
+            awk -v id="${session_id%.desktop}" '
+                { sub(/\r$/, "") }
+                /^\[/ {
+                    entry = ($0 == "[Desktop Entry]")
+                    if (entry) seen = 1
+                }
+                entry && /^Name=/ { name = substr($0, 6) }
+                entry && /^DesktopNames=/ { names = substr($0, 14) }
+                entry && /^Hidden=true$/ { hidden = 1 }
+                END {
+                    if (seen && !hidden) printf "desktopEntry=%s\t%s\t%s\n", id, names, name
+                }
+            ' "$session" 2>/dev/null || desktop_entries_complete=0
+        done
     done
+    if [ "$desktop_entries_complete" -eq 1 ]; then printf 'desktopEntryScan=complete\n'; fi
 
     \#(LinuxContainerPlatform.remoteProbe)
 
@@ -156,8 +215,9 @@ extension LinuxHostDetails {
                 fi
                 ;;
         esac
-    elif [ "$virt_kind" != container ] && [ "$virt_kind" != wsl ] && [ -r /sys/firmware ] && [ -x /sys/firmware ]; then
-        printf 'efi=notDetected\n'
+    elif [ "$virt_kind" != container ] && [ "$virt_kind" != wsl ] && can_list /sys/firmware &&
+         [ ! -e /sys/firmware/efi ] && [ ! -L /sys/firmware/efi ]; then
+        printf 'efi=absent\n'
     fi
 
     tpm_status=
@@ -170,12 +230,29 @@ extension LinuxHostDetails {
         esac
     done
     if [ -z "$tpm_status" ]; then
-        for tpm in /dev/tpm[0-9]*; do
+        for tpm in /dev/tpm[0-9]* /dev/tpmrm[0-9]*; do
             if [ -c "$tpm" ]; then tpm_status=present; break; fi
         done
     fi
-    if [ -z "$tpm_status" ] && [ "$virt_kind" != container ] && [ "$virt_kind" != wsl ] && [ -r /sys/class ] && [ -x /sys/class ]; then
-        tpm_status=notDetected
+    if [ -z "$tpm_status" ] && [ "$virt_kind" != container ] && [ "$virt_kind" != wsl ] &&
+       can_check_directory /sys/class/tpm && can_check_directory /sys/bus/acpi/devices && can_list /dev &&
+       can_check_directory /sys/firmware/acpi/tables &&
+       { can_list /sys/class/tpm || can_list /sys/bus/acpi/devices; }; then
+        tpm_status=absent
+        for tpm in /sys/bus/acpi/devices/MSFT0101:* /sys/bus/acpi/devices/PNP0C31:*; do
+            [ -e "$tpm" ] || [ -L "$tpm" ] || continue
+            # Firmware may keep the ACPI entry while reporting the device as absent.
+            if ! acpi_status=$(read_value "$tpm/status") || [ "$acpi_status" != 0 ]; then
+                tpm_status=
+                break
+            fi
+        done
+        for table in /sys/firmware/acpi/tables/TPM2 /sys/firmware/acpi/tables/TCPA; do
+            if [ -e "$table" ] || [ -L "$table" ]; then
+                tpm_status=
+                break
+            fi
+        done
     fi
     printf 'tpmStatus=%s\n' "$tpm_status"
 
@@ -217,11 +294,18 @@ extension LinuxHostDetails {
         printf 'gpuDriver=%s\t%s\n' "$1" "$(read_value "/sys/module/${gpu_module:-$1}/version")"
     }
 
-    if [ -r /sys/bus/pci/devices ] && [ -x /sys/bus/pci/devices ]; then
+    gpu_pci_complete=0
+    gpu_candidate=0
+    gpu_driver_possible=0
+    if can_list /sys/bus/pci/devices; then
+        gpu_pci_complete=1
         printf 'gpuScan=1\ngpuDriverScan=1\n'
         for pci in /sys/bus/pci/devices/*; do
+            [ -e "$pci" ] || [ -L "$pci" ] || continue
             case "$(read_value "$pci/class")" in
                 0x03*)
+                    gpu_candidate=1
+                    if [ -L "$pci/driver" ] || [ ! -x "$pci" ]; then gpu_driver_possible=1; fi
                     vendor=$(read_value "$pci/vendor")
                     device=$(read_value "$pci/device")
                     printf 'gpuID=%s\t%s\t%s\n' "${pci##*/}" "${vendor#0x}" "${device#0x}"
@@ -231,11 +315,15 @@ extension LinuxHostDetails {
                     report_gpu_driver "${driver##*/}" "$pci"
                     ;;
                 0x12*)
+                    gpu_candidate=1
+                    if [ -L "$pci/driver" ] || [ ! -x "$pci" ]; then gpu_driver_possible=1; fi
                     driver=$(readlink "$pci/driver" 2>/dev/null)
                     case "${driver##*/}" in
                         nvidia|nouveau|amdgpu|radeon|i915|xe) report_gpu_driver "${driver##*/}" "$pci" ;;
                     esac
                     ;;
+                0x[0-9a-fA-F]*) ;;
+                *) gpu_pci_complete=0 ;;
             esac
         done
     fi
@@ -297,11 +385,14 @@ extension LinuxHostDetails {
         wait "$nvidia_inventory"
     fi
     # Platform GPUs on ARM systems can expose DRM devices without a PCI address.
-    if [ -r /sys/class/drm ] && [ -x /sys/class/drm ]; then
+    if can_list /sys/class/drm; then
         printf 'gpuDriverScan=1\n'
     fi
-    for card in /sys/class/drm/card*; do
+    for card in /sys/class/drm/card[0-9]*; do
         case "${card##*/}" in *-*) continue ;; esac
+        [ -e "$card" ] || [ -L "$card" ] || continue
+        gpu_candidate=1
+        gpu_driver_possible=1
         dev=$(readlink "$card/device" 2>/dev/null) || continue
         [ -r "$card/device/class" ] && continue
         driver=$(readlink "$card/device/driver" 2>/dev/null)
@@ -310,13 +401,22 @@ extension LinuxHostDetails {
         printf 'gpuPlatform=%s\t%s\n' "$dev" "${model:-${driver##*/}}"
         report_gpu_driver "${driver##*/}" "$card/device"
     done
+    if [ "$gpu_pci_complete" -eq 1 ] && can_list /sys/class/drm &&
+       [ "$virt_kind" != container ] && [ "$virt_kind" != wsl ]; then
+        if [ "$gpu_candidate" -eq 0 ]; then printf 'overviewAbsent=gpu\n'; fi
+        if [ "$gpu_driver_possible" -eq 0 ]; then printf 'overviewAbsent=gpuDrivers\n'; fi
+    fi
 
-    if [ -r /sys/block ] && [ -x /sys/block ]; then
+    if can_list /sys/block; then
         printf 'diskScan=1\n'
+        disks_absent=1
         for disk in /sys/block/*; do
+            [ -e "$disk" ] || [ -L "$disk" ] || continue
             name=${disk##*/}
             case "$name" in loop*|ram*|zram*|dm-*|md[0-9]*|sr[0-9]*|fd[0-9]*|mmcblk*boot*|mmcblk*rpmb*) continue ;; esac
             sectors=$(read_value "$disk/size")
+            # An unreadable disk must not turn an empty result into confirmed absence.
+            if [ "$sectors" != 0 ]; then disks_absent=0; fi
             case "$sectors" in ''|0|*[!0-9]*) continue ;; esac
             path=$(readlink "$disk" 2>/dev/null)
             virtual=
@@ -325,6 +425,9 @@ extension LinuxHostDetails {
             if [ -z "$model" ]; then model=$(read_value "$disk/device/name"); fi
             printf 'disk=%s\t%s\t%s\t%s\t%s\n' "$name" "$model" "$sectors" "$(read_value "$disk/queue/rotational")" "$virtual"
         done
+        if [ "$disks_absent" -eq 1 ] && [ "$virt_kind" != container ] && [ "$virt_kind" != wsl ]; then
+            printf 'overviewAbsent=disks\n'
+        fi
     fi
     wait "$graphics_inventory"
     wait "$resources_inventory"

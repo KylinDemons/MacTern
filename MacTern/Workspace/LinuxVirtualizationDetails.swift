@@ -6,7 +6,7 @@ struct LinuxVirtualizationDetails: Codable {
     }
 
     private enum KVMDevice: String, Codable {
-        case accessible, inaccessible, present, notExposed, notDetected, unknown
+        case accessible, inaccessible, present, notExposed, absent, notDetected, unknown
     }
 
     private enum Nested: String, Codable {
@@ -14,7 +14,7 @@ struct LinuxVirtualizationDetails: Codable {
     }
 
     private enum IOMMU: String, Codable {
-        case active, registered, disabledAtBoot, notDetected, unknown
+        case active, registered, disabledAtBoot, absent, notDetected, unknown
     }
 
     private let cpu: CPU
@@ -63,7 +63,8 @@ struct LinuxVirtualizationDetails: Codable {
         case .vmx: cpuTranslation == "ept" ? "Intel VT-x · EPT" : "Intel VT-x"
         case .svm: cpuTranslation == "npt" ? "AMD-V · NPT" : "AMD-V"
         case .armEL2: "Arm EL2"
-        case .notDetected, .unknown: nil
+        case .notDetected: HostInventory.none
+        case .unknown: nil
         }
     }
 
@@ -81,8 +82,9 @@ struct LinuxVirtualizationDetails: Codable {
     var kvmDescription: String? {
         switch kvmDevice {
         case .accessible, .present: String(localized: "Supported")
-        case .inaccessible, .notExposed: String(localized: "Not Supported")
-        case .notDetected, .unknown: nil
+        case .notExposed: String(localized: "Not Supported")
+        case .absent: HostInventory.none
+        case .inaccessible, .notDetected, .unknown: nil
         }
     }
 
@@ -92,6 +94,7 @@ struct LinuxVirtualizationDetails: Codable {
         case .active: status = String(localized: "Enabled")
         case .registered: status = String(localized: "Registered Without Device Groups")
         case .disabledAtBoot: return String(localized: "Kernel Boot Option Requests IOMMU Off")
+        case .absent: return HostInventory.none
         case .notDetected, .unknown: return nil
         }
         var details = [status] + iommuDrivers
@@ -108,7 +111,7 @@ struct LinuxVirtualizationDetails: Codable {
     case "$architecture" in
         x86_64|i[3-6]86)
             cpu_features=$(awk '
-                /^flags[[:space:]]*:/ {
+                /^flags[[:space:]]*:/ && NF > 2 {
                     seen = 1
                     for (i = 1; i <= NF; i++) {
                         if ($i == "vmx") vmx = 1
@@ -164,8 +167,9 @@ struct LinuxVirtualizationDetails: Codable {
         fi
     elif [ -d /sys/class/misc/kvm ]; then
         printf 'kvmDevice=notExposed\n'
-    elif [ -r /dev ] && [ -x /dev ]; then
-        printf 'kvmDevice=notDetected\n'
+    elif can_list /dev && can_list /sys/class/misc && [ ! -e /dev/kvm ] && [ ! -L /dev/kvm ] &&
+         [ "$virt_kind" != container ] && [ "$virt_kind" != wsl ]; then
+        printf 'kvmDevice=absent\n'
     fi
 
     case "$architecture" in
@@ -204,7 +208,7 @@ struct LinuxVirtualizationDetails: Codable {
 
     iommu_groups=0
     group_root=/sys/kernel/iommu_groups
-    if [ -r "$group_root" ] && [ -x "$group_root" ]; then
+    if can_list "$group_root"; then
         for group in "$group_root"/[0-9]*; do
             [ -d "$group/devices" ] || continue
             iommu_groups=$((iommu_groups + 1))
@@ -221,8 +225,10 @@ struct LinuxVirtualizationDetails: Codable {
                 printf 'iommu=disabledAtBoot\n'
                 ;;
             *)
-                if [ -r /sys/kernel ] && [ -x /sys/kernel ]; then
-                    printf 'iommu=notDetected\n'
+                if [ "$virt_kind" != container ] && [ "$virt_kind" != wsl ] &&
+                   can_check_directory "$group_root" && can_check_directory /sys/class/iommu &&
+                   { can_list "$group_root" || can_list /sys/class/iommu; }; then
+                    printf 'iommu=absent\n'
                 fi
                 ;;
         esac

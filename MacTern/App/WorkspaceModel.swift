@@ -2,6 +2,7 @@ import Foundation
 import Observation
 
 enum WorkspaceSection: Hashable, Identifiable {
+    case connectivity
     case overview, terminal, terminalWorkbench, files, monitor, ports, processes, lanScanner, portScanner, natTypeDetector, iperf3, subnetCalculator, macAddressAnalyzer, fileChecksum, dockerCompose
     case system(SystemTool)
 
@@ -18,6 +19,7 @@ enum WorkspaceSection: Hashable, Identifiable {
         case .processes: String(localized: "Processes")
         case .lanScanner: String(localized: "LAN Scan")
         case .portScanner: String(localized: "Port Scan")
+        case .connectivity: String(localized: "Network Connectivity Test")
         case .natTypeDetector: String(localized: "NAT Type Test")
         case .iperf3: String(localized: "iperf3 Speed Test")
         case .subnetCalculator: String(localized: "Subnet Calculator")
@@ -39,6 +41,7 @@ enum WorkspaceSection: Hashable, Identifiable {
         case .processes: "list.bullet.rectangle"
         case .lanScanner: "dot.radiowaves.left.and.right"
         case .portScanner: "dot.scope"
+        case .connectivity: "waveform.path"
         case .natTypeDetector: "point.3.filled.connected.trianglepath.dotted"
         case .iperf3: "speedometer"
         case .subnetCalculator: "point.3.connected.trianglepath.dotted"
@@ -50,7 +53,7 @@ enum WorkspaceSection: Hashable, Identifiable {
     }
 
     static let utilities: [Self] = [
-        .lanScanner, .portScanner, .natTypeDetector, .iperf3, .subnetCalculator, .macAddressAnalyzer, .fileChecksum, .dockerCompose,
+        .lanScanner, .portScanner, .connectivity, .natTypeDetector, .iperf3, .subnetCalculator, .macAddressAnalyzer, .fileChecksum, .dockerCompose,
     ]
 
     static func available(for kind: HostKind) -> [Self] {

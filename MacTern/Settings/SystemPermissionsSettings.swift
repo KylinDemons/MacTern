@@ -1,6 +1,8 @@
 import AppKit
 import SwiftUI
 
+private let permissionIconWidth: CGFloat = 20
+
 struct SystemPermissionsSettings: View {
     var body: some View {
         Section {
@@ -8,6 +10,48 @@ struct SystemPermissionsSettings: View {
                 .padding(.vertical, 6)
         } footer: {
             LocalNetworkPermissionControls.settingsFootnote
+        }
+
+        Section {
+            FullDiskAccessPermissionControls()
+                .padding(.vertical, 6)
+        } footer: {
+            Text("In System Settings → Privacy & Security → Full Disk Access, enable MacTern. If it isn’t listed, click + to add it. Reopen MacTern if macOS asks.")
+        }
+    }
+}
+
+private struct FullDiskAccessPermissionControls: View {
+    var body: some View {
+        HStack(alignment: .top, spacing: 12) {
+            Image(systemName: "internaldrive")
+                .font(.title3)
+                .foregroundStyle(.secondary)
+                .frame(width: permissionIconWidth)
+                .padding(.top, 2)
+                .accessibilityHidden(true)
+
+            VStack(alignment: .leading, spacing: 6) {
+                Text("Full Disk Access").font(.headline)
+                Text("Some local terminal commands need this permission to access files protected by macOS.")
+                    .foregroundStyle(.secondary)
+                    .fixedSize(horizontal: false, vertical: true)
+                Button("Request Full Disk Access", action: openSystemSettings)
+                    .buttonStyle(.bordered)
+                    .padding(.top, 3)
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+        }
+    }
+
+    private func openSystemSettings() {
+        let privacySettings = "x-apple.systempreferences:com.apple.settings.PrivacySecurity.extension"
+        if let fullDiskAccessURL = URL(string: privacySettings + "?Privacy_AllFiles"),
+           NSWorkspace.shared.open(fullDiskAccessURL) {
+            return
+        }
+        if let privacySettingsURL = URL(string: privacySettings) {
+            NSWorkspace.shared.open(privacySettingsURL)
         }
     }
 }
@@ -29,6 +73,7 @@ struct LocalNetworkPermissionControls: View {
             Image(systemName: "network")
                 .font(.title3)
                 .foregroundStyle(.secondary)
+                .frame(width: permissionIconWidth)
                 .padding(.top, 2)
                 .accessibilityHidden(true)
 
@@ -50,9 +95,15 @@ struct LocalNetworkPermissionControls: View {
                             .fixedSize(horizontal: false, vertical: true)
                     }
                     HStack {
-                        Button(status == nil ? String(localized: "Check and Request Access")
-                               : String(localized: "Check Again"), action: check)
-                            .disabled(isChecking)
+                        Button(action: check) {
+                            // Keep the focus ring aligned when the button title changes.
+                            ZStack {
+                                Text("Check and Request Access").opacity(status == nil ? 1 : 0)
+                                Text("Check Again").opacity(status == nil ? 0 : 1)
+                            }
+                        }
+                        .accessibilityLabel(status == nil ? Text("Check and Request Access") : Text("Check Again"))
+                        .disabled(isChecking)
                         Button("Open System Settings") {
                             refreshOnReturn = checkID != nil
                             LocalNetworkPermission.openSystemSettings()

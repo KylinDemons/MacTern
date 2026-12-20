@@ -1,7 +1,7 @@
 import Foundation
 
 enum SystemTool: String, CaseIterable, Identifiable {
-    case containers, processes, services, journal
+    case containers, processes, services, firewall, journal
 
     var id: Self { self }
 
@@ -10,6 +10,7 @@ enum SystemTool: String, CaseIterable, Identifiable {
         case .processes: String(localized: "Processes")
         case .services: String(localized: "Services")
         case .containers: String(localized: "Containers")
+        case .firewall: String(localized: "Firewall")
         case .journal:
             switch platform {
             case .macOS: String(localized: "Unified Log")
@@ -24,13 +25,14 @@ enum SystemTool: String, CaseIterable, Identifiable {
         case .processes: "list.bullet.rectangle"
         case .services: "gearshape.2"
         case .containers: "shippingbox"
+        case .firewall: "shield.lefthalf.filled"
         case .journal: "doc.text"
         }
     }
 
     var unavailableMessage: String? {
         switch self {
-        case .processes, .services, .journal: nil
+        case .processes, .services, .firewall, .journal: nil
         case .containers: String(localized: "Docker and Podman are unavailable on this host.")
         }
     }

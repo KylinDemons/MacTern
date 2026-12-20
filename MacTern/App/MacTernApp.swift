@@ -105,6 +105,10 @@ struct MacTernApp: App {
 private final class MacTernApplicationDelegate: NSObject, NSApplicationDelegate {
     weak var workspace: WorkspaceModel?
 
+    func applicationShouldTerminateAfterLastWindowClosed(_ sender: NSApplication) -> Bool {
+        false
+    }
+
     func applicationWillTerminate(_ notification: Notification) {
         workspace?.shutdown()
     }

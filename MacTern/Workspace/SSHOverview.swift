@@ -53,7 +53,7 @@ struct SSHOverview: View {
                 }
             }
         } else {
-            HostOverviewRow(title: "Mount Points", value: nil)
+            HostOverviewRow(title: "Mount Points", value: linux?.resources?.mountsAbsent == true ? HostInventory.none : nil)
         }
     }
 
@@ -203,6 +203,7 @@ struct SSHOverview: View {
             HostOverviewRow(title: "Operating System", value: details?.system)
             if showsLinuxDetails {
                 HostOverviewRow(title: "Linux Kernel", value: linux?.release)
+                HostOverviewRow(title: "SELinux Status", value: linux?.selinuxDescription)
                 HostOverviewRow(title: "GPU Drivers", value: linux?.gpuDriversDescription)
                 HostOverviewRow(title: "OpenGL", value: linux?.graphicsAPIs?.openGLDescription)
                 HostOverviewRow(title: "Vulkan", value: linux?.graphicsAPIs?.vulkanDescription)
@@ -218,10 +219,12 @@ struct SSHOverview: View {
         }
         if showsLinuxDetails {
             Section("Network Interfaces") {
-                if let interfaces = linux?.resources?.interfaces, !interfaces.isEmpty {
-                    ForEach(interfaces, id: \.overviewRowID) { NetworkInterfaceRow(interface: $0) }
+                if let resources = linux?.resources, !resources.interfaces.isEmpty {
+                    ForEach(resources.interfaces, id: \.overviewRowID) { interface in
+                        NetworkInterfaceRow(interface: interface, addressesRead: resources.addressesRead == true)
+                    }
                 } else {
-                    Text(verbatim: "-")
+                    Text(verbatim: linux?.resources?.interfacesAbsent == true ? HostInventory.none : "-")
                         .foregroundStyle(.secondary)
                 }
             }
@@ -262,6 +265,7 @@ struct SSHOverview: View {
                 ("GPU and Drivers", "lspci, nvidia-smi"),
                 ("Mount Points", "df"),
                 ("Secure Boot", "mokutil"),
+                ("SELinux Status", "getenforce"),
                 ("OpenGL", "glxinfo, eglinfo"),
                 ("Vulkan", "vulkaninfo"),
                 ("OpenCL", "clinfo"),
@@ -286,6 +290,7 @@ private extension LinuxNetworkInterface {
 
 private struct NetworkInterfaceRow: View {
     let interface: LinuxNetworkInterface
+    let addressesRead: Bool
 
     @ScaledMetric(relativeTo: .body) private var nameWidth = 96.0
 
@@ -298,22 +303,23 @@ private struct NetworkInterfaceRow: View {
         Grid(alignment: .leading, horizontalSpacing: 14, verticalSpacing: 4) {
             GridRow(alignment: .top) {
                 Text("MAC Address").fixedSize(horizontal: true, vertical: false)
-                addressLines(interface.macAddress.map { [$0] } ?? [])
+                addressLines(interface.macAddress.map { [$0] } ?? [], absenceConfirmed: interface.macAbsent == true)
             }
             GridRow(alignment: .top) {
                 Text("IPv4 Address").fixedSize(horizontal: true, vertical: false)
-                addressLines(interface.ipv4)
+                addressLines(interface.ipv4, absenceConfirmed: addressesRead)
             }
             GridRow(alignment: .top) {
                 Text("IPv6 Address").fixedSize(horizontal: true, vertical: false)
-                addressLines(interface.ipv6Addresses.map(\.description))
+                addressLines(interface.ipv6Addresses.map(\.description), absenceConfirmed: addressesRead)
             }
         }
     }
 
-    private func addressLines(_ values: [String]) -> some View {
+    private func addressLines(_ values: [String], absenceConfirmed: Bool) -> some View {
         VStack(alignment: .leading, spacing: 2) {
-            ForEach(values.isEmpty ? ["-"] : values, id: \.self) { value in
+            let placeholder = absenceConfirmed ? HostInventory.none : "-"
+            ForEach(values.isEmpty ? [placeholder] : values, id: \.self) { value in
                 HostOverviewValueLine(value: value, truncationMode: .middle)
             }
         }
