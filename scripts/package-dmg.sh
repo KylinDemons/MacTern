@@ -10,13 +10,20 @@ Requires Xcode and Python 3.9 or later with pip. Packaging tools are installed
 into a temporary directory using the pinned requirements in scripts/dmg/.
 
 The default output is an ad hoc-signed app in a DMG for local preview.
+To build an ad hoc-signed release with Sparkle updates, run
+
+  MACTERN_SPARKLE_BIN='/path/to/Sparkle/bin' ./scripts/package-dmg.sh
+
 To create a Developer ID-signed and notarized DMG, run
 
   MACTERN_SIGNING_IDENTITY='Developer ID Application: Name (TEAMID)' \
   MACTERN_NOTARY_PROFILE='your-notarytool-keychain-profile' \
+  MACTERN_SPARKLE_BIN='/path/to/Sparkle/bin' \
   ./scripts/package-dmg.sh
 
-The signing identity and notarytool profile must already be in your Keychain.
+Both release modes use the Sparkle key in your Keychain (account "mactern").
+Put previous, published Sparkle-enabled DMGs in .build/release/update-history/
+to generate delta updates.
 EOF
 }
 
@@ -36,6 +43,7 @@ python3 -m pip --version >/dev/null || fail 'pip is required for the selected Py
 
 signing_identity=${MACTERN_SIGNING_IDENTITY:-}
 notary_profile=${MACTERN_NOTARY_PROFILE:-}
+sparkle_bin=${MACTERN_SPARKLE_BIN:-}
 suffix=-Preview
 set -- -project MacTern.xcodeproj -scheme MacTern -configuration Release \
     -destination 'generic/platform=macOS' 'ARCHS=arm64 x86_64' ONLY_ACTIVE_ARCH=NO
@@ -46,6 +54,7 @@ if [ -n "$signing_identity" ] || [ -n "$notary_profile" ]; then
         *) fail 'Set MACTERN_SIGNING_IDENTITY to a Developer ID Application identity.' ;;
     esac
     [ -n "$notary_profile" ] || fail 'Set MACTERN_NOTARY_PROFILE to a notarytool Keychain profile.'
+    [ -n "$sparkle_bin" ] || fail 'Set MACTERN_SPARKLE_BIN to create a notarized update release.'
     if ! /usr/bin/security find-identity -v -p codesigning | /usr/bin/awk -v identity="$signing_identity" '
         index($0, "\"" identity "\"") { found = 1 }
         END { exit !found }
@@ -54,10 +63,23 @@ if [ -n "$signing_identity" ] || [ -n "$notary_profile" ]; then
     fi
     team_id=${signing_identity##*(}
     team_id=${team_id%)}
-    suffix=
     set -- "$@" "CODE_SIGN_IDENTITY=$signing_identity" "DEVELOPMENT_TEAM=$team_id" \
         'OTHER_CODE_SIGN_FLAGS=--timestamp'
+else
+    set -- "$@" CODE_SIGN_ENTITLEMENTS=MacTern.xcodeproj/AdHoc.entitlements
 fi
+
+public_key=
+if [ -n "$sparkle_bin" ]; then
+    [ -x "$sparkle_bin/generate_keys" ] && [ -x "$sparkle_bin/generate_appcast" ] &&
+        [ -x "$sparkle_bin/sign_update" ] ||
+        fail 'Set MACTERN_SPARKLE_BIN to the bin directory of the matching Sparkle distribution.'
+    sparkle_bin=$(CDPATH='' cd -- "$sparkle_bin" && pwd -P)
+    public_key=$("$sparkle_bin/generate_keys" --account mactern -p) ||
+        fail 'Create or restore the MacTern Sparkle key with generate_keys --account mactern.'
+    suffix=
+fi
+set -- "$@" "MACTERN_UPDATE_PUBLIC_KEY=$public_key"
 
 repo_root=$(CDPATH='' cd -- "$(dirname -- "$0")/.." && pwd -P)
 cd "$repo_root"
@@ -84,10 +106,16 @@ archive="$stage/MacTern.xcarchive"
 app="$archive/Products/Applications/MacTern.app"
 info="$app/Contents/Info.plist"
 version=$(/usr/libexec/PlistBuddy -c 'Print :CFBundleShortVersionString' "$info")
+build=$(/usr/libexec/PlistBuddy -c 'Print :CFBundleVersion' "$info")
 executable=$(/usr/libexec/PlistBuddy -c 'Print :CFBundleExecutable' "$info")
 bundle_id=$(/usr/libexec/PlistBuddy -c 'Print :CFBundleIdentifier' "$info")
 image_name="MacTern-$version-Universal$suffix.dmg"
 image="$stage/$image_name"
+if [ -n "$public_key" ]; then
+    embedded_key=$(/usr/libexec/PlistBuddy -c 'Print :SUPublicEDKey' "$info")
+    [ "$embedded_key" = "$public_key" ] || fail 'The app does not embed the expected Sparkle public key.'
+    [ ! -e "$output_dir/$image_name" ] || fail "$image_name already exists. Use a new release version."
+fi
 
 printf 'Rendering the background and creating the disk image…\n'
 python3 -m pip --isolated install --disable-pip-version-check --only-binary=:all: \
@@ -118,6 +146,36 @@ if [ -n "$signing_identity" ]; then
     /usr/bin/xcrun stapler staple "$image"
     /usr/bin/xcrun stapler validate "$image"
     /usr/bin/codesign --verify "$image"
+fi
+
+if [ -n "$public_key" ]; then
+    printf 'Generating the signed Sparkle appcast and delta updates…\n'
+    update_stage="$stage/updates"
+    mkdir "$update_stage"
+    # generate_appcast may move older archives, so give it disposable copies.
+    for previous in "$output_dir/update-history"/MacTern-*-Universal.dmg; do
+        [ -f "$previous" ] || continue
+        [ "${previous##*/}" != "$image_name" ] ||
+            fail "The update history already contains $image_name. Bump both version and build number."
+        cp -p "$previous" "$update_stage/"
+    done
+    ln "$image" "$update_stage/$image_name"
+    release_url="https://github.com/KylinDemons/MacTern/releases"
+    download_prefix="$release_url/download/v$version/"
+    "$sparkle_bin/generate_appcast" --account mactern --versions "$build" \
+        --download-url-prefix "$download_prefix" --link "$release_url/tag/v$version" "$update_stage"
+
+    # Check the generated feed before moving any assets to the release directory.
+    "$sparkle_bin/sign_update" --account mactern --verify "$update_stage/appcast.xml"
+    python3 scripts/check-update-feed.py "$update_stage/appcast.xml" "$build" "$download_prefix" "$image_name"
+    update_output="$output_dir/updates/v$version"
+    mkdir -p "$(dirname "$update_output")"
+    mkdir "$update_output" || fail "Update assets already exist at $update_output."
+    for asset in "$update_stage"/appcast.xml "$update_stage"/*.delta; do
+        [ -f "$asset" ] || continue
+        mv "$asset" "$update_output/"
+    done
+    printf 'Created update assets in %s\n' "$update_output"
 fi
 
 mv -f "$image" "$output_dir/$image_name"

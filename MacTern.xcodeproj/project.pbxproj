@@ -11,6 +11,7 @@
 		A10000000000000000000018 /* Yams in Frameworks */ = {isa = PBXBuildFile; productRef = A10000000000000000000019 /* Yams */; };
 		A1000000000000000000001D /* iperf3 in Embed iperf3 */ = {isa = PBXBuildFile; fileRef = A1000000000000000000001C /* iperf3 */; settings = {ATTRIBUTES = (CodeSignOnCopy, ); }; };
 		A10000000000000000000020 /* GhosttyVt in Frameworks */ = {isa = PBXBuildFile; productRef = A10000000000000000000021 /* GhosttyVt */; };
+		A10000000000000000000023 /* Sparkle in Frameworks */ = {isa = PBXBuildFile; productRef = A10000000000000000000024 /* Sparkle */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXCopyFilesBuildPhase section */
@@ -46,6 +47,7 @@
 			isa = PBXFrameworksBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				A10000000000000000000023 /* Sparkle in Frameworks */,
 				A10000000000000000000020 /* GhosttyVt in Frameworks */,
 				A10000000000000000000016 /* libiconv.tbd in Frameworks */,
 				A10000000000000000000018 /* Yams in Frameworks */,
@@ -96,6 +98,7 @@
 			);
 			name = MacTern;
 			packageProductDependencies = (
+				A10000000000000000000024 /* Sparkle */,
 				A10000000000000000000021 /* GhosttyVt */,
 				A10000000000000000000019 /* Yams */,
 			);
@@ -124,6 +127,7 @@
 			mainGroup = A10000000000000000000002;
 			minimizedProjectReferenceProxies = 1;
 			packageReferences = (
+				A10000000000000000000025 /* XCRemoteSwiftPackageReference "Sparkle" */,
 				A10000000000000000000022 /* XCLocalSwiftPackageReference "Vendor/GhosttyVT" */,
 				A1000000000000000000001A /* XCRemoteSwiftPackageReference "Yams" */,
 			);
@@ -291,6 +295,7 @@
 			buildSettings = {
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				CLANG_ENABLE_OBJC_WEAK = YES;
+				CODE_SIGN_ENTITLEMENTS = MacTern.xcodeproj/AdHoc.entitlements;
 				CODE_SIGN_IDENTITY = "-";
 				CODE_SIGN_STYLE = Manual;
 				CURRENT_PROJECT_VERSION = 2;
@@ -298,6 +303,7 @@
 				ENABLE_DEBUG_DYLIB = NO;
 				ENABLE_HARDENED_RUNTIME = YES;
 				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_FILE = MacTern.xcodeproj/UpdateInfo.plist;
 				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.developer-tools";
 				INFOPLIST_KEY_NSLocalNetworkUsageDescription = "MacTern uses the local network to connect to your devices and discover devices on the selected network interface.";
 				LD_RUNPATH_SEARCH_PATHS = (
@@ -324,6 +330,7 @@
 				DEAD_CODE_STRIPPING = YES;
 				ENABLE_HARDENED_RUNTIME = YES;
 				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_FILE = MacTern.xcodeproj/UpdateInfo.plist;
 				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.developer-tools";
 				INFOPLIST_KEY_NSLocalNetworkUsageDescription = "MacTern uses the local network to connect to your devices and discover devices on the selected network interface.";
 				LD_RUNPATH_SEARCH_PATHS = (
@@ -378,6 +385,14 @@
 				version = 6.3.0;
 			};
 		};
+		A10000000000000000000025 /* XCRemoteSwiftPackageReference "Sparkle" */ = {
+			isa = XCRemoteSwiftPackageReference;
+			repositoryURL = "https://github.com/sparkle-project/Sparkle.git";
+			requirement = {
+				kind = exactVersion;
+				version = 2.9.6;
+			};
+		};
 /* End XCRemoteSwiftPackageReference section */
 
 /* Begin XCSwiftPackageProductDependency section */
@@ -390,6 +405,11 @@
 			isa = XCSwiftPackageProductDependency;
 			package = A10000000000000000000022 /* XCLocalSwiftPackageReference "Vendor/GhosttyVT" */;
 			productName = GhosttyVt;
+		};
+		A10000000000000000000024 /* Sparkle */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = A10000000000000000000025 /* XCRemoteSwiftPackageReference "Sparkle" */;
+			productName = Sparkle;
 		};
 /* End XCSwiftPackageProductDependency section */
 	};

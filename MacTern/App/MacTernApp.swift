@@ -1,4 +1,5 @@
 import SwiftUI
+import Sparkle
 
 @main
 enum MacTernEntryPoint {
@@ -50,6 +51,13 @@ struct MacTernApp: App {
         .commands {
             CommandGroup(replacing: .appInfo) {
                 Button("About MacTern") { aboutWindow.show() }
+                if let updater = applicationDelegate.updaterController?.updater {
+                    CheckForUpdatesButton(updater: updater)
+                } else {
+                    Button("Check for Updates…") {
+                        NSWorkspace.shared.open(URL(string: "https://github.com/KylinDemons/MacTern/releases/latest")!)
+                    }
+                }
             }
             CommandGroup(replacing: .appSettings) {
                 SettingsLink { Label("Settings…", systemImage: "gearshape") }
@@ -105,6 +113,12 @@ struct MacTernApp: App {
 private final class MacTernApplicationDelegate: NSObject, NSApplicationDelegate {
     weak var workspace: WorkspaceModel?
 
+    let updaterController: SPUStandardUpdaterController? = {
+        guard let key = Bundle.main.object(forInfoDictionaryKey: "SUPublicEDKey") as? String,
+              Data(base64Encoded: key)?.count == 32 else { return nil }
+        return SPUStandardUpdaterController(startingUpdater: true, updaterDelegate: nil, userDriverDelegate: nil)
+    }()
+
     func applicationShouldTerminateAfterLastWindowClosed(_ sender: NSApplication) -> Bool {
         false
     }
@@ -121,5 +135,16 @@ private final class MacTernApplicationDelegate: NSObject, NSApplicationDelegate 
             sender.reply(toApplicationShouldTerminate: shouldQuit)
         }
         return .terminateLater
+    }
+}
+
+private struct CheckForUpdatesButton: View {
+    let updater: SPUUpdater
+    @State private var canCheckForUpdates = false
+
+    var body: some View {
+        Button("Check for Updates…", action: updater.checkForUpdates)
+            .disabled(!canCheckForUpdates)
+            .onReceive(updater.publisher(for: \.canCheckForUpdates)) { canCheckForUpdates = $0 }
     }
 }
