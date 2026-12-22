@@ -16,7 +16,7 @@ Multi-Terminal Workbench · SSH / Mosh / Telnet / Serial · X11 Forwarding · Cr
 
 <p>
   <a href="https://github.com/KylinDemons/MacTern/releases"><img src="https://img.shields.io/github/v/release/KylinDemons/MacTern?style=flat-square&color=3186ff&label=Release" alt="Latest Release" /></a>
-  <img src="https://img.shields.io/badge/Version-0.2.0-0f172a?style=flat-square" alt="Version 0.2.0" />
+  <img src="https://img.shields.io/badge/Version-0.2.1-0f172a?style=flat-square" alt="Version 0.2.1" />
   <img src="https://img.shields.io/badge/Platform-macOS%2014%2B%20Universal-1e293b?style=flat-square" alt="Platform macOS 14+ Universal" />
   <img src="https://img.shields.io/badge/Engine-libghostty--vt%201.0.2-3186ff?style=flat-square" alt="Engine libghostty-vt 1.0.2" />
   <img src="https://img.shields.io/badge/UI-SwiftUI%20%2B%20Metal%20%2F%20OpenGL-2563eb?style=flat-square" alt="UI SwiftUI + Metal / OpenGL" />
@@ -92,7 +92,7 @@ Once built, run directly from Xcode (`⌘R`) or launch `Build/Products/Debug/Mac
   author       = {KylinDemons},
   title        = {{MacTern: A Native macOS Terminal, Remote Host Manager, and Network Toolkit}},
   year         = {2026},
-  version      = {0.2.0},
+  version      = {0.2.1},
   url          = {https://github.com/KylinDemons/MacTern}
 }
 ```
