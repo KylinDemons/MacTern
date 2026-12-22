@@ -1,6 +1,7 @@
 import ctypes
 import os
 from pathlib import Path
+import platform
 import plistlib
 import subprocess
 import sys
@@ -17,6 +18,14 @@ def bundle_identifier(app):
         return plistlib.load(info).get("CFBundleIdentifier")
 
 
+def embed_spice_if_prepared(app):
+    root = Path(__file__).resolve().parent.parent
+    runtime = root / ".build/mactern-spice/runtime/Frameworks/libMacTernSPICE.dylib"
+    architectures = os.environ.get("ARCHS", platform.machine()).split()
+    if platform.machine() == "arm64" and "arm64" in architectures and runtime.is_file():
+        subprocess.run(["/bin/sh", root / "Vendor/SPICE/package-debug-runtime.sh", app], check=True)
+
+
 def install():
     if os.environ.get("CONFIGURATION") != "Debug" or os.environ.get("ACTION") != "build":
         return
@@ -25,6 +34,8 @@ def install():
     destination = Path(os.environ.get("MACTERN_DEBUG_INSTALL_DIR") or "/Applications") / "MacTern.app"
     if source.resolve() == destination.resolve():
         raise ValueError(f"The build product and install destination are both {source}.")
+
+    embed_spice_if_prepared(source)
 
     with TemporaryDirectory(prefix=".mactern-install-", dir=destination.parent) as directory:
         staged_app = Path(directory) / destination.name

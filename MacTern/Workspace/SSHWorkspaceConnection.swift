@@ -27,6 +27,9 @@ final class SSHWorkspaceConnection: SSHConnectionProgress {
     private var phase = Phase.configuration
     private(set) var details: HostDetails?
     private(set) var capabilities: SSHHostCapabilities?
+    private(set) var pendingSections: Set<WorkspaceSection> = []
+    @ObservationIgnored private var fileSFTPSucceeded = false
+    @ObservationIgnored private var fileProbe: Task<Set<String>, Never>?
     private(set) var detailsIssue: String?
     private(set) var collectedAt: Date?
     private(set) var uptime: TimeInterval?
@@ -180,6 +183,8 @@ final class SSHWorkspaceConnection: SSHConnectionProgress {
         cancelBackgroundDetails()
         isConnected = false
         capabilities = nil
+        pendingSections = []
+        fileSFTPSucceeded = false
         detailsIssue = nil
         hasRefreshedDetails = false
         clearLiveDetails()
@@ -191,10 +196,16 @@ final class SSHWorkspaceConnection: SSHConnectionProgress {
         guard isConnected, !isDisconnecting else { return }
         cancelBackgroundDetails()
         detailsIssue = nil
+        if capabilities == nil {
+            pendingSections = [.ports, .system(.firewall), .system(.containers)]
+            pendingSections.formUnion(SSHHostCapabilities.Probe.allCases.flatMap(\.sections))
+        }
+        let target = host
+        fileProbe = Task { await SSHHostCapabilities.Probe.files.read(from: target, ssh: ssh, platform: .unknown) }
         append(String(localized: "Reading host details…"))
         backgroundDetails = Task { [weak self] in
             guard let self else { return }
-            try? await readHost(using: ssh)
+            await readHost(using: ssh)
             guard !Task.isCancelled else { return }
             let connected = await ssh.isConnected(to: host)
             guard !Task.isCancelled else { return }
@@ -203,32 +214,101 @@ final class SSHWorkspaceConnection: SSHConnectionProgress {
         }
     }
 
-    private func readHost(using ssh: OpenSSH) async throws {
+    func fileFeatures(using ssh: OpenSSH) async -> Set<String> {
+        if let fileProbe { return await fileProbe.value }
+        return await SSHHostCapabilities.Probe.files.read(from: host, ssh: ssh, platform: capabilities?.platform ?? .unknown)
+    }
+
+    func recordSFTPListing() {
+        guard isConnected else { return }
+        fileSFTPSucceeded = true
+        capabilities?.hasSFTP = true
+    }
+
+    private enum InspectionResult: Sendable {
+        case kernel(Result<String, Error>)
+        case details(Result<HostDetails, Error>)
+        case features(SSHHostCapabilities.Probe, Set<String>)
+        case containers(installed: Set<ContainerEngine>, reachable: Set<ContainerEngine>)
+    }
+
+    private func readHost(using ssh: OpenSSH) async {
         let target = host
         let endpoints = ContainerWorkspaceModel.savedEndpoints(for: target.id)
-        var platform = SSHPlatform.unknown
-        do {
-            let kernel = try await SSHPlatform.detectKernel(from: target, ssh: ssh)
-            platform = SSHPlatform(kernel: kernel)
-            let result = try await SSHPlatform.readDetails(from: target, ssh: ssh, kernel: kernel)
-            try Task.checkCancellation()
-            guard isConnected else { return }
-            save(result)
-            uptime = result.uptime
-            swapUsed = result.swapUsed
-            platform = result.remotePlatform
-        } catch {
-            try Task.checkCancellation()
-            guard isConnected else { return }
-            // A forced command or an SFTP-only account may permit login without a system probe.
-            reportDetailsIssue(error.localizedDescription)
+        guard !Task.isCancelled, isConnected else { return }
+        if capabilities == nil {
+            capabilities = SSHHostCapabilities(hasSFTP: fileSFTPSucceeded ? true : nil)
         }
-        let hasSFTP = (try? await SFTPClient(host: target, ssh: ssh).checkAvailability()) != nil
-        try Task.checkCancellation()
-        let detected = try await SSHHostCapabilities.read(from: target, ssh: ssh, platform: platform,
-                                                        hasSFTP: hasSFTP, containerEndpoints: endpoints)
-        try Task.checkCancellation()
-        if isConnected { capabilities = detected }
+
+        let fileProbe = self.fileProbe
+        await withTaskGroup(of: InspectionResult.self) { group in
+            group.addTask {
+                do { return .kernel(.success(try await SSHPlatform.detectKernel(from: target, ssh: ssh))) }
+                catch { return .kernel(.failure(error)) }
+            }
+            if let fileProbe {
+                group.addTask { .features(.files, await fileProbe.value) }
+            }
+            for await result in group {
+                guard !Task.isCancelled, isConnected, var current = capabilities else { return }
+                switch result {
+                case .kernel(let result):
+                    let kernel: String?
+                    switch result {
+                    case .success(let detected): kernel = detected
+                    case .failure(let error):
+                        kernel = nil
+                        reportDetailsIssue(error.localizedDescription)
+                    }
+                    let platform = SSHPlatform(kernel: kernel)
+                    current.platform = platform
+                    pendingSections.subtract([.ports, .system(.firewall)])
+                    if let kernel {
+                        group.addTask {
+                            do {
+                                return .details(.success(try await SSHPlatform.readDetails(from: target, ssh: ssh, kernel: kernel)))
+                            } catch {
+                                return .details(.failure(error))
+                            }
+                        }
+                    }
+                    for probe in SSHHostCapabilities.Probe.allCases where probe != .files {
+                        group.addTask {
+                            .features(probe, await probe.read(from: target, ssh: ssh, platform: platform))
+                        }
+                    }
+                    group.addTask {
+                        let engines = await SSHHostCapabilities.readContainers(from: target, ssh: ssh, platform: platform,
+                                                                               endpoints: endpoints)
+                        return .containers(installed: engines.installed, reachable: engines.reachable)
+                    }
+                case .details(.success(let details)):
+                    save(details)
+                    uptime = details.uptime
+                    swapUsed = details.swapUsed
+                    continue
+                case .details(.failure(let error)):
+                    reportDetailsIssue(error.localizedDescription)
+                    continue
+                case .features(let probe, let features):
+                    current.features = current.features.filter { !probe.owns($0) }
+                    current.features.formUnion(features)
+                    pendingSections.subtract(probe.sections)
+                case .containers(let installed, let reachable):
+                    current.containerEngines = installed
+                    current.reachableContainerEngines = reachable
+                    pendingSections.remove(.system(.containers))
+                }
+                capabilities = current
+            }
+        }
+
+        // The initial file listing already negotiates SFTP. Only probe separately
+        // when no listing has established support, for callers such as Workbench upload.
+        guard !Task.isCancelled, isConnected, !fileSFTPSucceeded else { return }
+        let available = (try? await SFTPClient(host: target, ssh: ssh).checkAvailability()) != nil
+        guard !Task.isCancelled, isConnected else { return }
+        capabilities?.hasSFTP = available || fileSFTPSucceeded
     }
 
     private func reportDetailsIssue(_ message: String) {
@@ -240,6 +320,8 @@ final class SSHWorkspaceConnection: SSHConnectionProgress {
     private func cancelBackgroundDetails() {
         backgroundDetails?.cancel()
         backgroundDetails = nil
+        fileProbe?.cancel()
+        fileProbe = nil
     }
 
     private func watchConnection(using workspace: WorkspaceModel) {

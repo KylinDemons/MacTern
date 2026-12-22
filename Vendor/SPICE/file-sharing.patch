@@ -1,0 +1,103 @@
+--- a/ThirdParty/CocoaSpice/Sources/CocoaSpice/CSConnection.m
++++ b/ThirdParty/CocoaSpice/Sources/CocoaSpice/CSConnection.m
+@@ -29,7 +29,11 @@
+ #import <glib.h>
+ #import <spice-client.h>
+ #import <spice/vd_agent.h>
++#import <sys/stat.h>
++#import <limits.h>
+ 
++typedef struct _SoupServer SoupServer;
++
+ @interface CSConnection ()
+ 
+ @property (nonatomic, readwrite) BOOL isTLSOnly;
+@@ -41,10 +45,14 @@
+ @property (nonatomic, readwrite) SpiceAudio *spiceAudio;
+ @property (nonatomic, assign) SpiceRecordChannel *recordChannel;
+ @property (nonatomic) BOOL microphoneAllowed;
++@property (nonatomic, assign) SoupServer *fileSharingServer;
++@property (nonatomic, assign) GCancellable *fileCopy;
+ 
+ @end
+ 
+ @implementation CSConnection
++
++#include "FileSharingBridge.inc"
+ 
+ static void cs_main_channel_event(SpiceChannel *channel, SpiceChannelEvent event,
+                                gpointer data)
+@@ -319,6 +327,24 @@
+         self.recordChannel = SPICE_RECORD_CHANNEL(channel);
+         g_signal_connect(channel, "record-start", G_CALLBACK(macTernRecordStart), state);
+         g_signal_connect(channel, "record-stop", G_CALLBACK(macTernRecordStop), state);
++    }
++
++    if (SPICE_IS_WEBDAV_CHANNEL(channel)) {
++        PhodavServer *dav = NULL;
++        g_object_get(s, "webdav-server", &dav, NULL);
++        if (dav) {
++            SoupServer *server = phodav_server_get_soup_server(dav);
++            if (!self.fileSharingServer && server) {
++                soup_server_add_early_handler(server, "/", macTernCheckDAVRequest, NULL, NULL);
++                self.fileSharingServer = server;
++            }
++            g_object_unref(dav);
++        }
++        if (self.fileSharingServer) {
++            spice_channel_connect(channel);
++            [self.delegate spiceFolderSharingAvailable:self available:YES];
++        }
++        return;
+     }
+ 
+     if (SPICE_IS_PORT_CHANNEL(channel)) {
+@@ -366,6 +392,15 @@
+         }
+     }
+     
++    if (SPICE_IS_WEBDAV_CHANNEL(channel)) {
++        g_object_set(s, "shared-dir", NULL, NULL);
++        if (self.fileSharingServer) {
++            g_object_set_data(G_OBJECT(self.fileSharingServer), macTernShareRootKey, NULL);
++        }
++        [self.delegate spiceFolderSharingAvailable:self available:NO];
++        return;
++    }
++
+     if (SPICE_IS_PORT_CHANNEL(channel)) {
+         g_signal_handlers_disconnect_by_func(channel, G_CALLBACK(cs_port_opened), (__bridge void *)self);
+     }
+@@ -512,6 +547,7 @@
+     g_assert(manager != NULL);
+     self.usbManager = [[CSUSBManager alloc] initWithUsbDeviceManager:manager];
+ #endif
++    g_object_set(self.spiceSession, "shared-dir", NULL, "share-dir-ro", TRUE, NULL);
+     self.session = [[CSSession alloc] initWithSession:self.spiceSession];
+     self.mutableChannels = [NSMutableArray<CSChannel *> array];
+ }
+--- a/ThirdParty/CocoaSpice/Sources/CocoaSpice/include/CSConnection.h
++++ b/ThirdParty/CocoaSpice/Sources/CocoaSpice/include/CSConnection.h
+@@ -63,6 +63,11 @@
+ 
+ /// Gate native microphone capture for the current SPICE record channel.
+ - (void)setMicrophoneForwardingEnabled:(BOOL)enabled;
++- (void)setSharedFolderURL:(nullable NSURL *)folder completion:(nullable void (^)(BOOL))completion
++    NS_SWIFT_NAME(setSharedFolder(_:completion:));
++- (void)sendFiles:(NSArray<NSURL *> *)files completion:(void (^)(NSString * _Nullable, BOOL))completion
++    NS_SWIFT_NAME(sendFiles(_:completion:));
++- (void)cancelFileCopy;
+ 
+ - (instancetype)init NS_UNAVAILABLE;
+ 
+--- a/ThirdParty/CocoaSpice/Sources/CocoaSpice/include/CSConnectionDelegate.h
++++ b/ThirdParty/CocoaSpice/Sources/CocoaSpice/include/CSConnectionDelegate.h
+@@ -114,6 +114,8 @@
+ /// @param port Port channel that is destroyed.
+ - (void)spiceForwardedPortClosed:(CSConnection *)connection port:(CSPort *)port;
+ 
++- (void)spiceFolderSharingAvailable:(CSConnection *)connection available:(BOOL)available;
++
+ @end
+ 
+ NS_ASSUME_NONNULL_END

@@ -38,9 +38,8 @@ struct FileWorkspace: View {
     private let ssh: OpenSSH
     private let workspace: WorkspaceModel
     private let preferences: AppPreferences
-    private let fileProtocol: SSHFileProtocol
     private let capabilities: SSHHostCapabilities?
-    private let client: any RemoteFileClient
+    @State private var resolvedProtocol: SSHFileProtocol?
     @Environment(\.colorScheme) private var colorScheme
     @State private var directory: RemoteDirectory?
     @State private var showsHiddenFiles = false
@@ -83,12 +82,9 @@ struct FileWorkspace: View {
         self.capabilities = capabilities
         let ssh = workspace.ssh
         self.ssh = ssh
-        fileProtocol = capabilities?.fileProtocol(preferred: host.sshFileProtocol) ?? host.sshFileProtocol
-        switch fileProtocol {
-        case .sftp: client = SFTPClient(host: host, ssh: ssh, allowsShellFallback: capabilities?.supportsUnixFiles == true)
-        case .scp: client = SCPClient(host: host, ssh: ssh)
-        }
     }
+
+    private var fileProtocol: SSHFileProtocol { resolvedProtocol ?? host.sshFileProtocol }
 
     private var supportsUnixFiles: Bool { capabilities?.supportsUnixFiles == true }
     private var supportsArchives: Bool { capabilities?.supportsArchives == true }
@@ -102,8 +98,18 @@ struct FileWorkspace: View {
 
     private var access: Access {
         let shell = RemoteFileShell(host: host, ssh: ssh, administrator: isRoot ? nil : sudoMode, isRoot: isRoot)
-        return Access(client: usesSudo ? shell : client, shell: shell,
-                      readsSFTP: !usesSudo && fileProtocol == .sftp)
+        if usesSudo { return Access(client: shell, shell: shell, readsSFTP: false) }
+        return access(using: fileProtocol, shell: shell)
+    }
+
+    private func access(using fileProtocol: SSHFileProtocol, shell: RemoteFileShell) -> Access {
+        switch fileProtocol {
+        case .sftp:
+            Access(client: SFTPClient(host: host, ssh: ssh, allowsShellFallback: supportsUnixFiles),
+                   shell: shell, readsSFTP: true)
+        case .scp:
+            Access(client: SCPClient(host: host, ssh: ssh), shell: shell, readsSFTP: false)
+        }
     }
 
     private var singleSelection: RemoteFile? {
@@ -152,7 +158,7 @@ struct FileWorkspace: View {
             sudoMode = nil
             operation?.cancel()
         }
-        .task {
+        .task(id: supportsUnixFiles) {
             guard isConnected, supportsUnixFiles else { return }
             let shell = RemoteFileShell(host: host, ssh: ssh)
             while !Task.isCancelled {
@@ -922,12 +928,37 @@ struct FileWorkspace: View {
             return
         }
         run { access in
-            try await readDirectory(path, using: access, fallsBackToHome: fallsBackToHome)
+            let connection = workspace.sshConnection(for: host)
+            var directoryAccess = access
+            if resolvedProtocol == nil, !usesSudo, host.sshFileProtocol == .scp {
+                let features = await connection.fileFeatures(using: ssh)
+                try Task.checkCancellation()
+                let selected: SSHFileProtocol = features.contains("scp") ? .scp : .sftp
+                resolvedProtocol = selected
+                directoryAccess = self.access(using: selected, shell: access.shell)
+            }
+            do {
+                try await readDirectory(path, using: directoryAccess, fallsBackToHome: fallsBackToHome,
+                                        allowsProtocolFallback: resolvedProtocol == nil && directoryAccess.readsSFTP)
+                if resolvedProtocol == nil, directory != nil, directoryAccess.readsSFTP {
+                    resolvedProtocol = .sftp
+                }
+            } catch let error as SFTPOpenFailure {
+                let features = await connection.fileFeatures(using: ssh)
+                try Task.checkCancellation()
+                guard features.contains("scp") else {
+                    sftpReadIssue = error.localizedDescription
+                    return
+                }
+                resolvedProtocol = .scp
+                try await readDirectory(path, using: self.access(using: .scp, shell: access.shell),
+                                        fallsBackToHome: fallsBackToHome)
+            }
         }
     }
 
     private func readDirectory(_ path: String, using access: Access, openedFromLink: Bool = false,
-                               fallsBackToHome: Bool = false) async throws {
+                               fallsBackToHome: Bool = false, allowsProtocolFallback: Bool = false) async throws {
         let previousPath = directory?.path
         isReadingDirectory = true
         defer { isReadingDirectory = false }
@@ -936,13 +967,16 @@ struct FileWorkspace: View {
             let result: RemoteDirectory
             do {
                 result = try await access.client.list(path)
-            } catch where fallsBackToHome && !Task.isCancelled {
+            } catch where fallsBackToHome && !Task.isCancelled && !(error is SFTPOpenFailure) {
                 address = "."
                 result = try await access.client.list(".")
             }
             try Task.checkCancellation()
+            if access.readsSFTP { workspace.sshConnection(for: host).recordSFTPListing() }
             show(result)
             sftpReadIssue = nil
+        } catch let error as SFTPOpenFailure where allowsProtocolFallback {
+            throw error
         } catch where !openedFromLink && access.readsSFTP && !Task.isCancelled && !RemoteFileFailure.isPermissionDenied(error) {
             sftpReadIssue = error.localizedDescription
         } catch {
@@ -1115,8 +1149,9 @@ struct FileWorkspace: View {
                 let permissionDenied = (error as? BatchFailure)?.failures.contains {
                     RemoteFileFailure.isPermissionDenied($0.error)
                 } ?? RemoteFileFailure.isPermissionDenied(error)
-                if let capabilities, !administratorEnabled, permissionDenied, supportsUnixFiles {
-                    message += "\n\n" + capabilities.administratorPermissionHint
+                if permissionDenied, let current = workspace.sshConnection(for: host).capabilities,
+                   !current.isRoot, !usesSudo, current.supportsUnixFiles {
+                    message += "\n\n" + current.administratorPermissionHint
                 }
                 operationFailure = message
             }

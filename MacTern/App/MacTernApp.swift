@@ -36,7 +36,7 @@ struct MacTernApp: App {
     var body: some Scene {
         Window("MacTern", id: "main") {
             WorkspaceView(workspace: workspace, preferences: preferences, sidebarVisibility: $sidebarVisibility,
-                          needsInitialSetup: needsInitialSetup, onClose: mainWindowDidClose)
+                          needsInitialSetup: needsInitialSetup, onHide: hideMainWindow, onClose: mainWindowDidClose)
                 .sheet(isPresented: Binding(get: { needsInitialSetup }, set: { _ in })) {
                     InitialSetupView(store: workspace.store, complete: finishInitialSetup)
                 }
@@ -68,6 +68,12 @@ struct MacTernApp: App {
                 Button("New Connection…") { workspace.addConnection() }
                     .keyboardShortcut("n", modifiers: .command)
                     .disabled(needsInitialSetup)
+                #if DEBUG && arch(arm64)
+                if SPICEConsole.isInstalled {
+                    Button("Open SPICE Console…", action: SPICEConsole.show)
+                        .keyboardShortcut("o", modifiers: .command)
+                }
+                #endif
                 Button("New Terminal") { workspace.openCurrentTerminal() }
                     .keyboardShortcut("t", modifiers: .command)
                     .disabled(needsInitialSetup)
@@ -107,11 +113,19 @@ struct MacTernApp: App {
         settingsWindow.close()
         workspace.closeMainWindow()
     }
+
+    private func hideMainWindow(_ window: NSWindow) {
+        aboutWindow.close()
+        settingsWindow.close()
+        applicationDelegate.hiddenMainWindow = window
+        window.orderOut(nil)
+    }
 }
 
 @MainActor
 private final class MacTernApplicationDelegate: NSObject, NSApplicationDelegate {
     weak var workspace: WorkspaceModel?
+    weak var hiddenMainWindow: NSWindow?
 
     let updaterController: SPUStandardUpdaterController? = {
         guard let key = Bundle.main.object(forInfoDictionaryKey: "SUPublicEDKey") as? String,
@@ -123,7 +137,22 @@ private final class MacTernApplicationDelegate: NSObject, NSApplicationDelegate 
         false
     }
 
+    func applicationShouldHandleReopen(_ sender: NSApplication, hasVisibleWindows flag: Bool) -> Bool {
+        guard let window = hiddenMainWindow else { return true }
+        hiddenMainWindow = nil
+        guard !window.isVisible else { return true }
+        window.makeKeyAndOrderFront(nil)
+        return false
+    }
+
+    #if DEBUG && arch(arm64)
+    func application(_ application: NSApplication, open urls: [URL]) {
+        urls.forEach(SPICEConsole.open)
+    }
+    #endif
+
     func applicationWillTerminate(_ notification: Notification) {
+        SPICEConsole.closeAll()
         workspace?.shutdown()
     }
 

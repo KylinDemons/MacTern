@@ -165,10 +165,13 @@ final class WorkspaceModel {
         let sections = WorkspaceSection.available(for: profile.kind)
         guard profile.kind == .ssh else { return sections }
         let host = profile.resolvingJumpProfiles(in: store.profiles)
-        guard let capabilities = sshConnection(for: host).capabilities else {
+        let connection = sshConnection(for: host)
+        guard let capabilities = connection.capabilities else {
             return [.overview, .terminal, .files, .ports]
         }
-        return sections.filter { capabilities.supports($0, fileProtocol: host.sshFileProtocol) }
+        return sections.filter {
+            capabilities.supports($0) || ($0 == .ports && connection.pendingSections.contains(.ports))
+        }
     }
 
     func showUtility(_ section: WorkspaceSection) {

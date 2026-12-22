@@ -29,6 +29,24 @@
           }
         }
       }
+    },
+    "NSMicrophoneUsageDescription" : {
+      "comment" : "Privacy - Microphone Usage Description",
+      "extractionState" : "stale",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "MacTern sends microphone audio to a virtual machine when you enable its SPICE microphone."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "在 SPICE 会话中开启麦克风转发后，MacTern 会将麦克风声音发送给虚拟机。"
+          }
+        }
+      }
     }
   },
   "version" : "1.0"

@@ -39,9 +39,11 @@ struct WorkspaceView: View {
     let preferences: AppPreferences
     @Binding var sidebarVisibility: NavigationSplitViewVisibility
     let needsInitialSetup: Bool
+    let onHide: (NSWindow) -> Void
     let onClose: () -> Void
     @Environment(\.openWindow) private var openWindow
     @AppStorage("localMonitorRefreshInterval") private var localMonitorRefreshInterval = MonitorRefreshInterval.fiveSeconds
+    @AppStorage("showsConnectionSummary") private var showsConnectionSummary = true
     @State private var confirmsClearingConnectionData = false
     @State private var pendingDeletion: HostProfile?
     @State private var pendingClose: (() -> Void)?
@@ -458,19 +460,44 @@ struct WorkspaceView: View {
     }
 
     private var hostIdentity: some View {
-        let summary = hostSummary
-        return VStack(alignment: .leading, spacing: 3) {
-            Text(host.name)
-                .font(.title3.weight(.semibold))
-                .lineLimit(1)
-            Text(summary)
-                .font(.caption)
-                .foregroundStyle(.secondary)
-                .lineLimit(host.kind == .local ? 1 : 2)
-                .fixedSize(horizontal: false, vertical: true)
-                .textSelection(.enabled)
-                .help(String(summary.characters))
+        VStack(alignment: .leading, spacing: 3) {
+            if host.kind == .local {
+                hostName
+            } else {
+                connectionSummaryButton
+            }
+            if host.kind == .local || showsConnectionSummary {
+                let summary = hostSummary
+                Text(summary)
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+                    .lineLimit(host.kind == .local ? 1 : 2)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .textSelection(.enabled)
+                    .help(String(summary.characters))
+            }
         }
+    }
+
+    private var hostName: some View {
+        Text(host.name)
+            .font(.title3.weight(.semibold))
+            .lineLimit(1)
+    }
+
+    private var connectionSummaryButton: some View {
+        let title = showsConnectionSummary
+            ? String(localized: "Hide Connection Summary")
+            : String(localized: "Show Connection Summary")
+        return Button {
+            showsConnectionSummary.toggle()
+        } label: {
+            hostName
+                .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .accessibilityHint(Text(title))
+        .help(title)
     }
 
     private var hostSummary: AttributedString {
@@ -491,9 +518,9 @@ struct WorkspaceView: View {
     }
 
     @ViewBuilder private var activeWorkspace: some View {
-        if host.kind == .ssh, workspace.section == .files || disconnectedToolDescription != nil {
+        if host.kind == .ssh, let description = disconnectedToolDescription {
             let connection = workspace.sshConnection(for: host)
-            if !connection.isConnected, let description = disconnectedToolDescription {
+            if !connection.isConnected {
                 ContentUnavailableView {
                     Label(workspace.section.title, systemImage: workspace.section.icon)
                 } description: {
@@ -502,15 +529,15 @@ struct WorkspaceView: View {
                     Button("Connect") { workspace.connectSSH(for: host) }
                         .workspaceButtonStyle(prominent: true)
                 }
-            } else if connection.isConnected, let capabilities = connection.capabilities,
-                      !capabilities.supports(workspace.section, fileProtocol: host.sshFileProtocol) {
+            } else if connection.capabilities == nil || connection.pendingSections.contains(workspace.section) {
+                ProgressView("Checking available host features…").frame(maxWidth: .infinity, maxHeight: .infinity)
+            } else if let capabilities = connection.capabilities,
+                      !capabilities.supports(workspace.section) {
                 ContentUnavailableView {
                     Label(sectionTitle(workspace.section, platform: capabilities.platform), systemImage: workspace.section.icon)
                 } description: {
                     Text("This feature is unavailable for the current SSH connection.")
                 }
-            } else if connection.isConnected, connection.capabilities == nil {
-                ProgressView("Checking available host features…").frame(maxWidth: .infinity, maxHeight: .infinity)
             } else {
                 selectedWorkspace
             }
@@ -549,8 +576,7 @@ struct WorkspaceView: View {
             if host.kind == .ssh {
                 let connection = workspace.sshConnection(for: host)
                 FileWorkspace(host: host, workspace: workspace, preferences: preferences, capabilities: connection.capabilities)
-                    .id(connection.capabilities?.fileProtocol(preferred: host.sshFileProtocol))
-                    .id(connection.capabilities?.supportsUnixFiles)
+                    .id(connection.isConnected)
                     .id(host)
             }
         case .monitor:
@@ -632,23 +658,19 @@ struct WorkspaceView: View {
 
     private func shouldCloseWindow(_ window: NSWindow) -> Bool {
         guard pendingClose == nil, window.attachedSheet == nil else { return false }
-        let shouldQuit = preferences.mainWindowCloseBehavior == .quit
-        let affectedSessions = shouldQuit ? workspace.sessions : workspace.attachedSessions
-        let close: () -> Void = { [weak window] in
-            if shouldQuit {
-                // Leave the window open if an unsaved editor cancels the quit request.
-                Task { NSApp.terminate(nil) }
-            } else {
-                window?.close()
-            }
+        if preferences.mainWindowCloseBehavior == .keepRunning {
+            onHide(window)
+            return false
         }
 
-        if affectedSessions.contains(where: { $0.state.isOpen }) {
-            pendingClose = close
-        } else if shouldQuit {
-            close()
+        let quit: () -> Void = {
+            // Leave the window open if an unsaved editor cancels the quit request.
+            Task { NSApp.terminate(nil) }
+        }
+        if workspace.sessions.contains(where: { $0.state.isOpen }) {
+            pendingClose = quit
         } else {
-            return true
+            quit()
         }
         return false
     }

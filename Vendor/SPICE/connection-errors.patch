@@ -1,0 +1,27 @@
+diff --git a/ThirdParty/CocoaSpice/Sources/CocoaSpice/CSConnection.m b/ThirdParty/CocoaSpice/Sources/CocoaSpice/CSConnection.m
+--- a/ThirdParty/CocoaSpice/Sources/CocoaSpice/CSConnection.m
++++ b/ThirdParty/CocoaSpice/Sources/CocoaSpice/CSConnection.m
+@@ -73,10 +73,7 @@
+             error = spice_channel_get_error(channel);
+-            if (error && event != SPICE_CHANNEL_ERROR_CONNECT) {
+-                g_message("channel error: %s", error->message);
+-            }
+             switch (event) {
+                 case SPICE_CHANNEL_ERROR_IO: code = kCSConnectionErrorIO; break;
+-                case SPICE_CHANNEL_ERROR_TLS:
++                case SPICE_CHANNEL_ERROR_TLS: code = kCSConnectionErrorCertificate; break;
+                 case SPICE_CHANNEL_ERROR_LINK:
+                 case SPICE_CHANNEL_ERROR_AUTH: code = kCSConnectionErrorAuthentication; break;
+                 case SPICE_CHANNEL_ERROR_CONNECT: code = kCSConnectionErrorConnect; break;
+diff --git a/ThirdParty/CocoaSpice/Sources/CocoaSpice/include/CSConnectionDelegate.h b/ThirdParty/CocoaSpice/Sources/CocoaSpice/include/CSConnectionDelegate.h
+--- a/ThirdParty/CocoaSpice/Sources/CocoaSpice/include/CSConnectionDelegate.h
++++ b/ThirdParty/CocoaSpice/Sources/CocoaSpice/include/CSConnectionDelegate.h
+@@ -49,5 +49,8 @@
+     /// Other error
+     kCSConnectionErrorUnknown,
++
++    /// TLS certificate or handshake verification failed
++    kCSConnectionErrorCertificate,
+ };
+ 
+ NS_ASSUME_NONNULL_BEGIN

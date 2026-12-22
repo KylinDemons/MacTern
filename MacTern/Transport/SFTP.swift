@@ -1,6 +1,12 @@
 import Darwin
 import Foundation
 
+struct SFTPOpenFailure: LocalizedError {
+    let underlying: Error
+
+    var errorDescription: String? { underlying.localizedDescription }
+}
+
 struct SFTPClient: RemoteFileClient {
     let host: HostProfile
     let ssh: OpenSSH
@@ -44,7 +50,7 @@ struct SFTPClient: RemoteFileClient {
     }
 
     func list(_ path: String) async throws -> RemoteDirectory {
-        try await perform(interruptPendingRequests: true) { try $0.list(path) }
+        try await perform(interruptPendingRequests: true, distinguishesOpenFailure: true) { try $0.list(path) }
     }
 
     func resolveLink(_ link: RemoteFile) async throws -> RemoteFile {
@@ -91,6 +97,7 @@ struct SFTPClient: RemoteFileClient {
     }
 
     private func perform<T: Sendable>(interruptPendingRequests: Bool = false,
+                                      distinguishesOpenFailure: Bool = false,
                                       _ operation: @escaping @Sendable (SFTPSession) throws -> T) async throws -> T {
         if let message = host.validationMessage { throw MacTernError(message: message) }
         let cancellation = SFTPCancellation()
@@ -99,8 +106,14 @@ struct SFTPClient: RemoteFileClient {
                 DispatchQueue.global(qos: .userInitiated).async { [host, ssh] in
                     do {
                         try cancellation.check()
-                        let session = try SFTPSession(invocation: ssh.sftpInvocation(for: host), cancellation: cancellation,
+                        let invocation = try ssh.sftpInvocation(for: host)
+                        let session: SFTPSession
+                        do {
+                            session = try SFTPSession(invocation: invocation, cancellation: cancellation,
                                                       interruptPendingRequests: interruptPendingRequests)
+                        } catch where distinguishesOpenFailure && !(error is CancellationError) {
+                            throw SFTPOpenFailure(underlying: error)
+                        }
                         defer { session.close() }
                         continuation.resume(returning: try operation(session))
                     } catch let status as SFTPStatus where status.code == 3 {

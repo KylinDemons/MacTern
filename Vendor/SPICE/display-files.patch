@@ -1,0 +1,45 @@
+--- a/SpiceDisplayView.swift
++++ b/SpiceDisplayView.swift
+@@ -11,6 +11,8 @@
+ final class SpiceDisplayView: MTKView {
+ 
+     let router = SpiceInputRouter()
++    var canDropFiles: (() -> Bool)?
++    var onDropFiles: (([URL]) -> Bool)?
+     var zoomLimit: CGFloat? {
+         didSet { updateViewport() }
+     }
+@@ -59,6 +61,7 @@
+     }
+ 
+     private func commonInit() {
++        registerForDraggedTypes([.fileURL])
+         colorPixelFormat = .bgra8Unorm
+         framebufferOnly = false
+         // Frames are pushed by CocoaSpice; run continuously so the latest texture
+@@ -77,8 +80,25 @@
+             forName: NSApplication.didResignActiveNotification, object: nil, queue: .main) { [weak self] _ in
+             self?.showHostCursor()
+         }
++    }
++
++    override func draggingEntered(_ sender: NSDraggingInfo) -> NSDragOperation {
++        draggingUpdated(sender)
++    }
++
++    override func draggingUpdated(_ sender: NSDraggingInfo) -> NSDragOperation {
++        guard canDropFiles?() == true, sender.draggingSourceOperationMask.contains(.copy) else { return [] }
++        return .copy
+     }
+ 
++    override func performDragOperation(_ sender: NSDraggingInfo) -> Bool {
++        guard draggingUpdated(sender) == .copy,
++              let files = sender.draggingPasteboard.readObjects(
++                forClasses: [NSURL.self], options: [.urlReadingFileURLsOnly: true]
++              ) as? [URL], !files.isEmpty else { return false }
++        return onDropFiles?(files) == true
++    }
++
+     deinit {
+         showHostCursor()
+         for observer in [hideCursorPrefObserver, appResignObserver].compactMap({ $0 }) {
