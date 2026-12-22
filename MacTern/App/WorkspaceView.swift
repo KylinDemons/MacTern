@@ -62,6 +62,12 @@ struct WorkspaceView: View {
         return .host(host.id, workspace.section)
     }
 
+    private var navigationTitle: String {
+        guard case .host = activeDestination else { return workspace.section.title }
+        if host.kind == .local { return host.name }
+        return String(localized: "Remote Host Connection")
+    }
+
     var body: some View {
         Group {
             if needsInitialSetup {
@@ -93,7 +99,7 @@ struct WorkspaceView: View {
                     .ignoresSafeArea()
                     .accessibilityHidden(true)
             }
-            .navigationTitle(activeDestination == .host(host.id, workspace.section) ? host.name : workspace.section.title)
+            .navigationTitle(navigationTitle)
             .alert(Text(powerPrompt?.title ?? "Power"), isPresented: Binding(
                 get: { powerPrompt != nil }, set: { if !$0 { powerPrompt = nil } }
             ), presenting: powerPrompt, actions: powerPromptActions, message: powerPromptMessage)

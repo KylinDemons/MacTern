@@ -40,6 +40,7 @@ Multi-Terminal Workbench · SSH / Mosh / Telnet / Serial · X11 Forwarding · Cr
 - **Graphical Remote File Manager & Text Editor**: Dual-protocol SFTP / SCP file management with a unified transfer task center (Pause / Resume / Cancel) and packed streaming directory transfers. Includes remote archive compression & extraction, visual file/folder permission editing, owner/group editing, `sudo` privilege elevation, and a remote text editor with syntax highlighting for 9+ language categories.
 - **Cross-Platform Host Overview, Real-Time Monitoring & System Operations**: Automatically detects remote **Linux / macOS / Windows** platforms and adapts available features dynamically. Locally monitors CPU / GPU / Apple Neural Engine (ANE) / memory / battery / fans / network traffic and **NVMe & ATA disk S.M.A.R.T.** health. Remotely monitors Linux CPU, memory, disk I/O, GPU, and sensors, alongside integrated **Ports**, **Processes**, **Services (`systemd` / `launchd` / Windows Services)**, **Containers (Docker / Podman)**, and **System Logs** management.
 - **Linux Firewall Management**: Inspect firewalld zones, UFW rules, and live nftables rulesets over SSH. Manage runtime and permanent firewalld rules, UFW inbound and outbound rules, and live nftables input rules, with port, protocol, and IPv4/IPv6 address filters.
+- **Integrated SPICE Console**: Manage virtual machines remotely on KVM-based platforms such as Proxmox VE, with audio input and output, clipboard sharing, and file sharing.
 - **Native Network & System Utilities**: Built-in **LAN Scan**, **Port Scan**, **NAT Type Test**, **iperf3 Speed Test**, **IPv4/IPv6 Subnet Calculator & ULA Generator**, **MAC Address Analysis**, **File Checksum**, and **Docker Compose Converter**.
 - **Secure Credential Storage**: Supports **macOS Keychain**, a **local Encrypted Vault**, and plaintext storage modes with atomic, safe migration between modes.
 
@@ -122,6 +123,8 @@ MacTern integrates the following open-source projects for terminal emulation, re
 ### 3. Feedback & Contributing
 
 Bug reports, feature suggestions, and new utility requests are welcome via [**Issues**](https://github.com/KylinDemons/MacTern/issues), and code contributions via [**Pull Requests**](https://github.com/KylinDemons/MacTern/pulls) are always appreciated!
+
+If you enjoy using MacTern, consider sponsoring the developer to help bring improvements such as Apple notarization to the project sooner.
 
 ---
 

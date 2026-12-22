@@ -14448,6 +14448,16 @@
         }
       }
     },
+    "Remote Host Connection" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "远程主机连接"
+          }
+        }
+      }
+    },
     "Remote X11 Window" : {
       "localizations" : {
         "zh-Hans" : {
