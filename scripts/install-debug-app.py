@@ -20,10 +20,13 @@ def bundle_identifier(app):
 
 def embed_spice_if_prepared(app):
     root = Path(__file__).resolve().parent.parent
-    runtime = root / ".build/mactern-spice/runtime/Frameworks/libMacTernSPICE.dylib"
+    spice_build = root / ".build/mactern-spice"
+    runtime = spice_build / "universal/runtime"
     architectures = os.environ.get("ARCHS", platform.machine()).split()
-    if platform.machine() == "arm64" and "arm64" in architectures and runtime.is_file():
-        subprocess.run(["/bin/sh", root / "Vendor/SPICE/package-debug-runtime.sh", app], check=True)
+    if not (runtime / "Frameworks/libMacTernSPICE.dylib").is_file() and architectures == ["arm64"]:
+        runtime = spice_build / "runtime"
+    if (runtime / "Frameworks/libMacTernSPICE.dylib").is_file():
+        subprocess.run(["/bin/sh", root / "Vendor/SPICE/package-debug-runtime.sh", app, runtime], check=True)
 
 
 def install():

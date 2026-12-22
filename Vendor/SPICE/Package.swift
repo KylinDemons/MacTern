@@ -1,4 +1,5 @@
 // swift-tools-version:5.9
+import Foundation
 import PackageDescription
 
 let frameworks = [
@@ -12,9 +13,12 @@ let plugins = [
     "coreelements", "gio", "jpeg", "osxaudio", "playback", "typefindfunctions", "videoconvert",
     "videofilter", "videorate", "videoscale", "videotestsrc", "volume",
 ]
-var flags = ["-F", "Frameworks"]
+let sysroot = ProcessInfo.processInfo.environment["MACTERN_SPICE_SYSROOT"]
+let frameworkPath = sysroot.map { "\($0)/Frameworks" } ?? "Frameworks"
+let pluginPath = sysroot.map { "\($0)/lib/gstreamer-1.0" } ?? "Frameworks/gstreamer-1.0"
+var flags = ["-F", frameworkPath]
 for framework in frameworks { flags += ["-framework", framework] }
-for plugin in plugins { flags += ["-Xlinker", "Frameworks/gstreamer-1.0/libgst\(plugin).a"] }
+for plugin in plugins { flags += ["-Xlinker", "\(pluginPath)/libgst\(plugin).a"] }
 flags += ["-Xlinker", "-rpath", "-Xlinker", "@loader_path"]
 
 let package = Package(

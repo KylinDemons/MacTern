@@ -68,12 +68,10 @@ struct MacTernApp: App {
                 Button("New Connection…") { workspace.addConnection() }
                     .keyboardShortcut("n", modifiers: .command)
                     .disabled(needsInitialSetup)
-                #if DEBUG && arch(arm64)
                 if SPICEConsole.isInstalled {
                     Button("Open SPICE Console…", action: SPICEConsole.show)
                         .keyboardShortcut("o", modifiers: .command)
                 }
-                #endif
                 Button("New Terminal") { workspace.openCurrentTerminal() }
                     .keyboardShortcut("t", modifiers: .command)
                     .disabled(needsInitialSetup)
@@ -145,11 +143,9 @@ private final class MacTernApplicationDelegate: NSObject, NSApplicationDelegate 
         return false
     }
 
-    #if DEBUG && arch(arm64)
     func application(_ application: NSApplication, open urls: [URL]) {
         urls.forEach(SPICEConsole.open)
     }
-    #endif
 
     func applicationWillTerminate(_ notification: Notification) {
         SPICEConsole.closeAll()

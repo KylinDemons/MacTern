@@ -22,6 +22,7 @@ To create a Developer ID-signed and notarized DMG, run
   ./scripts/package-dmg.sh
 
 Both release modes use the Sparkle key in your Keychain (account "mactern").
+Prepare the Universal SPICE runtime as described in Vendor/SPICE/README.md.
 Put previous, published Sparkle-enabled DMGs in .build/release/update-history/
 to generate delta updates.
 EOF
@@ -84,6 +85,10 @@ set -- "$@" "MACTERN_UPDATE_PUBLIC_KEY=$public_key"
 repo_root=$(CDPATH='' cd -- "$(dirname -- "$0")/.." && pwd -P)
 cd "$repo_root"
 output_dir="$repo_root/.build/release"
+spice_runtime="$repo_root/.build/mactern-spice/universal/runtime"
+if [ -n "$sparkle_bin" ] || [ -d "$spice_runtime" ]; then
+    python3 Vendor/SPICE/verify-runtime.py "$spice_runtime/Frameworks"
+fi
 mkdir -p "$output_dir"
 stage=$(mktemp -d "$output_dir/.mactern-dmg.XXXXXX")
 mount_dir="$stage/mount"
@@ -104,6 +109,10 @@ printf 'Building MacTern for arm64 and x86_64…\n'
 archive="$stage/MacTern.xcarchive"
 /usr/bin/xcodebuild "$@" -archivePath "$archive" archive
 app="$archive/Products/Applications/MacTern.app"
+if [ -d "$spice_runtime" ]; then
+    printf 'Embedding and signing the Universal SPICE runtime…\n'
+    /bin/sh Vendor/SPICE/package-runtime.sh "$app" "$spice_runtime" "${signing_identity:--}"
+fi
 info="$app/Contents/Info.plist"
 version=$(/usr/libexec/PlistBuddy -c 'Print :CFBundleShortVersionString' "$info")
 build=$(/usr/libexec/PlistBuddy -c 'Print :CFBundleVersion' "$info")
@@ -136,6 +145,9 @@ case $architectures in
     *) fail "Expected arm64 and x86_64 in the packaged app. Found $architectures." ;;
 esac
 /usr/bin/codesign --verify --deep --strict "$mounted_app"
+if [ -d "$spice_runtime" ]; then
+    python3 Vendor/SPICE/verify-runtime.py "$mounted_app/Contents/Frameworks/MacTernSPICE"
+fi
 /usr/bin/hdiutil detach "$mount_dir"
 mounted=false
 
