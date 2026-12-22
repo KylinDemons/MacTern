@@ -1,0 +1,22 @@
+--- a/SpiceDisplayView.swift
++++ b/SpiceDisplayView.swift
+@@ -12,6 +12,9 @@
+ final class SpiceDisplayView: MTKView {
+ 
+     let router = SpiceInputRouter()
++    var zoomLimit: CGFloat? {
++        didSet { updateViewport() }
++    }
+     private var renderer: CSMetalRenderer?
+     private(set) weak var attachedDisplay: CSDisplay?
+ 
+@@ -174,7 +177,8 @@
+         // Single source of truth: the renderer and the input router MUST see the
+         // same number, snap included, or the guest cursor drifts from the macOS
+         // pointer.
+-        let scale = DisplayScale.renderScale(guest: guest, drawable: drawable)
++        let fit = DisplayScale.renderScale(guest: guest, drawable: drawable)
++        let scale = min(zoomLimit ?? fit, fit)
+         // Nudges the centred quad onto whole drawable pixels. The input router
+         // subtracts the same origin, so both stay on the identical transform.
+         return ViewportInfo(guestSize: guest,

@@ -1097,6 +1097,17 @@
         }
       }
     },
+    "Actual Size (100%)" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "实际大小（100%）"
+          }
+        }
+      }
+    },
     "Adaptive" : {
       "localizations" : {
         "zh-Hans" : {
@@ -1437,6 +1448,17 @@
         }
       }
     },
+    "Allow MacTern in System Settings → Privacy & Security → Microphone to send audio to the virtual machine." : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "在「系统设置 → 隐私与安全性 → 麦克风」中允许 MacTern，才能向虚拟机发送声音。"
+          }
+        }
+      }
+    },
     "Allow MacTern to access the local network in System Settings." : {
       "localizations" : {
         "zh-Hans" : {
@@ -1733,6 +1755,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "每次询问"
+          }
+        }
+      }
+    },
+    "Audio and Clipboard" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "音频与剪贴板"
           }
         }
       }
@@ -2429,6 +2462,17 @@
         }
       }
     },
+    "Cancel File Transfer" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "取消文件传输"
+          }
+        }
+      }
+    },
     "Cancelled" : {
       "localizations" : {
         "zh-Hans" : {
@@ -2568,6 +2612,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "检查并请求授权"
+          }
+        }
+      }
+    },
+    "Check for Updates…" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "检查更新…"
           }
         }
       }
@@ -2900,6 +2954,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "选择用户组"
+          }
+        }
+      }
+    },
+    "Choose regular files to send, or use Share Folder for a directory." : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "请选择要发送的普通文件。共享目录请使用「共享文件夹」。"
           }
         }
       }
@@ -3691,6 +3756,17 @@
         }
       }
     },
+    "Connecting to SPICE…" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "正在连接 SPICE…"
+          }
+        }
+      }
+    },
     "Connecting…" : {
       "localizations" : {
         "zh-Hans" : {
@@ -4369,6 +4445,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "无法配置 SSH 跳板机。"
+          }
+        }
+      }
+    },
+    "Could not reach the SPICE server. Check the address, network, or connection file." : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "无法访问 SPICE 服务器。请检查地址、网络或连接文件。"
           }
         }
       }
@@ -5533,6 +5620,17 @@
         }
       }
     },
+    "Disconnected. Open a new .vv file or connect to a SPICE address." : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "连接已断开。打开新的 .vv 文件，或输入 SPICE 地址重新连接。"
+          }
+        }
+      }
+    },
     "Discovered By" : {
       "localizations" : {
         "zh-Hans" : {
@@ -5599,6 +5697,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "关闭"
+          }
+        }
+      }
+    },
+    "Display Scale" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "显示缩放"
           }
         }
       }
@@ -5867,6 +5976,17 @@
         }
       }
     },
+    "Drop files from Finder onto the console to send them." : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "将文件从 Finder 拖到控制台即可发送。"
+          }
+        }
+      }
+    },
     "Duplex" : {
       "localizations" : {
         "zh-Hans" : {
@@ -6064,6 +6184,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "启用自启"
+          }
+        }
+      }
+    },
+    "Enable SPICE folder sharing for this VM and run spice-webdavd in the guest." : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "请为虚拟机启用 SPICE 文件夹共享，并在来宾中运行 spice-webdavd。"
           }
         }
       }
@@ -6405,6 +6536,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "请输入大于 0 的整数作为内存上限。"
+          }
+        }
+      }
+    },
+    "Enter a SPICE address with a port, such as spice://host.example.org:5900." : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "请输入带端口的 SPICE 地址，例如 spice://host.example.org:5900。"
           }
         }
       }
@@ -7301,6 +7443,17 @@
         }
       }
     },
+    "Files Sent" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "文件已发送"
+          }
+        }
+      }
+    },
     "Files: %lld · SSH destinations: %lld" : {
       "localizations" : {
         "zh-Hans" : {
@@ -7457,6 +7610,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "第一个子网"
+          }
+        }
+      }
+    },
+    "Fit to Window" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "适应窗口"
           }
         }
       }
@@ -7657,6 +7821,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "格式"
+          }
+        }
+      }
+    },
+    "Forward Microphone" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "转发麦克风"
           }
         }
       }
@@ -8011,6 +8186,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "隐藏批量命令"
+          }
+        }
+      }
+    },
+    "Hide Connection Summary" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "隐藏连接摘要"
           }
         }
       }
@@ -8422,6 +8607,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "在「系统设置 → 隐私与安全 → 完全磁盘访问权限」中为 MacTern 开启权限。如果列表中没有 MacTern，请点按「+」添加。如 macOS 提示，请重新打开 MacTern。"
+          }
+        }
+      }
+    },
+    "In the guest, open dav://127.0.0.1:9843." : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "在来宾中打开 dav://127.0.0.1:9843。"
           }
         }
       }
@@ -10228,6 +10424,17 @@
         }
       }
     },
+    "Manual spice:// connections are unencrypted. You can also open a .vv file." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "手动输入的 spice:// 地址使用明文连接，或者打开.vv文件。"
+          }
+        }
+      }
+    },
     "Manufacturer" : {
       "localizations" : {
         "zh-Hans" : {
@@ -10546,6 +10753,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "指标采集失败"
+          }
+        }
+      }
+    },
+    "Microphone Access Is Off" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "麦克风权限未开启"
           }
         }
       }
@@ -12255,6 +12473,28 @@
         }
       }
     },
+    "Open .vv File…" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "打开 .vv 文件…"
+          }
+        }
+      }
+    },
+    "Open a Proxmox SPICE .vv file with a proxy, TLS certificate, and connection ticket." : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "请打开包含代理地址、TLS 证书和连接票据的 Proxmox SPICE .vv 文件。"
+          }
+        }
+      }
+    },
     "Open a terminal session for %@." : {
       "localizations" : {
         "zh-Hans" : {
@@ -12331,6 +12571,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "已打开的会话"
+          }
+        }
+      }
+    },
+    "Open SPICE Console…" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "打开 SPICE 控制台…"
           }
         }
       }
@@ -12737,6 +12988,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "密码"
+          }
+        }
+      }
+    },
+    "Password (Optional)" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "密码（选填）"
           }
         }
       }
@@ -14186,6 +14448,16 @@
         }
       }
     },
+    "Remote Host Connection" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "远程主机连接"
+          }
+        }
+      }
+    },
     "Remote X11 Window" : {
       "localizations" : {
         "zh-Hans" : {
@@ -15012,6 +15284,17 @@
         }
       }
     },
+    "Run the SPICE guest agent to receive files." : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "请运行 SPICE 来宾代理以接收文件。"
+          }
+        }
+      }
+    },
     "Running" : {
       "localizations" : {
         "zh-Hans" : {
@@ -15592,6 +15875,50 @@
         }
       }
     },
+    "Send Files" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "发送文件"
+          }
+        }
+      }
+    },
+    "Send Files to Guest" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "发送文件到来宾"
+          }
+        }
+      }
+    },
+    "Send Files to Guest…" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "发送文件到来宾…"
+          }
+        }
+      }
+    },
+    "Send Keys" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "发送按键"
+          }
+        }
+      }
+    },
     "Send keystrokes and pasted text from a selected pane to all selected terminals." : {
       "localizations" : {
         "zh-Hans" : {
@@ -15978,6 +16305,50 @@
         }
       }
     },
+    "Share Folder" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "共享文件夹"
+          }
+        }
+      }
+    },
+    "Share Folder Read-Only" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "以只读方式共享文件夹"
+          }
+        }
+      }
+    },
+    "Share Folder Read-Only…" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "以只读方式共享文件夹…"
+          }
+        }
+      }
+    },
+    "Share Text Clipboard" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "共享文本剪贴板"
+          }
+        }
+      }
+    },
     "Shell" : {
       "localizations" : {
         "zh-Hans" : {
@@ -16014,6 +16385,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "显示批量命令"
+          }
+        }
+      }
+    },
+    "Show Connection Summary" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "显示连接摘要"
           }
         }
       }
@@ -16420,6 +16801,64 @@
         }
       }
     },
+    "SPICE Address" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "SPICE 地址"
+          }
+        }
+      }
+    },
+    "SPICE authentication was rejected. Check the password or open a fresh .vv file." : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "SPICE 认证被拒绝。请检查密码，或打开新下载的 .vv 文件。"
+          }
+        }
+      }
+    },
+    "SPICE Connection" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "SPICE 连接"
+          }
+        }
+      }
+    },
+    "SPICE Console" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "SPICE 控制台"
+          }
+        }
+      }
+    },
+    "SPICE Files" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "SPICE 文件"
+          }
+        }
+      }
+    },
+    "SPICE Runtime Unavailable" : {
+
+    },
     "SSD Temperature" : {
       "localizations" : {
         "zh-Hans" : {
@@ -16769,6 +17208,28 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "停止服务端"
+          }
+        }
+      }
+    },
+    "Stop Sharing “%@”" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "停止共享「%@」"
+          }
+        }
+      }
+    },
+    "Stop Sharing Folder" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "停止共享文件夹"
           }
         }
       }
@@ -17761,6 +18222,17 @@
         }
       }
     },
+    "The files could not be sent. Check file access and the guest agent." : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "无法发送文件。请检查文件访问权限和来宾代理。"
+          }
+        }
+      }
+    },
     "The firewall rules changed on the host. Review the refreshed rules and try again." : {
       "localizations" : {
         "zh-Hans" : {
@@ -17777,6 +18249,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "防火墙工具返回了不完整或无法识别的响应。"
+          }
+        }
+      }
+    },
+    "The folder could not be shared." : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "无法共享该文件夹。"
           }
         }
       }
@@ -18352,6 +18835,50 @@
         }
       }
     },
+    "The SPICE connection could not start." : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "无法开始 SPICE 连接。"
+          }
+        }
+      }
+    },
+    "The SPICE connection failed." : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "SPICE 连接失败。"
+          }
+        }
+      }
+    },
+    "The SPICE TLS handshake failed. Check the proxy and server certificate." : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "SPICE TLS 握手失败。请检查代理和服务器证书。"
+          }
+        }
+      }
+    },
+    "The SPICE worker could not start." : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "无法启动 SPICE 客户端。"
+          }
+        }
+      }
+    },
     "The SSH connection could not be restored. Try again or save to your Mac." : {
       "localizations" : {
         "zh-Hans" : {
@@ -18571,6 +19098,9 @@
           }
         }
       }
+    },
+    "This build does not include a working SPICE runtime." : {
+
     },
     "This endpoint is used by %@ on the SSH host. Leave it blank to use the engine’s default." : {
       "localizations" : {
@@ -18923,6 +19453,17 @@
         }
       }
     },
+    "Toggle Full Screen" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "切换全屏"
+          }
+        }
+      }
+    },
     "Toggle Sidebar" : {
       "localizations" : {
         "zh-Hans" : {
@@ -19040,6 +19581,28 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "跟踪暂停"
+          }
+        }
+      }
+    },
+    "Transfer Canceled" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "传输已取消"
+          }
+        }
+      }
+    },
+    "Transfer Failed" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "传输失败"
           }
         }
       }
@@ -20925,6 +21488,28 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "区域"
+          }
+        }
+      }
+    },
+    "Zoom In" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "放大"
+          }
+        }
+      }
+    },
+    "Zoom Out" : {
+      "extractionState" : "stale",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "缩小"
           }
         }
       }

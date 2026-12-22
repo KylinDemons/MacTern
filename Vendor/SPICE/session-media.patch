@@ -1,0 +1,248 @@
+--- a/ThirdParty/CocoaSpice/Sources/CocoaSpice/include/CSConnection.h
++++ b/ThirdParty/CocoaSpice/Sources/CocoaSpice/include/CSConnection.h
+@@ -61,6 +61,9 @@
+ /// When enabled, gstreamer is used to provide audio input/output. Defaults to disabled
+ @property (nonatomic, assign) BOOL audioEnabled;
+ 
++/// Gate native microphone capture for the current SPICE record channel.
++- (void)setMicrophoneForwardingEnabled:(BOOL)enabled;
++
+ - (instancetype)init NS_UNAVAILABLE;
+ 
+ /// Create a new TCP connection
+--- a/ThirdParty/CocoaSpice/Sources/CocoaSpice/CSConnection.m
++++ b/ThirdParty/CocoaSpice/Sources/CocoaSpice/CSConnection.m
+@@ -39,6 +39,8 @@
+ @property (nonatomic, readwrite) SpiceSession *spiceSession;
+ @property (nonatomic, readwrite) SpiceMainChannel *spiceMain;
+ @property (nonatomic, readwrite) SpiceAudio *spiceAudio;
++@property (nonatomic, assign) SpiceRecordChannel *recordChannel;
++@property (nonatomic) BOOL microphoneAllowed;
+ 
+ @end
+ 
+@@ -173,6 +175,70 @@
+     } else {
+         [self.delegate spiceForwardedPortClosed:self port:port];
+     }
++}
++
++static gboolean macTernSkipRecordVolumeSync(SpiceAudio *audio, GAsyncResult *result,
++                                            gboolean *mute, guint8 *channels, guint16 **volume, GError **error)
++{
++    // The bundled GStreamer backend starts the capture device to read its volume.
++    // Keep capture behind the session's record-start gate and leave guest volume alone.
++    if (volume) {
++        *volume = NULL;
++    }
++    return FALSE;
++}
++
++typedef struct {
++    gboolean allowed;
++    gboolean requested;
++    gint format;
++    gint channels;
++    gint frequency;
++} MacTernRecordState;
++
++static const gchar macTernRecordStateKey[] = "mactern-record-state";
++
++static void macTernRecordStart(SpiceRecordChannel *channel, gint format, gint channels, gint frequency, gpointer data)
++{
++    MacTernRecordState *state = data;
++    state->requested = TRUE;
++    state->format = format;
++    state->channels = channels;
++    state->frequency = frequency;
++    if (!state->allowed) {
++        g_signal_stop_emission_by_name(channel, "record-start");
++    }
++}
++
++static void macTernRecordStop(SpiceRecordChannel *channel, gpointer data)
++{
++    MacTernRecordState *state = data;
++    state->requested = FALSE;
++}
++
++- (void)setMicrophoneForwardingEnabled:(BOOL)enabled {
++    [CSMain.sharedInstance asyncWith:^{
++        if (self.microphoneAllowed == enabled) {
++            return;
++        }
++        self.microphoneAllowed = enabled;
++        SpiceRecordChannel *channel = self.recordChannel;
++        if (!channel) {
++            return;
++        }
++        MacTernRecordState *state = g_object_get_data(G_OBJECT(channel), macTernRecordStateKey);
++        state->allowed = enabled;
++        if (!state->requested) {
++            return;
++        }
++        if (enabled) {
++            g_signal_emit_by_name(channel, "record-start", state->format, state->channels, state->frequency);
++        } else {
++            g_signal_emit_by_name(channel, "record-stop");
++            // The guest is still recording. A later opt-in can restart capture.
++            state->requested = TRUE;
++        }
++    }];
+ }
+ 
+ static void cs_channel_new(SpiceSession *s, SpiceChannel *channel, gpointer data)
+@@ -192,6 +258,12 @@
+                          G_CALLBACK(cs_main_channel_event), (__bridge void *)self);
+         g_signal_connect(channel, "main_agent_update",
+                          G_CALLBACK(cs_main_agent_update), (__bridge void *)self);
++        if (self.audioEnabled && !self.spiceAudio) {
++            self.spiceAudio = spice_audio_get(s, CSMain.sharedInstance.glibMainContext);
++            if (self.spiceAudio) {
++                SPICE_AUDIO_GET_CLASS(self.spiceAudio)->get_record_volume_info_finish = macTernSkipRecordVolumeSync;
++            }
++        }
+     }
+     
+     if (SPICE_IS_DISPLAY_CHANNEL(channel)) {
+@@ -238,14 +310,15 @@
+         spice_channel_connect(channel);
+     }
+     
+-    if (SPICE_IS_PLAYBACK_CHANNEL(channel)) {
+-        SPICE_DEBUG("new audio channel");
+-        if (self.audioEnabled) {
+-            self.spiceAudio = spice_audio_get(s, [CSMain sharedInstance].glibMainContext);
+-            spice_channel_connect(channel);
+-        } else {
+-            SPICE_DEBUG("audio disabled");
+-        }
++    if (SPICE_IS_RECORD_CHANNEL(channel)) {
++        // Queued SPICE signals can run after the console and its CSConnection
++        // are gone. Keep their state owned by the emitting channel.
++        MacTernRecordState *state = g_new0(MacTernRecordState, 1);
++        state->allowed = self.microphoneAllowed;
++        g_object_set_data_full(G_OBJECT(channel), macTernRecordStateKey, state, g_free);
++        self.recordChannel = SPICE_RECORD_CHANNEL(channel);
++        g_signal_connect(channel, "record-start", G_CALLBACK(macTernRecordStart), state);
++        g_signal_connect(channel, "record-stop", G_CALLBACK(macTernRecordStop), state);
+     }
+ 
+     if (SPICE_IS_PORT_CHANNEL(channel)) {
+@@ -283,9 +356,14 @@
+         SPICE_DEBUG("zap inputs channel");
+     }
+     
+-    if (SPICE_IS_PLAYBACK_CHANNEL(channel)) {
+-        SPICE_DEBUG("zap audio channel");
+-        self.spiceAudio = NULL;
++    if (SPICE_IS_RECORD_CHANNEL(channel)) {
++        MacTernRecordState *state = g_object_get_data(G_OBJECT(channel), macTernRecordStateKey);
++        if (state) {
++            state->allowed = FALSE;
++        }
++        if (self.recordChannel == SPICE_RECORD_CHANNEL(channel)) {
++            self.recordChannel = NULL;
++        }
+     }
+     
+     if (SPICE_IS_PORT_CHANNEL(channel)) {
+@@ -477,7 +555,9 @@
+ }
+ 
+ - (void)disconnect {
+-    spice_session_disconnect(self.spiceSession);
++    [CSMain.sharedInstance asyncWith:^{
++        spice_session_disconnect(self.spiceSession);
++    }];
+ }
+ 
+ #pragma mark - Proxmox (spice-mac fork addition)
+--- a/ThirdParty/CocoaSpice/Sources/CocoaSpice/CSSession.m
++++ b/ThirdParty/CocoaSpice/Sources/CocoaSpice/CSSession.m
+@@ -160,9 +160,15 @@
+     CSSession *self = (__bridge CSSession *)user_data;
+     char *textData;
+ 
++    if (!self.shareClipboard || !self.pasteboardDelegate || self.sessionReadOnly
++        || selection != VD_AGENT_CLIPBOARD_SELECTION_CLIPBOARD
++        || type != VD_AGENT_CLIPBOARD_UTF8_TEXT || size > 1024 * 1024) {
++        return;
++    }
++
+     SPICE_DEBUG("clipboard got data");
+     
+-    if (type == VD_AGENT_CLIPBOARD_UTF8_TEXT && size > 0) {
++    if (size > 0) {
+         gchar *conv = NULL;
+         /* on windows, gtk+ would already convert to LF endings, but
+            not on unix */
+@@ -177,12 +183,8 @@
+         free(textData);
+         [self.pasteboardDelegate setString:string];
+         g_free(conv);
+-    } else if (type == VD_AGENT_CLIPBOARD_UTF8_TEXT) {
+-        [self.pasteboardDelegate setString:@""];
+     } else {
+-        CSPasteboardType cspbType = cspbTypeForClipboardType(type);
+-        NSData *pasteData = [NSData dataWithBytes:data length:size];
+-        [self.pasteboardDelegate setData:pasteData forType:cspbType];
++        [self.pasteboardDelegate setString:@""];
+     }
+ }
+ 
+@@ -202,23 +204,18 @@
+         return TRUE;
+     }
+ 
+-    // spice-mac (fix): a guest grab is ONE new clipboard offering that may carry
+-    // several representations at once (e.g. a copied spreadsheet cell = UTF8 text
+-    // + a bitmap image). Take ownership of the host pasteboard exactly once here;
+-    // the per-type data that arrives next (cs_clipboard_got_from_guest) is then
+-    // ACCUMULATED onto it. Previously each arriving type cleared the pasteboard
+-    // before writing, so a multi-format guest copy lost all but the last type
+-    // (commonly the image), and pasting the cell's text on the Mac got nothing.
+-    [self.pasteboardDelegate clearContents];
+-
+-    g_object_ref(main);
+-    [CSMain.sharedInstance asyncWith:^{
+-        for (int n = 0; n < ntypes; ++n) {
+-            spice_main_channel_clipboard_selection_request(main, selection,
+-                                                           types[n]);
++    for (guint n = 0; n < ntypes; ++n) {
++        if (types[n] == VD_AGENT_CLIPBOARD_UTF8_TEXT) {
++            g_object_ref(main);
++            [CSMain.sharedInstance asyncWith:^{
++                if (self.shareClipboard) {
++                    spice_main_channel_clipboard_selection_request(main, selection, VD_AGENT_CLIPBOARD_UTF8_TEXT);
++                }
++                g_object_unref(main);
++            }];
++            break;
+         }
+-        g_object_unref(main);
+-    }];
++    }
+ 
+     return TRUE;
+ }
+@@ -363,6 +360,9 @@
+ #pragma mark - Notification handler
+ 
+ - (void)pasteboardDidChange:(NSNotification *)notification {
++    if (notification.object != nil && notification.object != self) {
++        return;
++    }
+     SPICE_DEBUG("[CocoaSpice] seen UIPasteboardChangedNotification");
+     if (!self.main || !self.shareClipboard || self.sessionReadOnly || !self.pasteboardDelegate) {
+         return;
+@@ -391,6 +391,9 @@
+ }
+ 
+ - (void)pasteboardDidRemove:(NSNotification *)notification {
++    if (notification.object != nil && notification.object != self) {
++        return;
++    }
+     SPICE_DEBUG("[CocoaSpice] seen UIPasteboardRemovedNotification");
+     if (!self.main || !self.shareClipboard || self.sessionReadOnly) {
+         return;

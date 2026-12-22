@@ -1,0 +1,17 @@
+MacTern SPICE runtime
+
+MacTern's SPICE bridge incorporates code from SpiceMac (MIT) and its fork of
+CocoaSpice (Apache-2.0). The modifications and build instructions are in the
+MacTern repository under Vendor/SPICE.
+
+The runtime loads GLib, GStreamer, spice-gtk, libsoup, phodav, JSON-GLib,
+libusb, usbredir, gettext's libintl and GNU libiconv (LGPL), and links
+GStreamer plugins statically. It also uses OpenSSL (Apache-2.0), pixman and
+libffi (MIT), Opus (BSD-3-Clause), and libjpeg-turbo (BSD/IJG/zlib).
+
+The libraries and build recipes are distributed as corresponding source in
+MacTern-<version>-SPICE-Source.tar.gz alongside the DMG of the same release.
+See that archive for original copyright and license notices and the recipe
+to rebuild and relink the bridge with a modified dependency.
+
+https://github.com/KylinDemons/MacTern/releases

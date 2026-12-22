@@ -7,7 +7,7 @@ struct NATTypeWorkspace: View {
         let server: STUNServer
     }
 
-    @State private var mode = NATDetectionProtocol.rfc3489
+    @State private var mode = NATDetectionProtocol.rfc5780
     @State private var presets: [NATDetectionProtocol: STUNPreset] = [:]
     @State private var useCustomServer = false
     @State private var customAddress = ""

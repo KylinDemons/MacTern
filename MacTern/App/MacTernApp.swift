@@ -1,4 +1,5 @@
 import SwiftUI
+import Sparkle
 
 @main
 enum MacTernEntryPoint {
@@ -35,7 +36,7 @@ struct MacTernApp: App {
     var body: some Scene {
         Window("MacTern", id: "main") {
             WorkspaceView(workspace: workspace, preferences: preferences, sidebarVisibility: $sidebarVisibility,
-                          needsInitialSetup: needsInitialSetup, onClose: mainWindowDidClose)
+                          needsInitialSetup: needsInitialSetup, onHide: hideMainWindow, onClose: mainWindowDidClose)
                 .sheet(isPresented: Binding(get: { needsInitialSetup }, set: { _ in })) {
                     InitialSetupView(store: workspace.store, complete: finishInitialSetup)
                 }
@@ -50,6 +51,13 @@ struct MacTernApp: App {
         .commands {
             CommandGroup(replacing: .appInfo) {
                 Button("About MacTern") { aboutWindow.show() }
+                if let updater = applicationDelegate.updaterController?.updater {
+                    CheckForUpdatesButton(updater: updater)
+                } else {
+                    Button("Check for Updates…") {
+                        NSWorkspace.shared.open(URL(string: "https://github.com/KylinDemons/MacTern/releases/latest")!)
+                    }
+                }
             }
             CommandGroup(replacing: .appSettings) {
                 SettingsLink { Label("Settings…", systemImage: "gearshape") }
@@ -60,6 +68,10 @@ struct MacTernApp: App {
                 Button("New Connection…") { workspace.addConnection() }
                     .keyboardShortcut("n", modifiers: .command)
                     .disabled(needsInitialSetup)
+                if SPICEConsole.isInstalled {
+                    Button("Open SPICE Console…", action: SPICEConsole.show)
+                        .keyboardShortcut("o", modifiers: .command)
+                }
                 Button("New Terminal") { workspace.openCurrentTerminal() }
                     .keyboardShortcut("t", modifiers: .command)
                     .disabled(needsInitialSetup)
@@ -99,17 +111,44 @@ struct MacTernApp: App {
         settingsWindow.close()
         workspace.closeMainWindow()
     }
+
+    private func hideMainWindow(_ window: NSWindow) {
+        aboutWindow.close()
+        settingsWindow.close()
+        applicationDelegate.hiddenMainWindow = window
+        window.orderOut(nil)
+    }
 }
 
 @MainActor
 private final class MacTernApplicationDelegate: NSObject, NSApplicationDelegate {
     weak var workspace: WorkspaceModel?
+    weak var hiddenMainWindow: NSWindow?
+
+    let updaterController: SPUStandardUpdaterController? = {
+        guard let key = Bundle.main.object(forInfoDictionaryKey: "SUPublicEDKey") as? String,
+              Data(base64Encoded: key)?.count == 32 else { return nil }
+        return SPUStandardUpdaterController(startingUpdater: true, updaterDelegate: nil, userDriverDelegate: nil)
+    }()
 
     func applicationShouldTerminateAfterLastWindowClosed(_ sender: NSApplication) -> Bool {
         false
     }
 
+    func applicationShouldHandleReopen(_ sender: NSApplication, hasVisibleWindows flag: Bool) -> Bool {
+        guard let window = hiddenMainWindow else { return true }
+        hiddenMainWindow = nil
+        guard !window.isVisible else { return true }
+        window.makeKeyAndOrderFront(nil)
+        return false
+    }
+
+    func application(_ application: NSApplication, open urls: [URL]) {
+        urls.forEach(SPICEConsole.open)
+    }
+
     func applicationWillTerminate(_ notification: Notification) {
+        SPICEConsole.closeAll()
         workspace?.shutdown()
     }
 
@@ -121,5 +160,16 @@ private final class MacTernApplicationDelegate: NSObject, NSApplicationDelegate 
             sender.reply(toApplicationShouldTerminate: shouldQuit)
         }
         return .terminateLater
+    }
+}
+
+private struct CheckForUpdatesButton: View {
+    let updater: SPUUpdater
+    @State private var canCheckForUpdates = false
+
+    var body: some View {
+        Button("Check for Updates…", action: updater.checkForUpdates)
+            .disabled(!canCheckForUpdates)
+            .onReceive(updater.publisher(for: \.canCheckForUpdates)) { canCheckForUpdates = $0 }
     }
 }
